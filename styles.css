@@ -1307,9 +1307,15 @@
     }
 
     .chart-canvas-wrap {
+      position: relative;
       width: 100%;
-      max-width: 255px;
-      margin: 0 auto;
+      min-height: 240px;
+      height: 240px;
+    }
+
+    #statusChart {
+      max-width: 100% !important;
+      max-height: 100% !important;
     }
 
     .chart-card-inner {
