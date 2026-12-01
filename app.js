@@ -1167,19 +1167,49 @@ function exportReportCsv() {
 }
 
 /* ---------------- MASTER DATA (ADMIN) ---------------- */
+let empCurrentPage = 1;
+
+function resetEmployeePageAndRender() {
+  empCurrentPage = 1;
+  renderEmployeesTable();
+}
+
+function goEmployeePage(page) {
+  empCurrentPage = Math.max(1, page);
+  renderEmployeesTable();
+}
+
 function renderMasterDataTables() {
   const usersBody = document.getElementById("master-users-table");
   if (usersBody) {
-    usersBody.innerHTML = (MASTER_DATA.users || []).map(u => `
-      <tr>
-        <td><strong>${escapeHtml(u.username || "-")}</strong></td>
-        <td>${escapeHtml(u.emp_id || "-")}</td>
-        <td>${escapeHtml(u.full_name || "-")}</td>
-        <td>${escapeHtml(u.department || "-")}</td>
-        <td><span class="badge badge-repairing">${escapeHtml(u.role || "staff")}</span></td>
-        <td>${escapeHtml(u.status || "active")}</td>
-      </tr>
-    `).join("");
+    const currentUser = String(SESSION.user?.username || "").trim().toLowerCase();
+    usersBody.innerHTML = (MASTER_DATA.users || []).map(u => {
+      const uname = u.username || "";
+      const isSelf = uname.trim().toLowerCase() === currentUser;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(uname || "-")}</strong></td>
+          <td>${escapeHtml(u.emp_id || "-")}</td>
+          <td>${escapeHtml(u.full_name || "-")}</td>
+          <td>${escapeHtml(u.department || "-")}</td>
+          <td><span class="badge badge-repairing">${escapeHtml(u.role || "staff")}</span></td>
+          <td>${escapeHtml(u.status || "active")}</td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openChangeUserPasswordModal('${escapeHtml(uname)}')">
+                <i class="bi bi-key"></i> เปลี่ยนรหัส
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="sendResetPasswordLink('${escapeHtml(uname)}')">
+                <i class="bi bi-link-45deg"></i> ส่งลิงก์ Reset
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" style="color:#DC2626; border-color:#FCA5A5;" ${isSelf ? "disabled" : ""} onclick="confirmDeleteUser('${escapeHtml(uname)}')">
+                <i class="bi bi-trash"></i> ลบ
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
   }
 
   const locBody = document.getElementById("master-locations-table");
@@ -1193,17 +1223,188 @@ function renderMasterDataTables() {
     `).join("");
   }
 
+  renderEmployeesTable();
+}
+
+function renderEmployeesTable() {
   const empBody = document.getElementById("master-employees-table");
-  if (empBody) {
-    empBody.innerHTML = (MASTER_DATA.employees || []).map(emp => `
-      <tr>
-        <td><strong>${escapeHtml(emp.emp_id || "-")}</strong></td>
-        <td>${escapeHtml(emp.fullname || "-")}</td>
-        <td>${escapeHtml(emp.position || "-")}</td>
-        <td>${escapeHtml([emp.department, emp.section].filter(Boolean).join(" / ") || "-")}</td>
-        <td>${escapeHtml(emp.phone || "-")}</td>
-      </tr>
-    `).join("");
+  const pagerBar = document.getElementById("emp-pagination-bar");
+  if (!empBody) return;
+
+  const pageSize = parseInt(document.getElementById("emp-page-size")?.value || "10", 10);
+  const query = String(document.getElementById("emp-search-input")?.value || "").trim().toLowerCase();
+
+  const filtered = (MASTER_DATA.employees || []).filter(emp => {
+    if (!query) return true;
+    const hay = [
+      emp.emp_id, emp.fullname, emp.position,
+      emp.section, emp.department, emp.phone,
+      emp.location_id, emp.location_name
+    ].join(" ").toLowerCase();
+    return hay.includes(query);
+  });
+
+  const totalItems = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  if (empCurrentPage > totalPages) empCurrentPage = totalPages;
+
+  const startIdx = (empCurrentPage - 1) * pageSize;
+  const pageItems = filtered.slice(startIdx, startIdx + pageSize);
+
+  if (!pageItems.length) {
+    empBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">ไม่พบข้อมูลพนักงาน</td></tr>`;
+  } else {
+    empBody.innerHTML = pageItems.map(emp => {
+      const secDept = [emp.section, emp.department].filter(Boolean).join(" / ") || "-";
+      const locText = [emp.location_id, emp.location_name].filter(Boolean).join(" - ") || "-";
+      return `
+        <tr>
+          <td><strong>${escapeHtml(emp.emp_id || "-")}</strong></td>
+          <td>${escapeHtml(emp.fullname || "-")}</td>
+          <td>${escapeHtml(emp.position || "-")}</td>
+          <td>${escapeHtml(secDept)}</td>
+          <td>${escapeHtml(emp.phone || "-")}</td>
+          <td>${escapeHtml(locText)}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  if (pagerBar) {
+    const showFrom = totalItems === 0 ? 0 : startIdx + 1;
+    const showTo = Math.min(totalItems, startIdx + pageSize);
+    pagerBar.innerHTML = `
+      <div>แสดง ${showFrom} ถึง ${showTo} จากทั้งหมด ${totalItems} รายการ (หน้า ${empCurrentPage}/${totalPages})</div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-outline btn-sm" ${empCurrentPage <= 1 ? "disabled" : ""} onclick="goEmployeePage(${empCurrentPage - 1})">
+          <i class="bi bi-chevron-left"></i> ก่อนหน้า
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" ${empCurrentPage >= totalPages ? "disabled" : ""} onclick="goEmployeePage(${empCurrentPage + 1})">
+          ถัดไป <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    `;
+  }
+}
+
+async function openChangeUserPasswordModal(username) {
+  const { value: newPassword } = await Swal.fire({
+    title: `เปลี่ยนรหัสผ่าน: ${escapeHtml(username)}`,
+    input: "password",
+    inputLabel: "กรอกรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)",
+    inputPlaceholder: "รหัสผ่านใหม่",
+    showCancelButton: true,
+    confirmButtonText: "บันทึกรหัสผ่าน",
+    cancelButtonText: "ยกเลิก",
+    confirmButtonColor: "#59B800",
+    inputValidator: (val) => {
+      if (!val || val.trim().length < 4) return "กรุณากรอกรหัสผ่านอย่างน้อย 4 ตัวอักษร";
+    }
+  });
+  if (!newPassword) return;
+
+  try {
+    const res = await apiRequest("resetUserPassword", { username, newPassword: newPassword.trim() }, true);
+    if (!res.success) return showToast(res.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ", "error");
+    showToast(`เปลี่ยนรหัสผ่านของ ${username} เรียบร้อยแล้ว`, "success");
+  } catch (err) {
+    showToast(err.message || "เกิดข้อผิดพลาด", "error");
+  }
+}
+
+async function sendResetPasswordLink(username) {
+  try {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const res = await apiRequest("generateResetLink", { username, baseUrl }, true);
+    if (!res.success) return showToast(res.message || "สร้างลิงก์ Reset ไม่สำเร็จ", "error");
+
+    await Swal.fire({
+      icon: "success",
+      title: `สร้างลิงก์ Reset สำหรับ ${escapeHtml(username)}`,
+      html: `
+        <div style="text-align:left; font-size:13px;">
+          <div style="margin-bottom:6px;">
+            ${res.emailed
+              ? `ส่งอีเมลไปยัง <strong>${escapeHtml(res.email)}</strong> แล้ว`
+              : `ยังไม่ได้ส่งอีเมล (คัดลอกลิงก์ด้านล่างส่งให้ผู้ใช้ได้เลย):`}
+          </div>
+          <input type="text" readonly class="swal2-input" style="margin:0; width:100%; font-size:12px;" value="${escapeHtml(res.resetLink)}" onclick="this.select()" />
+          <div style="margin-top:6px; color:#64748B;">รหัสยืนยัน: <strong>${escapeHtml(res.resetCode)}</strong> (หมดอายุใน 1 ชั่วโมง)</div>
+        </div>
+      `,
+      confirmButtonColor: "#59B800"
+    });
+  } catch (err) {
+    showToast(err.message || "เกิดข้อผิดพลาด", "error");
+  }
+}
+
+async function confirmDeleteUser(username) {
+  const check = await Swal.fire({
+    icon: "warning",
+    title: `ยืนยันการลบผู้ใช้งาน "${escapeHtml(username)}"?`,
+    text: "บัญชีนี้จะถูกลบออกจากชีต Users และไม่สามารถเข้าสู่ระบบได้อีก",
+    showCancelButton: true,
+    confirmButtonText: "ยืนยันลบ",
+    cancelButtonText: "ยกเลิก",
+    confirmButtonColor: "#DC2626"
+  });
+  if (!check.isConfirmed) return;
+
+  try {
+    const res = await apiRequest("deleteUser", { username }, true);
+    if (!res.success) return showToast(res.message || "ลบผู้ใช้งานไม่สำเร็จ", "error");
+    showToast(`ลบผู้ใช้งาน ${username} เรียบร้อยแล้ว`, "success");
+    await syncData(false);
+  } catch (err) {
+    showToast(err.message || "เกิดข้อผิดพลาด", "error");
+  }
+}
+
+async function openAddEmployeeModal() {
+  if (String(SESSION.user?.role || "").toLowerCase() !== "admin") {
+    showToast("เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น", "warning");
+    return;
+  }
+
+  const { value } = await Swal.fire({
+    title: "เพิ่มพนักงานใหม่ (ชีต Employees)",
+    html: `
+      <div style="text-align:left; display:flex; flex-direction:column; gap:8px; font-size:13px;">
+        <input id="m-e-id" class="swal2-input" style="margin:0; width:100%;" placeholder="รหัสพนักงาน (emp_id) *" />
+        <input id="m-e-name" class="swal2-input" style="margin:0; width:100%;" placeholder="ชื่อ-นามสกุล (fullname) *" />
+        <input id="m-e-pos" class="swal2-input" style="margin:0; width:100%;" placeholder="ตำแหน่ง (position)" />
+        <input id="m-e-phone" class="swal2-input" style="margin:0; width:100%;" placeholder="เบอร์โทรศัพท์ (phone)" />
+        <input id="m-e-sec" class="swal2-input" style="margin:0; width:100%;" placeholder="ส่วนงาน (section)" />
+        <input id="m-e-dept" class="swal2-input" style="margin:0; width:100%;" placeholder="แผนก / สังกัด (department)" />
+        <input id="m-e-loc-id" class="swal2-input" style="margin:0; width:100%;" placeholder="รหัสสถานที่ (location_id)" />
+        <input id="m-e-loc-name" class="swal2-input" style="margin:0; width:100%;" placeholder="ชื่อสถานที่ปฏิบัติงาน (location_name)" />
+      </div>
+    `,
+    showCancelButton: true,
+    confirmButtonText: "บันทึกพนักงาน",
+    cancelButtonText: "ยกเลิก",
+    confirmButtonColor: "#59B800",
+    preConfirm: () => ({
+      emp_id: document.getElementById("m-e-id").value.trim(),
+      fullname: document.getElementById("m-e-name").value.trim(),
+      position: document.getElementById("m-e-pos").value.trim(),
+      phone: document.getElementById("m-e-phone").value.trim(),
+      section: document.getElementById("m-e-sec").value.trim(),
+      department: document.getElementById("m-e-dept").value.trim(),
+      location_id: document.getElementById("m-e-loc-id").value.trim(),
+      location_name: document.getElementById("m-e-loc-name").value.trim()
+    })
+  });
+  if (!value) return;
+
+  try {
+    const res = await apiRequest("addEmployee", { payload: value }, true);
+    if (!res.success) return showToast(res.message || "เพิ่มพนักงานไม่สำเร็จ", "error");
+    showToast(`เพิ่มพนักงาน ${value.fullname} เรียบร้อยแล้ว`, "success");
+    await syncData(false);
+  } catch (err) {
+    showToast(err.message || "เกิดข้อผิดพลาด", "error");
   }
 }
 
