@@ -803,32 +803,34 @@
 
         <!-- ================= 7. MASTER DATA SECTION (ADMIN ONLY) ================= -->
         <section id="sec-master-data" class="page-section admin-only-section">
-          <div class="card-box">
-            <div class="card-header-flex">
-              <h3 class="card-title" style="margin-bottom: 0;">
-                <span class="card-title-icon"><i class="bi bi-shield-check"></i></span>
-                ผู้ใช้งานระบบ (Users &amp; RBAC)
-              </h3>
-              <button type="button" class="btn btn-ais btn-sm" onclick="openAddMasterModal('user')">
-                <i class="bi bi-plus-lg"></i> เพิ่มผู้ใช้งานระบบ
-              </button>
-            </div>
-            <div class="table-responsive">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Username</th>
-                    <th>รหัสพนักงาน</th>
-                    <th>ชื่อ-นามสกุล</th>
-                    <th>สังกัด / แผนก</th>
-                    <th>สิทธิ์</th>
-                    <th>สถานะ</th>
-                  </tr>
-                </thead>
-                <tbody id="master-users-table"></tbody>
-              </table>
-            </div>
-          </div>
+<!-- ผู้ใช้งานระบบ (Users & RBAC) -->
+<div class="card-box">
+  <div class="card-header-flex">
+    <h3 class="card-title" style="margin-bottom: 0;">
+      <span class="card-title-icon"><i class="bi bi-shield-check"></i></span>
+      ผู้ใช้งานระบบ (Users &amp; RBAC)
+    </h3>
+    <button type="button" class="btn btn-ais btn-sm" onclick="openAddMasterModal('user')">
+      <i class="bi bi-plus-lg"></i> เพิ่มผู้ใช้งานระบบ
+    </button>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>รหัสพนักงาน</th>
+          <th>ชื่อ-นามสกุล</th>
+          <th>สังกัด / แผนก</th>
+          <th>สิทธิ์</th>
+          <th>สถานะ</th>
+          <th>จัดการ</th>
+        </tr>
+      </thead>
+      <tbody id="master-users-table"></tbody>
+    </table>
+  </div>
+</div>
 
           <div class="split-info-grid">
             <div class="card-box" style="margin-bottom: 0;">
@@ -855,28 +857,56 @@
               </div>
             </div>
 
-            <div class="card-box" style="margin-bottom: 0;">
-              <div class="card-header-flex">
-                <h3 class="card-title" style="margin-bottom: 0;">
-                  <span class="card-title-icon"><i class="bi bi-people"></i></span>
-                  รายชื่อพนักงาน (ชีต Employees)
-                </h3>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>รหัสพนักงาน</th>
-                      <th>ชื่อ-นามสกุล</th>
-                      <th>ตำแหน่ง</th>
-                      <th>แผนก / ส่วนงาน</th>
-                      <th>เบอร์โทร</th>
-                    </tr>
-                  </thead>
-                  <tbody id="master-employees-table"></tbody>
-                </table>
-              </div>
-            </div>
+<!-- รายชื่อพนักงาน (ชีต Employees) แสดงทีละ 10, 20, 50, 100 + ค้นหา + เพิ่มพนักงาน -->
+<div class="card-box">
+  <div class="card-header-flex">
+    <h3 class="card-title" style="margin-bottom: 0;">
+      <span class="card-title-icon"><i class="bi bi-people"></i></span>
+      รายชื่อพนักงาน (ชีต Employees)
+    </h3>
+    <div class="filter-bar-inline" style="align-items: center;">
+      <label style="font-size: 12.5px; color: var(--text-secondary);">แสดง:</label>
+      <select id="emp-page-size" class="form-control" style="width: 85px;" onchange="resetEmployeePageAndRender()">
+        <option value="10" selected>10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+      <div class="input-group" style="width: 240px;">
+        <input
+          type="text"
+          id="emp-search-input"
+          class="form-control"
+          placeholder="ค้นหารหัส / ชื่อ / แผนก..."
+          oninput="resetEmployeePageAndRender()"
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); resetEmployeePageAndRender();}"
+        />
+        <button type="button" class="btn btn-outline btn-sm" onclick="resetEmployeePageAndRender()" title="ค้นหา">
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+      <button type="button" class="btn btn-ais btn-sm" onclick="openAddEmployeeModal()">
+        <i class="bi bi-person-plus-fill"></i> เพิ่มพนักงาน
+      </button>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>รหัสพนักงาน</th>
+          <th>ชื่อ-นามสกุล</th>
+          <th>ตำแหน่ง</th>
+          <th>ส่วนงาน / แผนก</th>
+          <th>เบอร์โทร</th>
+          <th>สถานที่ปฏิบัติงาน</th>
+        </tr>
+      </thead>
+      <tbody id="master-employees-table"></tbody>
+    </table>
+  </div>
+  <div id="emp-pagination-bar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px; font-size:12.5px; color:var(--text-muted);"></div>
+</div>
           </div>
         </section>
       </main>
