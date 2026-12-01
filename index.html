@@ -1,1379 +1,643 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#050a16" />
-  <title>BBFMN Portal V.1.0 — by P.Thapwarit</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050a16">
+<title>SITHUB — Glass Sidebar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --W-col:100px; --W-exp:300px; --H:820px;
+  --rail-w:66px; --rail-r:6px;
+  --ease:cubic-bezier(.22,.9,.24,1);
+  --white:#fbfdff;
+  --font:"Plus Jakarta Sans","Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{overflow:hidden;background:#02040a;color:#eef5ff;font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);outline-offset:2px}
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-  <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css" />
-  <link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.3/css/responsive.dataTables.min.css" />
-  <link rel="stylesheet" href="style.css" />
+/* ---------- night sky ---------- */
+.sky{position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(900px 540px at 10% -6%, rgba(74,120,190,.80), transparent 62%),
+    radial-gradient(760px 520px at 100% 0%, rgba(34,62,118,.55), transparent 62%),
+    radial-gradient(700px 520px at 50% 18%, rgba(28,56,108,.36), transparent 65%),
+    radial-gradient(620px 460px at 100% 62%, rgba(18,24,92,.40), transparent 70%),
+    radial-gradient(660px 320px at 4% 104%, rgba(14,76,64,.34), transparent 70%),
+    linear-gradient(180deg,#223f6c 0%,#12254a 16%,#0a1431 30%,#04081a 46%,#02040b 62%,#02060a 100%);}
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.stars i{position:absolute;border-radius:50%;background:#dcebff;opacity:.4;animation:tw var(--d,5s) ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.12}to{opacity:.75}}
 
-  <style>
-    :root {
-      --W-col: 100px;
-      --W-exp: 300px;
-      --H: 820px;
-      --rail-w: 66px;
-      --rail-r: 6px;
-      --ease: cubic-bezier(.22, .9, .24, 1);
-      --white: #fbfdff;
-      --ais-green: #59B800;
-      --ais-green-bright: #7CE000;
-      --ais-green-deep: #245c08;
-      --font: "Inter", "IBM Plex Sans Thai", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    }
+/* ---------- capsule ---------- */
+.sidebar{
+  position:fixed;left:50%;top:50%;z-index:2;
+  width:var(--W-col);height:var(--H);
+  transform:translate(-50%,-50%) scale(var(--fit,1));
+  border-radius:50px;
+  border:1px solid rgba(176,206,255,.34);
+  background:linear-gradient(180deg,rgba(84,134,214,.97) 0%,rgba(62,106,184,.96) 12%,rgba(36,66,118,.96) 30%,rgba(21,34,62,.97) 52%,rgba(15,20,34,.98) 72%,rgba(14,18,30,.99) 100%);
+  box-shadow:0 40px 100px rgba(0,0,0,.6),0 14px 40px rgba(2,10,30,.5),0 0 64px rgba(70,120,200,.16),inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.03);
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+  overflow:hidden;isolation:isolate;
+  transition:width .85s var(--ease),border-radius .75s var(--ease);
+}
+.sidebar.expanded{width:var(--W-exp);border-radius:42px}
+.sidebar::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(120% 34% at 50% -6%,rgba(170,210,255,.40),transparent 70%),
+    linear-gradient(90deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 16%,rgba(255,255,255,0) 84%,rgba(255,255,255,.05) 100%);}
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; }
-    body {
-      background: #02040a;
-      color: #eef5ff;
-      font-family: var(--font);
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-    button, input, select, textarea { font-family: inherit; }
+/* white band that slides to the active row and fuses with the rail */
+.band{position:absolute;z-index:1;left:0;top:0;width:42px;height:42px;border-radius:21px;background:var(--white);
+  box-shadow:0 8px 20px rgba(2,12,34,var(--sha,.3));pointer-events:none;will-change:transform,width,height}
+.band::before,.band::after{content:"";position:absolute;right:16px;width:12px;height:12px;opacity:var(--fil,0)}
+.band::before{top:-12px;background:radial-gradient(circle at 0 0,transparent 11.4px,var(--white) 12px)}
+.band::after{bottom:-12px;background:radial-gradient(circle at 0 100%,transparent 11.4px,var(--white) 12px)}
 
-    /* ---------- Night Sky & Stars (จากต้นแบบ) ---------- */
-    .sky {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(900px 540px at 10% -6%, rgba(89, 184, 0, .26), transparent 62%),
-        radial-gradient(760px 520px at 100% 0%, rgba(34, 62, 118, .55), transparent 62%),
-        radial-gradient(700px 520px at 50% 18%, rgba(28, 56, 108, .36), transparent 65%),
-        radial-gradient(620px 460px at 100% 62%, rgba(18, 24, 92, .40), transparent 70%),
-        radial-gradient(660px 320px at 4% 104%, rgba(89, 184, 0, .20), transparent 70%),
-        linear-gradient(180deg, #1b365d 0%, #10203e 18%, #09132c 34%, #04081a 52%, #02040b 75%, #02060a 100%);
-    }
-    .stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-    .stars i {
-      position: absolute;
-      border-radius: 50%;
-      background: #dcebff;
-      opacity: .4;
-      animation: tw var(--d, 5s) ease-in-out infinite alternate;
-    }
-    @keyframes tw { from { opacity: .12; } to { opacity: .75; } }
+/* right white rail */
+.rail{position:absolute;z-index:1;top:6px;bottom:6px;right:var(--rail-r);width:0;border-radius:30px;background:rgba(255,255,255,.28);opacity:0;overflow:hidden;
+  transition:width .85s var(--ease),opacity .35s ease,background .6s ease .12s}
+.expanded .rail{width:var(--rail-w);opacity:1;background:var(--white)}
+.rail-in{position:absolute;right:0;top:0;bottom:0;width:var(--rail-w);display:flex;flex-direction:column;align-items:center;padding:12px 0 16px;gap:10px;opacity:0;transition:opacity .25s ease}
+.expanded .rail-in{opacity:1;transition:opacity .4s ease .35s}
+.rbtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:#8b99ae;background:rgba(60,90,130,.07);transition:color .2s,background .2s,transform .25s var(--ease)}
+.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rbtn:hover{color:#2563b5;background:rgba(60,130,220,.14);transform:translateY(-1px)}
+.rbtn:active{transform:scale(.92)}
+.rbtn.primary{width:42px;height:42px;flex-basis:42px;border-radius:14px;color:#fff;background:linear-gradient(150deg,#4a90f0,#1d56b8);box-shadow:0 8px 18px rgba(30,90,190,.38),inset 0 1px 0 rgba(255,255,255,.38)}
+.rbtn.primary svg{width:19px;height:19px}
+.rbtn.primary:hover{color:#fff;background:linear-gradient(150deg,#5a9cf6,#2462c6)}
+.rbtn.in{animation:rin .5s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
+@keyframes rin{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
+.rdiv{width:22px;height:1px;flex:0 0 1px;background:rgba(40,70,110,.10)}
+.rlabel{margin-top:auto;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:800;letter-spacing:.3em;color:#a9b4c4;white-space:nowrap;transition:opacity .2s}
 
-    /* ---------- Login Screen ---------- */
-    .glass-login-wrap {
-      position: relative;
-      z-index: 2;
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: 440px 1fr;
-    }
-    .glass-login-left {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 32px;
-      background: rgba(8, 15, 32, 0.72);
-      backdrop-filter: blur(22px);
-      border-right: 1px solid rgba(176, 206, 255, 0.22);
-    }
-    .glass-login-card {
-      width: 100%;
-      max-width: 370px;
-      background: rgba(17, 29, 56, 0.78);
-      border: 1px solid rgba(124, 224, 0, 0.28);
-      border-radius: 22px;
-      padding: 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    }
-    .glass-login-right {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px;
-    }
-    .glass-hero-panel {
-      max-width: 520px;
-      padding: 36px;
-      border-radius: 24px;
-      background: linear-gradient(145deg, rgba(89, 184, 0, 0.22), rgba(15, 28, 56, 0.65));
-      border: 1px solid rgba(124, 224, 0, 0.34);
-      backdrop-filter: blur(18px);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
-    }
-    .btn-glass-ais {
-      width: 100%;
-      height: 44px;
-      border: 0;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--ais-green-bright), var(--ais-green));
-      color: #071403;
-      font-weight: 800;
-      font-size: 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      box-shadow: 0 8px 22px rgba(89, 184, 0, 0.35);
-    }
+/* ---------- panel ---------- */
+.panel{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;padding:16px var(--pr) 16px var(--pl);transition:padding .85s var(--ease)}
+.collapsed .panel{--pl:0px;--pr:0px}
+.expanded .panel{--pl:20px;--pr:84px}
 
-    /* ---------- Main Glass Layout ---------- */
-    #app-container.glass-app-shell {
-      display: none;
-      position: relative;
-      z-index: 2;
-      min-height: 100vh;
-    }
-    #app-container.glass-app-shell.authenticated {
-      display: flex;
-    }
+/* generic dock item (circle when collapsed, row when expanded) */
+.dock{--s:1;--hh:calc(var(--b)*var(--s));position:relative;display:block;width:100%;height:var(--hh);flex:0 0 auto;margin:0;padding:0;border:0;background:none;color:#eaf3ff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .3s}
+.expanded .dock{--hh:var(--rh)}
+.logo{--b:48px;--rh:48px}
+.srch{--b:42px;--rh:42px;cursor:text}
+.nav{--b:42px;--rh:44px}
+.proj{--b:38px;--rh:38px}
 
-    .sidebar-stage {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      width: calc(var(--W-col) * var(--fit, 1) + 24px);
-      min-width: calc(var(--W-col) * var(--fit, 1) + 24px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-      transition: width .85s var(--ease), min-width .85s var(--ease);
-    }
-    .sidebar-stage.is-expanded {
-      width: calc(var(--W-exp) * var(--fit, 1) + 24px);
-      min-width: calc(var(--W-exp) * var(--fit, 1) + 24px);
-    }
+.face{position:absolute;top:50%;left:50%;width:var(--hh);height:var(--hh);transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;
+  background:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.17);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px rgba(0,0,0,.10);
+  transition:background .25s,border-color .25s,box-shadow .25s}
+.expanded .face{left:0;width:100%;transform:translate(0,-50%);border-radius:15px}
+.face::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .25s;
+  background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.26),transparent 70%)}
+.dock:hover .face{background:linear-gradient(150deg,rgba(255,255,255,.25),rgba(255,255,255,.10));border-color:rgba(255,255,255,.27)}
+.dock:hover .face::after{opacity:1}
 
-    /* Glass Capsule Sidebar (จากต้นแบบ + ปรับสีแอคเซนต์เขียว AIS) */
-    .sidebar {
-      position: relative;
-      width: var(--W-col);
-      height: var(--H);
-      transform: scale(var(--fit, 1));
-      transform-origin: center center;
-      border-radius: 50px;
-      border: 1px solid rgba(176, 206, 255, .34);
-      background: linear-gradient(180deg,
-        rgba(84, 134, 214, .97) 0%,
-        rgba(62, 106, 184, .96) 12%,
-        rgba(36, 66, 118, .96) 30%,
-        rgba(21, 34, 62, .97) 52%,
-        rgba(15, 20, 34, .98) 72%,
-        rgba(14, 18, 30, .99) 100%);
-      box-shadow: 0 40px 100px rgba(0, 0, 0, .6), 0 14px 40px rgba(2, 10, 30, .5), inset 0 1px 0 rgba(255, 255, 255, .34);
-      backdrop-filter: blur(22px) saturate(150%);
-      -webkit-backdrop-filter: blur(22px) saturate(150%);
-      overflow: hidden;
-      isolation: isolate;
-      transition: width .85s var(--ease), border-radius .75s var(--ease);
-    }
-    .sidebar.expanded { width: var(--W-exp); border-radius: 42px; }
-    .sidebar::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      border-radius: inherit;
-      background: radial-gradient(120% 34% at 50% -6%, rgba(124, 224, 0, .28), transparent 70%);
-    }
+.ico{position:absolute;top:50%;left:50%;width:calc(var(--hh)*.46);height:calc(var(--hh)*.46);transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
+.expanded .ico{left:15px;width:18px;height:18px;transform:translate(0,-50%)}
+.ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-    .band {
-      position: absolute;
-      z-index: 1;
-      left: 0;
-      top: 0;
-      width: 42px;
-      height: 42px;
-      border-radius: 21px;
-      background: var(--white);
-      box-shadow: 0 8px 20px rgba(2, 12, 34, var(--sha, .3));
-      pointer-events: none;
-      will-change: transform, width, height;
-    }
-    .band::before, .band::after {
-      content: "";
-      position: absolute;
-      right: 16px;
-      width: 12px;
-      height: 12px;
-      opacity: var(--fil, 0);
-    }
-    .band::before { top: -12px; background: radial-gradient(circle at 0 0, transparent 11.4px, var(--white) 12px); }
-    .band::after { bottom: -12px; background: radial-gradient(circle at 0 100%, transparent 11.4px, var(--white) 12px); }
+.lbl{position:absolute;left:46px;right:44px;top:50%;transform:translateY(-50%);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .12s}
+.expanded .lbl{opacity:1;transition:opacity .3s .3s}
 
-    .rail {
-      position: absolute;
-      z-index: 1;
-      top: 6px;
-      bottom: 6px;
-      right: var(--rail-r);
-      width: 0;
-      border-radius: 30px;
-      background: rgba(255, 255, 255, .28);
-      opacity: 0;
-      overflow: hidden;
-      transition: width .85s var(--ease), opacity .35s ease, background .6s ease .12s;
-    }
-    .expanded .rail { width: var(--rail-w); opacity: 1; background: var(--white); }
-    .rail-in {
-      position: absolute;
-      right: 0;
-      top: 0;
-      bottom: 0;
-      width: var(--rail-w);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px 0 16px;
-      gap: 10px;
-      opacity: 0;
-      transition: opacity .25s ease;
-    }
-    .expanded .rail-in { opacity: 1; transition: opacity .4s ease .35s; }
-    .rbtn {
-      width: 34px; height: 34px; flex: 0 0 34px; border: 0; border-radius: 12px;
-      display: grid; place-items: center; cursor: pointer;
-      color: #64748b; background: rgba(89, 184, 0, .10);
-      transition: color .2s, background .2s, transform .25s var(--ease);
-    }
-    .rbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .rbtn:hover { color: #2b5e00; background: rgba(89, 184, 0, .20); transform: translateY(-1px); }
-    .rbtn.primary {
-      width: 42px; height: 42px; flex-basis: 42px; border-radius: 14px; color: #091802;
-      background: linear-gradient(150deg, var(--ais-green-bright), var(--ais-green));
-      box-shadow: 0 8px 18px rgba(89, 184, 0, .35);
-    }
-    .rbtn.primary svg { width: 19px; height: 19px; }
-    .rbtn.in { animation: rin .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 55ms); }
-    @keyframes rin { from { opacity: 0; transform: translateY(8px) scale(.85); } to { opacity: 1; transform: none; } }
-    .rdiv { width: 22px; height: 1px; flex: 0 0 1px; background: rgba(40, 70, 110, .12); }
-    .rlabel {
-      margin-top: auto; writing-mode: vertical-rl; transform: rotate(180deg);
-      font-size: 10px; font-weight: 800; letter-spacing: .28em; color: #94a3b8; white-space: nowrap;
-    }
+/* collapsed active "pip" */
+.dock::before{content:"";position:absolute;left:11px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--pip,#fff);box-shadow:0 0 8px var(--pip,#fff);opacity:0;transition:opacity .3s;pointer-events:none;z-index:2}
+.collapsed .dock.on::before{opacity:1}
 
-    .panel {
-      position: relative; z-index: 3; height: 100%; display: flex; flex-direction: column;
-      padding: 16px var(--pr) 16px var(--pl); transition: padding .85s var(--ease);
-    }
-    .collapsed .panel { --pl: 0px; --pr: 0px; }
-    .expanded .panel { --pl: 20px; --pr: 84px; }
+/* morph: enable layout transitions only while expanding / collapsing */
+.morph .dock,.morph .logo{transition:height .85s var(--ease),width .85s var(--ease),color .3s}
+.morph .face{transition:left .85s var(--ease),width .85s var(--ease),height .85s var(--ease),transform .85s var(--ease),border-radius .75s var(--ease),background .3s,border-color .3s}
+.morph .ico{transition:left .85s var(--ease),width .85s var(--ease),height .85s var(--ease),transform .85s var(--ease)}
 
-    .dock {
-      --s: 1; --hh: calc(var(--b) * var(--s)); position: relative; display: block; width: 100%;
-      height: var(--hh); flex: 0 0 auto; margin: 0; padding: 0; border: 0; background: none;
-      color: #eaf3ff; font: inherit; text-align: left; cursor: pointer;
-    }
-    .expanded .dock { --hh: var(--rh); }
-    .logo { --b: 48px; --rh: 48px; }
-    .srch { --b: 42px; --rh: 42px; cursor: text; }
-    .nav { --b: 42px; --rh: 44px; }
-    .proj { --b: 38px; --rh: 38px; }
+/* ---------- top: logo / brand ---------- */
+.top{position:relative;flex:0 0 auto;margin-bottom:8px;transition:margin .85s var(--ease)}
+.expanded .top{margin-bottom:19px}
+.expanded .logo{width:48px;cursor:default}
+.logo .face{background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.55),rgba(255,255,255,.14) 42%,rgba(130,170,230,.22) 100%);border:1px solid rgba(255,255,255,.5);
+  box-shadow:inset 0 -8px 16px rgba(10,30,70,.18),inset 0 2px 3px rgba(255,255,255,.5),0 8px 20px rgba(5,15,40,.28)}
+.expanded .logo .face{border-radius:50%;left:0}
+.logo .ico,.expanded .logo .ico{left:50%;width:calc(var(--hh)*.46);height:calc(var(--hh)*.46);transform:translate(-50%,-50%);color:#f3f8ff;transition:opacity .25s,transform .35s var(--ease)}
+.logo .i-open{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-14deg)}
+.collapsed .logo:hover .i-leaf{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(14deg)}
+.collapsed .logo:hover .i-open{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.brand{position:absolute;left:60px;right:34px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;opacity:0;pointer-events:none;white-space:nowrap}
+.expanded .brand{opacity:1;transition:opacity .3s .32s}
+.brand b{font-size:16px;font-weight:800;letter-spacing:.02em;color:#fff;line-height:1.15}
+.brand small{font-size:10.5px;font-weight:500;color:#bdd2f2}
+.collapse{position:absolute;right:0;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.16);color:#f0f7ff;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s,background .2s}
+.collapse svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.collapse:hover{background:rgba(255,255,255,.28)}
+.expanded .collapse{opacity:1;pointer-events:auto;transition:opacity .3s .34s,background .2s}
 
-    .face {
-      position: absolute; top: 50%; left: 50%; width: var(--hh); height: var(--hh);
-      transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden;
-      background: linear-gradient(150deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .06));
-      border: 1px solid rgba(255, 255, 255, .17);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 4px 12px rgba(0, 0, 0, .10);
-    }
-    .expanded .face { left: 0; width: 100%; transform: translate(0, -50%); border-radius: 15px; }
-    .dock:hover .face { background: linear-gradient(150deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, .10)); }
+/* ---------- search ---------- */
+.srch{margin-bottom:8px;transition:margin .85s var(--ease),color .3s}
+.expanded .srch{margin-bottom:19px}
+.sinput{position:absolute;left:44px;right:52px;top:0;bottom:0;width:auto;background:none;border:0;outline:0;color:#fff;font:600 13px var(--font);visibility:hidden;opacity:0}
+.sinput::placeholder{color:rgba(235,243,255,.58)}
+.sinput:focus-visible{outline:none}
+.sinput::-webkit-search-cancel-button,.sinput::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.srch:focus-within .face{border-color:rgba(255,255,255,.5);background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.10));box-shadow:0 0 0 3px rgba(150,200,255,.2),inset 0 1px 0 rgba(255,255,255,.25)}
+.expanded .sinput{visibility:visible;opacity:1;transition:opacity .3s .3s}
+.kbd{position:absolute;right:9px;top:50%;margin-top:-10px;height:20px;padding:0 7px;border-radius:7px;background:rgba(255,255,255,.14);color:#dbe8fb;font-size:10.5px;font-weight:700;display:grid;place-items:center;opacity:0;pointer-events:none}
+.expanded .kbd{opacity:1;transition:opacity .3s .34s}
 
-    .ico {
-      position: absolute; top: 50%; left: 50%; width: calc(var(--hh) * .46); height: calc(var(--hh) * .46);
-      transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none;
-    }
-    .expanded .ico { left: 15px; width: 18px; height: 18px; transform: translate(0, -50%); }
-    .ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* ---------- nav ---------- */
+.navs{display:flex;flex-direction:column;gap:8px;transition:gap .85s var(--ease)}
+.expanded .navs{gap:7px}
+.nav.on{color:#14263f}
+.nav.on .face,.nav.on:hover .face{background:transparent;border-color:transparent;box-shadow:none}
+.nav.on .face::after{display:none}
+.bdot{position:absolute;left:calc(50% + var(--hh)*.354 - 5px);top:calc(50% - var(--hh)*.354 - 5px);width:11px;height:11px;border-radius:50%;background:#f2a257;border:2px solid #243a60;pointer-events:none;transition:opacity .25s}
+.expanded .bdot{opacity:0}
+.count{position:absolute;right:11px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#eb9a52;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;opacity:0;pointer-events:none}
+.expanded .count{opacity:1;transition:opacity .3s .36s}
+.caret{position:absolute;right:13px;top:50%;width:16px;height:16px;margin-top:-8px;opacity:0;pointer-events:none;transition:transform .3s var(--ease)}
+.caret svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.expanded .caret{opacity:.85;transition:opacity .3s .36s,transform .3s var(--ease)}
+.nav.open .caret{transform:rotate(180deg)}
+.sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.sub>div{overflow:hidden;min-height:0}
+.expanded .sub.show{grid-template-rows:1fr}
+.sub button{display:block;width:calc(100% - 28px);margin:4px 0 0 28px;padding:0 12px;height:32px;border:0;border-radius:11px;background:rgba(255,255,255,.07);color:#d3e3f7;font:600 12px var(--font);text-align:left;cursor:pointer;transition:background .2s,color .2s}
+.sub button:last-child{margin-bottom:2px}
+.sub button:hover{background:rgba(255,255,255,.15);color:#fff}
 
-    .lbl {
-      position: absolute; left: 46px; right: 44px; top: 50%; transform: translateY(-50%);
-      font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      opacity: 0; pointer-events: none; transition: opacity .12s;
-    }
-    .expanded .lbl { opacity: 1; transition: opacity .3s .3s; }
+/* ---------- projects ---------- */
+.sec{position:relative;flex:0 0 auto;height:20px;margin:6px 0;display:flex;align-items:center;justify-content:space-between;padding:0 2px 0 6px;transition:height .85s var(--ease),margin .85s var(--ease)}
+.expanded .sec{height:38px;margin:12px 0 0}
+.sec::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;border-radius:2px;background:rgba(255,255,255,.18);transition:opacity .25s}
+.expanded .sec::before{opacity:0}
+.sec-t{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#9db3d2;opacity:0;white-space:nowrap}
+.expanded .sec-t{opacity:1;transition:opacity .3s .34s}
+.add{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.12);color:#eaf3ff;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s,background .2s,transform .3s var(--ease)}
+.add svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.expanded .add{opacity:1;pointer-events:auto;transition:opacity .3s .34s,background .2s,transform .3s var(--ease)}
+.add:hover{background:rgba(255,255,255,.24);transform:rotate(90deg)}
+.plist{display:flex;flex-direction:column;gap:6px;transition:gap .85s var(--ease);scrollbar-width:none}
+.plist::-webkit-scrollbar{display:none}
+.expanded .plist{gap:4px;max-height:196px;overflow-y:auto}
+.proj{--pip:var(--c)}
+.proj .face{border-radius:13px;background:transparent;border-color:transparent;box-shadow:none}
+.expanded .proj .face{border-radius:13px}
+.proj.on .face{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border-color:rgba(255,255,255,.13)}
+.proj:hover .face{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.07))}
+.proj .ico{width:calc(var(--hh)*.34);height:calc(var(--hh)*.34)}
+.expanded .proj .ico{width:10px;height:10px;left:14px}
+.pdot{display:block;width:100%;height:100%;border-radius:36%;background:var(--c);box-shadow:0 0 12px var(--c),inset 0 1px 0 rgba(255,255,255,.4);transition:border-radius .6s}
+.expanded .pdot{border-radius:50%}
+.proj .lbl{left:36px;right:48px;font-size:12.5px;color:#dce8f8}
+.pcnt{position:absolute;right:9px;top:50%;transform:translateY(-50%);min-width:25px;height:20px;padding:0 6px;border-radius:10px;background:rgba(0,0,0,.28);color:#cfe0f5;font-size:10.5px;font-weight:700;display:grid;place-items:center;opacity:0;pointer-events:none}
+.expanded .pcnt{opacity:1;transition:opacity .3s .36s}
+.empty{display:none;padding:10px 8px;color:#a9bfd9;font-size:12px}
 
-    .dock::before {
-      content: ""; position: absolute; left: 11px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
-      border-radius: 50%; background: var(--ais-green-bright); box-shadow: 0 0 8px var(--ais-green-bright);
-      opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 2;
-    }
-    .collapsed .dock.on::before { opacity: 1; }
+/* ---------- bottom ---------- */
+.bottom{margin-top:auto;flex:0 0 auto}
+.pro{position:relative;display:flex;align-items:center;width:54px;height:54px;margin:0 0 10px calc((100% - 54px)/2);padding:0 5px;border-radius:19px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.03)),rgba(10,14,26,.5);border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+  transition:width .85s var(--ease),height .85s var(--ease),margin .85s var(--ease),padding .85s var(--ease),border-radius .75s var(--ease)}
+.expanded .pro{width:calc(100% + 12px);height:56px;margin:0 0 12px -6px;padding:0 7px 0 7px;border-radius:20px}
+.ring{position:relative;width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center}
+.ring svg.r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring svg.c{width:18px;height:18px;fill:none;stroke:#ffd27a;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pro-copy{margin-left:10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;opacity:0;pointer-events:none}
+.expanded .pro-copy{opacity:1;transition:opacity .3s .34s}
+.pro-copy b{font-size:13.5px;font-weight:800;color:#fff}
+.pro-copy small{font-size:10.5px;color:#a9bdd8;font-weight:500}
+.upgrade{margin-left:auto;height:30px;padding:0 13px;border:0;border-radius:15px;background:linear-gradient(180deg,#ffe49a,#f1b94a);color:#2b2208;font:800 11.5px var(--font);cursor:pointer;opacity:0;pointer-events:none;box-shadow:0 4px 12px rgba(240,180,60,.3),inset 0 1px 0 rgba(255,255,255,.6)}
+.expanded .upgrade{opacity:1;pointer-events:auto;transition:opacity .3s .36s,filter .2s,transform .2s}
+.upgrade:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.hair{width:26px;height:2px;border:0;border-radius:2px;margin:0 0 10px calc((100% - 26px)/2);background:rgba(255,255,255,.14);transition:width .85s var(--ease),margin .85s var(--ease),height .85s,background .3s}
+.expanded .hair{width:100%;height:1px;margin:0 0 12px 0;background:rgba(255,255,255,.10)}
+.me{position:relative;display:block;width:100%;height:48px;padding:0;border:0;border-radius:16px;background:none;color:inherit;cursor:pointer;text-align:left}
+.avatar{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(150deg,#ffc79a,#e8794a);color:#3a2012;font-weight:800;font-size:13px;border:1px solid rgba(255,236,216,.7);box-shadow:0 5px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5);
+  transition:left .85s var(--ease),margin .85s var(--ease)}
+.expanded .avatar{left:0;margin-left:2px}
+.avatar i{position:absolute;right:-2px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#35d98f;border:2.5px solid #172236}
+.me-copy{position:absolute;left:58px;right:34px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;white-space:nowrap;opacity:0;pointer-events:none}
+.expanded .me-copy{opacity:1;transition:opacity .3s .34s}
+.me-copy b{font-size:13.5px;font-weight:800;color:#fff}
+.me-copy small{font-size:10.5px;color:#9fb3cf;font-weight:500}
+.dots{position:absolute;right:6px;top:50%;margin-top:-9px;width:18px;height:18px;color:#a9bdd8;opacity:0;pointer-events:none}
+.dots svg{width:100%;height:100%;fill:currentColor}
+.expanded .dots{opacity:1;transition:opacity .3s .36s}
+.expanded .me:hover{background:rgba(255,255,255,.06)}
 
-    .morph .dock, .morph .logo { transition: height .85s var(--ease), width .85s var(--ease), color .3s; }
-    .morph .face { transition: left .85s var(--ease), width .85s var(--ease), height .85s var(--ease), transform .85s var(--ease), border-radius .75s var(--ease); }
-    .morph .ico { transition: left .85s var(--ease), width .85s var(--ease), height .85s var(--ease), transform .85s var(--ease); }
+/* ---------- floating bits ---------- */
+.tip{position:fixed;z-index:30;left:0;top:0;transform:translateY(-50%);padding:8px 10px 8px 14px;border-radius:14px;background:rgba(9,17,38,.93);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.4);color:#f2f7ff;font-size:12.5px;font-weight:600;display:flex;gap:10px;align-items:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.tip.show{opacity:1}
+.tip kbd{padding:2px 6px;border-radius:7px;background:rgba(255,255,255,.12);font:700 11px var(--font);color:#c9d9f2}
+.pop{position:fixed;z-index:30;width:218px;padding:14px;border-radius:18px;background:rgba(10,20,42,.96);border:1px solid rgba(190,215,255,.18);box-shadow:0 18px 46px rgba(0,0,0,.5);backdrop-filter:blur(18px);opacity:0;transform:translateY(6px) scale(.97);pointer-events:none;transition:opacity .2s,transform .28s var(--ease)}
+.pop.show{opacity:1;transform:none;pointer-events:auto}
+.pop .who{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pop .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#ffc79a,#e8794a);color:#3a2012;font-weight:800;font-size:12px}
+.pop b{display:block;font-size:13.5px}
+.pop small{display:block;color:#9fb3cf;font-size:11px;margin-top:1px}
+.pop button{display:block;width:100%;height:32px;margin-top:4px;padding:0 10px;border:0;border-radius:10px;background:rgba(255,255,255,.06);color:#dbe8fa;font:600 12px var(--font);text-align:left;cursor:pointer;transition:background .2s}
+.pop button:hover{background:rgba(255,255,255,.14)}
+.toast{position:fixed;z-index:40;left:50%;bottom:24px;padding:10px 16px;border-radius:13px;background:rgba(9,17,38,.95);border:1px solid rgba(190,215,255,.2);box-shadow:0 12px 34px rgba(0,0,0,.4);color:#f3f8ff;font-size:12px;font-weight:600;opacity:0;transform:translate(-50%,12px);pointer-events:none;transition:opacity .22s,transform .3s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 
-    .top { position: relative; flex: 0 0 auto; margin-bottom: 8px; }
-    .expanded .top { margin-bottom: 16px; }
-    .expanded .logo { width: 48px; cursor: default; }
-    .logo .face {
-      background: radial-gradient(circle at 32% 24%, rgba(124, 224, 0, .55), rgba(89, 184, 0, .24) 55%, rgba(20, 45, 25, .45) 100%);
-      border: 1px solid rgba(124, 224, 0, .65);
-    }
-    .expanded .logo .face { border-radius: 50%; left: 0; }
-    .logo .ico, .expanded .logo .ico { left: 50%; width: calc(var(--hh) * .46); height: calc(var(--hh) * .46); transform: translate(-50%, -50%); color: #f3f8ff; }
-    .logo .i-open { opacity: 0; transform: translate(-50%, -50%) scale(.55) rotate(-14deg); }
-    .collapsed .logo:hover .i-leaf { opacity: 0; }
-    .collapsed .logo:hover .i-open { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    .brand { position: absolute; left: 60px; right: 34px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; opacity: 0; pointer-events: none; white-space: nowrap; }
-    .expanded .brand { opacity: 1; transition: opacity .3s .32s; }
-    .brand b { font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.15; }
-    .brand small { font-size: 10.5px; font-weight: 600; color: #9be84b; }
-    .collapse {
-      position: absolute; right: 0; top: 50%; width: 26px; height: 26px; margin-top: -13px;
-      border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .16);
-      color: #f0f7ff; display: grid; place-items: center; cursor: pointer; opacity: 0; pointer-events: none;
-    }
-    .collapse svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
-    .expanded .collapse { opacity: 1; pointer-events: auto; transition: opacity .3s .34s; }
-
-    .srch { margin-bottom: 8px; }
-    .expanded .srch { margin-bottom: 16px; }
-    .sinput {
-      position: absolute; left: 44px; right: 48px; top: 0; bottom: 0; background: none; border: 0; outline: 0;
-      color: #fff; font: 600 12.5px var(--font); visibility: hidden; opacity: 0;
-    }
-    .sinput::placeholder { color: rgba(235, 243, 255, .58); }
-    .expanded .sinput { visibility: visible; opacity: 1; transition: opacity .3s .3s; }
-    .kbd {
-      position: absolute; right: 9px; top: 50%; margin-top: -10px; height: 20px; padding: 0 6px;
-      border-radius: 7px; background: rgba(255, 255, 255, .14); color: #dbe8fb; font-size: 10px;
-      font-weight: 700; display: grid; place-items: center; opacity: 0; pointer-events: none;
-    }
-    .expanded .kbd { opacity: 1; transition: opacity .3s .34s; }
-
-    .navs { display: flex; flex-direction: column; gap: 6px; }
-    .nav.on { color: #102408; }
-    .nav.on .face, .nav.on:hover .face { background: transparent; border-color: transparent; box-shadow: none; }
-    .caret {
-      position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
-      opacity: 0; pointer-events: none; transition: transform .3s var(--ease);
-    }
-    .caret svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
-    .expanded .caret { opacity: .85; transition: opacity .3s .36s, transform .3s var(--ease); }
-    .nav.open .caret { transform: rotate(180deg); }
-
-    .sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s var(--ease); }
-    .sub > div { overflow: hidden; min-height: 0; }
-    .expanded .sub.show { grid-template-rows: 1fr; }
-    .sub button {
-      display: block; width: calc(100% - 28px); margin: 4px 0 0 28px; padding: 0 12px; height: 32px;
-      border: 0; border-radius: 11px; background: rgba(255, 255, 255, .08); color: #dce8f8;
-      font: 600 12px var(--font); text-align: left; cursor: pointer; transition: background .2s, color .2s;
-    }
-    .sub button:hover { background: rgba(89, 184, 0, .25); color: #fff; }
-    .sub button.sub-active { background: rgba(124, 224, 0, .28); color: #b7ff66; }
-
-    .sec { position: relative; flex: 0 0 auto; height: 18px; margin: 8px 0 2px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
-    .expanded .sec { height: 32px; }
-    .sec-t { font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #9db3d2; opacity: 0; white-space: nowrap; }
-    .expanded .sec-t { opacity: 1; transition: opacity .3s .34s; }
-    .plist { display: flex; flex-direction: column; gap: 5px; }
-    .proj .face { border-radius: 13px; background: transparent; border-color: transparent; box-shadow: none; }
-    .proj.on .face { background: rgba(89, 184, 0, .20); border-color: rgba(124, 224, 0, .35); }
-    .proj .ico { width: calc(var(--hh) * .34); height: calc(var(--hh) * .34); }
-    .expanded .proj .ico { width: 10px; height: 10px; left: 14px; }
-    .pdot { display: block; width: 100%; height: 100%; border-radius: 36%; background: var(--c); box-shadow: 0 0 10px var(--c); }
-    .expanded .pdot { border-radius: 50%; }
-    .proj .lbl { left: 34px; right: 12px; font-size: 12px; color: #dce8f8; }
-
-    .bottom { margin-top: auto; flex: 0 0 auto; }
-    .hair { width: 26px; height: 2px; border: 0; border-radius: 2px; margin: 8px auto 10px; background: rgba(255, 255, 255, .14); }
-    .expanded .hair { width: 100%; height: 1px; margin: 8px 0 10px; }
-    .me { position: relative; display: block; width: 100%; height: 48px; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; cursor: pointer; text-align: left; }
-    .avatar {
-      position: absolute; top: 50%; left: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px;
-      border-radius: 50%; display: grid; place-items: center;
-      background: linear-gradient(150deg, var(--ais-green-bright), var(--ais-green));
-      color: #091802; font-weight: 800; font-size: 12.5px; border: 1px solid rgba(255, 255, 255, .5);
-    }
-    .expanded .avatar { left: 0; margin-left: 2px; }
-    .avatar i { position: absolute; right: -2px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: #35d98f; border: 2px solid #172236; }
-    .me-copy { position: absolute; left: 56px; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; white-space: nowrap; opacity: 0; pointer-events: none; }
-    .expanded .me-copy { opacity: 1; transition: opacity .3s .34s; }
-    .me-copy b { font-size: 13px; font-weight: 800; color: #fff; }
-    .me-copy small { font-size: 10.5px; color: #9be84b; font-weight: 600; }
-
-    /* ---------- Workspace Main Area ---------- */
-    .workspace-main {
-      flex: 1;
-      min-width: 0;
-      padding: 20px 24px 36px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .glass-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 14px 20px;
-      border-radius: 20px;
-      background: rgba(15, 26, 50, 0.72);
-      border: 1px solid rgba(176, 206, 255, 0.22);
-      backdrop-filter: blur(18px);
-    }
-
-    .glass-hero {
-      padding: 18px 22px;
-      border-radius: 20px;
-      background: linear-gradient(125deg, rgba(89, 184, 0, 0.30), rgba(27, 77, 24, 0.55) 55%, rgba(12, 22, 44, 0.78) 100%);
-      border: 1px solid rgba(124, 224, 0, 0.34);
-      backdrop-filter: blur(18px);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 14px;
-    }
-
-    .card-box {
-      background: rgba(15, 25, 48, 0.76) !important;
-      border: 1px solid rgba(176, 206, 255, 0.20) !important;
-      color: #eef5ff !important;
-      backdrop-filter: blur(18px);
-      border-radius: 20px !important;
-    }
-
-    .kpi-card {
-      background: rgba(15, 25, 48, 0.78) !important;
-      border: 1px solid rgba(176, 206, 255, 0.20) !important;
-      color: #eef5ff !important;
-      backdrop-filter: blur(16px);
-    }
-
-    .form-section-box, .side-table-panel, .side-kv-table th, .doc-meta-box {
-      background: rgba(23, 37, 68, 0.68) !important;
-      border-color: rgba(176, 206, 255, 0.18) !important;
-      color: #eef5ff !important;
-    }
-
-    .form-control {
-      background: rgba(8, 15, 31, 0.72) !important;
-      border-color: rgba(176, 206, 255, 0.26) !important;
-      color: #f8fbff !important;
-    }
-
-    .form-control[readonly] {
-      background: rgba(20, 32, 58, 0.62) !important;
-      color: #cbd5e1 !important;
-    }
-
-    thead th {
-      background: rgba(24, 39, 72, 0.85) !important;
-      color: #b7ff66 !important;
-      border-bottom-color: rgba(176, 206, 255, 0.24) !important;
-    }
-
-    tbody td {
-      border-bottom-color: rgba(176, 206, 255, 0.12) !important;
-      color: #e2e8f0 !important;
-    }
-
-    tbody tr:hover {
-      background: rgba(89, 184, 0, 0.10) !important;
-    }
-
-    .btn-ais {
-      background: linear-gradient(135deg, var(--ais-green-bright), var(--ais-green)) !important;
-      color: #071403 !important;
-      font-weight: 700 !important;
-      border: 0 !important;
-    }
-
-    .btn-outline {
-      background: rgba(255, 255, 255, 0.08) !important;
-      border-color: rgba(176, 206, 255, 0.28) !important;
-      color: #eef5ff !important;
-    }
-
-    .icon-btn, .sidebar-toggle-btn, .user-pill {
-      background: rgba(255, 255, 255, 0.08) !important;
-      border-color: rgba(176, 206, 255, 0.24) !important;
-      color: #eef5ff !important;
-    }
-
-    .role-chip, .auto-badge, .card-title-icon, .year-pill-badge {
-      background: rgba(124, 224, 0, 0.16) !important;
-      color: #b7ff66 !important;
-    }
-
-    .tip {
-      position: fixed; z-index: 30; left: 0; top: 0; transform: translateY(-50%);
-      padding: 7px 12px; border-radius: 12px; background: rgba(9, 17, 38, .94);
-      border: 1px solid rgba(124, 224, 0, .3); color: #f2f7ff; font-size: 12px; font-weight: 600;
-      display: flex; gap: 8px; align-items: center; white-space: nowrap; opacity: 0; pointer-events: none;
-    }
-    .tip.show { opacity: 1; }
-
-    .pop {
-      position: fixed; z-index: 30; width: 210px; padding: 12px; border-radius: 16px;
-      background: rgba(10, 20, 42, .96); border: 1px solid rgba(124, 224, 0, .28);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .2s;
-    }
-    .pop.show { opacity: 1; pointer-events: auto; }
-    .pop button {
-      display: block; width: 100%; height: 32px; margin-top: 4px; padding: 0 10px;
-      border: 0; border-radius: 10px; background: rgba(255, 255, 255, .07);
-      color: #eef5ff; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer;
-    }
-    .pop button:hover { background: rgba(89, 184, 0, .24); }
-
-    @media (max-width: 900px) {
-      .glass-login-wrap { grid-template-columns: 1fr; }
-      .glass-login-right { display: none; }
-    }
-  </style>
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
 </head>
 <body>
-  <div class="sky"></div>
-  <div class="stars" id="stars"></div>
-  <div id="toast-container" aria-live="polite"></div>
+<div class="sky"></div>
+<div class="stars" id="stars"></div>
 
-  <!-- ================= LOGIN SCREEN ================= -->
-  <section id="login-screen" class="glass-login-wrap">
-    <div class="glass-login-left">
-      <div class="glass-login-card">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
-          <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,#7CE000,#59B800); color:#071403; display:grid; place-items:center; font-size:20px; font-weight:800;">
-            <i class="bi bi-shield-lock-fill"></i>
-          </div>
-          <div>
-            <div style="font-size:16px; font-weight:800; color:#fff;">BBFMN Portal V.1.0</div>
-            <div style="font-size:12px; font-weight:600; color:#9be84b;">by P.Thapwarit</div>
-          </div>
-        </div>
+<aside class="sidebar collapsed" id="sidebar" aria-label="SITHUB navigation">
+  <span class="band" id="band" aria-hidden="true"></span>
 
-        <h1 style="margin:0 0 6px; font-size:22px; font-weight:800; color:#fff;">เข้าสู่ระบบ</h1>
-        <p style="margin:0 0 18px; font-size:13px; color:#9fb3cf;">ระบบบริหารจัดการทรัพย์สิน ระบบส่งซ่อม และเปลี่ยนผู้ถือครอง</p>
+  <aside class="rail" id="rail" aria-label="Quick actions">
+    <div class="rail-in">
+      <div id="railBtns" style="display:contents"></div>
+      <span class="rlabel" id="railLabel">REDUCE</span>
+    </div>
+  </aside>
 
-        <form id="login-form" onsubmit="handleLogin(event)">
-          <div class="form-group" style="margin-bottom:14px;">
-            <label for="login-username">ชื่อผู้ใช้งาน (Username / รหัสพนักงาน)</label>
-            <input type="text" id="login-username" class="form-control" placeholder="กรอกชื่อผู้ใช้งาน" required />
-          </div>
-
-          <div class="form-group" style="margin-bottom:14px;">
-            <label for="login-password">รหัสผ่าน (Password)</label>
-            <div style="position:relative; display:flex; align-items:center;">
-              <input type="password" id="login-password" class="form-control" placeholder="กรอกรหัสผ่าน" style="padding-right:40px;" required />
-              <button type="button" id="toggle-password-btn" aria-label="แสดงหรือซ่อนรหัสผ่าน" style="position:absolute; right:10px; background:none; border:0; color:#cbd5e1; cursor:pointer;">
-                <i class="bi bi-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; font-size:12.5px;">
-            <label style="display:inline-flex; align-items:center; gap:6px; color:#cbd5e1; cursor:pointer;">
-              <input type="checkbox" id="remember-login-check" />
-              <span>จดจำชื่อผู้ใช้งาน</span>
-            </label>
-            <a href="javascript:void(0)" onclick="handleForgotPassword()" style="color:#9be84b; font-weight:600; text-decoration:none;">ลืมรหัสผ่าน?</a>
-          </div>
-
-          <button type="submit" id="btn-login" class="btn-glass-ais">
-            <i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบ
-          </button>
-        </form>
-      </div>
+  <section class="panel">
+    <div class="top">
+      <button class="dock logo" id="logo" data-tip="Expand" data-kbd="⌘B" aria-label="Expand SITHUB sidebar">
+        <span class="face"></span>
+        <span class="ico i-leaf" data-i="leaf"></span>
+        <span class="ico i-open" data-i="open"></span>
+      </button>
+      <div class="brand"><b>SITHUB</b><small>Climate workspace</small></div>
+      <button class="collapse" id="collapse" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
     </div>
 
-    <div class="glass-login-right">
-      <div class="glass-hero-panel">
-        <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:rgba(124,224,0,0.18); color:#b7ff66; font-size:12px; font-weight:700; margin-bottom:14px;">
-          <i class="bi bi-stars"></i> Glassmorphism + AIS Green Theme
-        </div>
-        <h2 style="margin:0 0 10px; font-size:28px; font-weight:800; color:#fff;">BBFMN Portal V.1.0</h2>
-        <p style="margin:0 0 20px; font-size:14px; color:#dbe8fb; line-height:1.65;">
-          จัดการทะเบียนทรัพย์สิน ระบบส่งซ่อม (สร้างใบส่งซ่อม &amp; ประวัติการซ่อม) เปลี่ยนผู้ถือครอง รายงานส่งออก CSV และพิมพ์เอกสารรับรอง A4 ครึ่งแผ่น
-        </p>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <span class="year-pill-badge">แดชบอร์ดภาพรวม</span>
-          <span class="year-pill-badge">ระบบส่งซ่อม</span>
-          <span class="year-pill-badge">ทะเบียนทรัพย์สิน</span>
-          <span class="year-pill-badge">เปลี่ยนผู้ถือครอง</span>
-          <span class="year-pill-badge">รายงาน CSV</span>
-        </div>
+    <div class="dock srch" id="search" role="search" data-tip="Search" data-kbd="⌘K">
+      <span class="face"></span>
+      <span class="ico" data-i="search"></span>
+      <input class="sinput" id="sinput" type="search" placeholder="Search…" autocomplete="off" aria-label="Search projects">
+      <kbd class="kbd">⌘K</kbd>
+    </div>
+
+    <nav class="navs" id="navs" aria-label="Main menu">
+      <button class="dock nav" data-page="Home" data-tip="Home"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">Home</span></button>
+      <button class="dock nav" data-page="Measure" data-tip="Measure"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">Measure</span></button>
+      <div>
+        <button class="dock nav" id="analyzeBtn" data-page="Analyze" data-tip="Analyze" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="analyze"></span><span class="lbl">Analyze</span><span class="caret" data-i="chevD"></span></button>
+        <div class="sub" id="analyzeSub"><div><button data-sub="Overview">Overview</button><button data-sub="Performance">Performance</button></div></div>
       </div>
+      <button class="dock nav on" data-page="Reduce" data-tip="Reduce" aria-current="page"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">Reduce</span></button>
+      <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">Report</span><span class="bdot"></span><span class="count">3</span></button>
+    </nav>
+
+    <div class="sec"><span class="sec-t">Projects</span><button class="add" id="addProject" aria-label="Add project"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="plist" id="plist"></div>
+    <div class="empty" id="empty">No matching projects</div>
+
+    <div class="bottom">
+      <div class="pro" id="pro" data-tip="Go Pro · 72% used">
+        <span class="ring">
+          <svg class="r" viewBox="0 0 44 44"><defs><linearGradient id="amb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#f0a83c"/></linearGradient></defs>
+            <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="3"/>
+            <circle cx="22" cy="22" r="19" fill="none" stroke="url(#amb)" stroke-width="3" stroke-linecap="round" stroke-dasharray="85.9 119.4"/></svg>
+          <svg class="c" viewBox="0 0 24 24" data-i-raw="crown"></svg>
+        </span>
+        <span class="pro-copy"><b>Go Pro</b><small>72% used</small></span>
+        <button class="upgrade" id="upgrade">Upgrade</button>
+      </div>
+      <hr class="hair">
+      <button class="me" id="me" data-tip="SITHUB" aria-haspopup="true" aria-expanded="false" aria-label="Open SITHUB profile">
+        <span class="avatar">SI<i></i></span>
+        <span class="me-copy"><b>SITHUB</b><small>hello@sithub.app</small></span>
+        <span class="dots"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+      </button>
     </div>
   </section>
+</aside>
 
-  <!-- ================= MAIN GLASS APP ================= -->
-  <div id="app-container" class="glass-app-shell">
-    <div class="sidebar-stage" id="sidebarStage">
-      <aside class="sidebar collapsed" id="sidebar" aria-label="BBFMN navigation">
-        <span class="band" id="band" aria-hidden="true"></span>
+<div class="tip" id="tip"></div>
+<div class="pop" id="pop" role="menu">
+  <div class="who"><span class="av">SI</span><div><b>SITHUB</b><small>hello@sithub.app · Online</small></div></div>
+  <button data-pop="Profile">Profile</button><button data-pop="Settings">Settings</button><button data-pop="Sign out">Sign out</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-        <aside class="rail" id="rail" aria-label="Quick actions">
-          <div class="rail-in">
-            <div id="railBtns" style="display:contents"></div>
-            <span class="rlabel" id="railLabel">DASHBOARD</span>
-          </div>
-        </aside>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        <section class="panel">
-          <div class="top">
-            <button type="button" class="dock logo" id="logo" data-tip="ขยายเมนู" data-kbd="⌘B" aria-label="ขยายเมนู BBFMN">
-              <span class="face"></span>
-              <span class="ico i-leaf" data-i="leaf"></span>
-              <span class="ico i-open" data-i="open"></span>
-            </button>
-            <div class="brand"><b>BBFMN Portal V.1.0</b><small>by P.Thapwarit</small></div>
-            <button type="button" class="collapse" id="collapse" aria-label="ย่อเมนู"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
-          </div>
+  /* ---------- icons ---------- */
+  const ICON = {
+    leaf:'<path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/>',
+    open:'<rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><path d="M9.2 4.7v14.6"/><path d="m13.2 9.6 2.4 2.4-2.4 2.4"/>',
+    search:'<circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.4 4.4"/>',
+    home:'<path d="M4 10.6 12 4l8 6.6v7.9a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 18.5z"/><path d="M9.4 14.2c.7.9 1.6 1.4 2.6 1.4s1.9-.5 2.6-1.4"/>',
+    measure:'<g transform="rotate(45 12 12)"><rect x="9.4" y="2.4" width="5.2" height="19.2" rx="1.4"/><path d="M9.4 6.4h2.2M9.4 10.2h2.8M9.4 14h2.2M9.4 17.8h2.8"/></g><g transform="rotate(-45 12 12)"><path d="M10 3.4h4v12.6l-2 3.8-2-3.8z"/><path d="M10 7.4h4"/></g>',
+    analyze:'<path d="M3.8 3.8v14.6a1.8 1.8 0 0 0 1.8 1.8h14.6"/><path d="m18.6 8.6-5 5-3.6-3.6-3.4 3.6"/>',
+    reduce:'<rect x="3.6" y="4.6" width="4.2" height="14.8" rx="1.3"/><rect x="9.6" y="9" width="4.2" height="10.4" rx="1.3"/><circle cx="18.2" cy="16.8" r="2.4"/>',
+    report:'<rect x="4.2" y="3.6" width="15.6" height="16.8" rx="3"/><path d="M8.2 8.4h7.6M8.2 12h7.6M8.2 15.6h4.4"/>',
+    chevD:'<path d="m6 9.5 6 6 6-6"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    folderPlus:'<path d="M3.6 8.2a2.6 2.6 0 0 1 2.6-2.6h3.4l2 2.2h6.2a2.6 2.6 0 0 1 2.6 2.6v7.4a2.6 2.6 0 0 1-2.6 2.6H6.2a2.6 2.6 0 0 1-2.6-2.6z"/><path d="M12 11.2v5M9.5 13.7h5"/>',
+    refresh:'<path d="M20 11.5a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 12.5a8 8 0 0 0 14 4.6l2-2.1"/><path d="M20 19.5V15h-4.5"/>',
+    share:'<circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="m8.3 10.8 7.4-4.1M8.3 13.2l7.4 4.1"/>',
+    upload:'<path d="M12 16V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2"/>',
+    download:'<path d="M12 4.5V16M7.5 11.5 12 16l4.5-4.5"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2"/>',
+    filter:'<path d="M4 6h16M7 12h10M10.5 18h3"/>',
+    target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.6"/>',
+    print:'<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
+    bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    crown:'<path d="m4 8.5 4.2 3.4L12 5.5l3.8 6.4L20 8.5 18.4 18H5.6z"/><path d="M6 21h12"/>'
+  };
+  const svg = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
+  const fillIcons = (root = document) => {
+    $$('[data-i]', root).forEach(el => { if (!el.firstChild) el.innerHTML = svg(el.dataset.i); });
+    $$('[data-i-raw]', root).forEach(el => { el.innerHTML = ICON[el.dataset.iRaw]; });
+  };
+  fillIcons();
 
-          <div class="dock srch" id="search" role="search" data-tip="ค้นหาเมนู" data-kbd="⌘K">
-            <span class="face"></span>
-            <span class="ico" data-i="search"></span>
-            <input class="sinput" id="sinput" type="search" placeholder="ค้นหาเมนู..." autocomplete="off" aria-label="ค้นหาเมนู" />
-            <kbd class="kbd">⌘K</kbd>
-          </div>
+  /* ---------- sky ---------- */
+  (() => {
+    const box = $('#stars'); let h = '';
+    for (let i = 0; i < 90; i++) {
+      const s = Math.random() < .12 ? 2 : 1;
+      h += `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;--d:${3+Math.random()*6}s;animation-delay:-${Math.random()*6}s"></i>`;
+    }
+    box.innerHTML = h;
+  })();
 
-          <nav class="navs" id="navs" aria-label="เมนูหลัก">
-            <!-- 1. แดชบอร์ดภาพรวม -->
-            <button type="button" class="dock nav on" data-page="dashboard" data-label="แดชบอร์ดภาพรวม" data-tip="แดชบอร์ดภาพรวม" aria-current="page">
-              <span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">แดชบอร์ดภาพรวม</span>
-            </button>
+  /* ---------- refs / state ---------- */
+  const sidebar = $('#sidebar'), band = $('#band'), rail = $('#rail');
+  const toastEl = $('#toast'), tip = $('#tip'), pop = $('#pop');
+  const sinput = $('#sinput'), plist = $('#plist'), empty = $('#empty');
+  const W_COL = 100, W_EXP = 300, H = 820, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
+  const isCollapsed = () => sidebar.classList.contains('collapsed');
+  let fit = 1;
 
-            <!-- 2. ระบบส่งซ่อม (มี submenu: สร้างใบส่งซ่อม และ ประวัติการซ่อม) -->
-            <div>
-              <button type="button" class="dock nav" id="repairMenuBtn" data-page="create-repair" data-label="ระบบส่งซ่อม" data-tip="ระบบส่งซ่อม" aria-expanded="false" style="width:100%">
-                <span class="face"></span><span class="ico" data-i="wrench"></span><span class="lbl">ระบบส่งซ่อม</span><span class="caret" data-i="chevD"></span>
-              </button>
-              <div class="sub" id="repairSub">
-                <div>
-                  <button type="button" data-sub-page="create-repair">สร้างใบส่งซ่อม</button>
-                  <button type="button" data-sub-page="repair-list">ประวัติการซ่อม</button>
-                </div>
-              </div>
-            </div>
+  const projects = [
+    { n:'Solar rollout', c:'#f6b94c', k:12 },
+    { n:'Fleet electrification', c:'#34d399', k:8 },
+    { n:'Supplier audit', c:'#f472b6', k:5 }
+  ];
+  const palette = ['#f6b94c', '#34d399', '#f472b6', '#60a5fa', '#a78bfa'];
+  let selectedProject = 'Solar rollout';
 
-            <!-- 3. ทะเบียนทรัพย์สิน -->
-            <button type="button" class="dock nav" data-page="asset-list" data-label="ทะเบียนทรัพย์สิน" data-tip="ทะเบียนทรัพย์สิน">
-              <span class="face"></span><span class="ico" data-i="asset"></span><span class="lbl">ทะเบียนทรัพย์สิน</span>
-            </button>
+  function renderProjects() {
+    plist.innerHTML = '';
+    projects.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'dock proj' + (p.n === selectedProject ? ' on' : '');
+      b.style.setProperty('--c', p.c);
+      b.dataset.project = p.n; b.dataset.tip = p.n;
+      b.innerHTML = '<span class="face"></span><span class="ico"><span class="pdot"></span></span><span class="lbl"></span><span class="pcnt"></span>';
+      $('.lbl', b).textContent = p.n; $('.pcnt', b).textContent = p.k;
+      plist.appendChild(b);
+    });
+    buildDock(); filterProjects();
+  }
 
-            <!-- 4. เปลี่ยนผู้ถือครอง -->
-            <button type="button" class="dock nav" data-page="change-holder" data-label="เปลี่ยนผู้ถือครอง" data-tip="เปลี่ยนผู้ถือครอง">
-              <span class="face"></span><span class="ico" data-i="transfer"></span><span class="lbl">เปลี่ยนผู้ถือครอง</span>
-            </button>
+  /* ---------- dock (macOS-style magnify, collapsed only) ---------- */
+  let dock = [];
+  function buildDock() {
+    dock = $$('.dock').map(el => ({
+      el, b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 42, s: 1, t: 1,
+      max: el.classList.contains('logo') ? 1.25 : 1.5
+    }));
+  }
+  const ptr = { y: 0, in: false };
 
-            <!-- 5. รายงาน -->
-            <button type="button" class="dock nav" data-page="reports" data-label="รายงาน" data-tip="รายงาน">
-              <span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">รายงาน</span>
-            </button>
-
-            <!-- 6. จัดการข้อมูลหลัก (Admin) -->
-            <button type="button" class="dock nav admin-only-nav" id="nav-admin-master" data-page="master-data" data-label="จัดการข้อมูลหลัก" data-tip="จัดการข้อมูลหลัก (Admin)">
-              <span class="face"></span><span class="ico" data-i="admin"></span><span class="lbl">จัดการข้อมูลหลัก</span>
-            </button>
-          </nav>
-
-          <div class="sec"><span class="sec-t">สถานะ API</span></div>
-          <div class="plist">
-            <button type="button" class="dock proj on" id="api-status-indicator" onclick="syncData(true)" style="--c:#7CE000;" data-tip="คลิกเพื่อซิงค์ข้อมูล">
-              <span class="face"></span>
-              <span class="ico"><span class="pdot"></span></span>
-              <span class="lbl" id="api-status-label">API เชื่อมต่อแล้ว</span>
-            </button>
-          </div>
-
-          <div class="bottom">
-            <hr class="hair" />
-            <button type="button" class="me" id="me" data-tip="บัญชีผู้ใช้งาน" aria-haspopup="true" aria-expanded="false">
-              <span class="avatar" id="sidebar-avatar">BB<i></i></span>
-              <span class="me-copy">
-                <b id="sidebar-user-name">ผู้ใช้งาน</b>
-                <small id="sidebar-user-role">STAFF</small>
-              </span>
-            </button>
-          </div>
-        </section>
-      </aside>
-    </div>
-
-    <!-- Workspace Main -->
-    <div class="workspace-main">
-      <header class="glass-topbar">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <button type="button" class="sidebar-toggle-btn" onclick="toggleGlassExpand()" aria-label="ย่อหรือขยายเมนู">
-            <i class="bi bi-layout-sidebar-inset"></i>
-          </button>
-          <span class="card-title-icon" style="margin:0;"><i id="top-nav-page-icon" class="bi bi-speedometer2"></i></span>
-          <div id="page-title" style="font-size:16px; font-weight:800; color:#fff;">แดชบอร์ดภาพรวม</div>
-        </div>
-
-        <div class="top-nav-actions">
-          <button type="button" class="icon-btn" onclick="syncData(true)" title="ซิงค์ข้อมูลล่าสุด">
-            <i id="sync-icon" class="bi bi-arrow-repeat"></i>
-          </button>
-          <button type="button" class="icon-btn" onclick="toggleTheme()" title="สลับโหมดสว่าง/มืด">
-            <i id="theme-icon" class="bi bi-moon-stars-fill"></i>
-          </button>
-          <button type="button" class="icon-btn" onclick="toggleFullscreen()" title="เต็มหน้าจอ">
-            <i class="bi bi-arrows-fullscreen"></i>
-          </button>
-          <div class="user-pill">
-            <i class="bi bi-person-circle"></i>
-            <span id="display-username">ผู้ใช้งาน</span>
-            <span id="display-user-role" class="role-chip">STAFF</span>
-          </div>
-        </div>
-      </header>
-
-      <div class="glass-hero">
-        <div>
-          <h2 style="margin:0; font-size:19px; font-weight:800; color:#fff;">BBFMN Portal V.1.0</h2>
-          <div id="hero-subtitle" style="font-size:13px; color:#dbe8fb; margin-top:2px;">สรุปสถานะการส่งซ่อมทรัพย์สินและรายการอัปเดตล่าสุด</div>
-        </div>
-        <button type="button" class="btn btn-ais" onclick="navigateTo('create-repair')">
-          <i class="bi bi-plus-circle"></i> สร้างใบส่งซ่อมใหม่
-        </button>
-      </div>
-
-      <!-- 1. DASHBOARD -->
-      <section id="sec-dashboard" class="page-section active">
-        <div class="kpi-grid">
-          <div class="kpi-card kpi-total">
-            <div><div class="kpi-label">รายการส่งซ่อมทั้งหมด</div><div id="kpi-total" class="kpi-value">0</div></div>
-            <div class="kpi-icon"><i class="bi bi-clipboard-data"></i></div>
-          </div>
-          <div class="kpi-card kpi-pending">
-            <div><div class="kpi-label">รอส่งศูนย์ซ่อม</div><div id="kpi-pending" class="kpi-value">0</div></div>
-            <div class="kpi-icon"><i class="bi bi-hourglass-split"></i></div>
-          </div>
-          <div class="kpi-card kpi-repairing">
-            <div><div class="kpi-label">กำลังซ่อม</div><div id="kpi-repairing" class="kpi-value">0</div></div>
-            <div class="kpi-icon"><i class="bi bi-wrench-adjustable"></i></div>
-          </div>
-          <div class="kpi-card kpi-returned">
-            <div><div class="kpi-label">ได้รับคืนแล้ว</div><div id="kpi-returned" class="kpi-value">0</div></div>
-            <div class="kpi-icon"><i class="bi bi-check2-circle"></i></div>
-          </div>
-          <div class="kpi-card kpi-scrapped">
-            <div><div class="kpi-label">ตัดจำหน่าย</div><div id="kpi-scrapped" class="kpi-value">0</div></div>
-            <div class="kpi-icon"><i class="bi bi-x-octagon"></i></div>
-          </div>
-        </div>
-
-        <div class="dashboard-charts-grid">
-          <div class="card-box">
-            <div class="card-header-flex">
-              <div>
-                <h3 class="card-title" style="margin-bottom:2px;"><span class="card-title-icon"><i class="bi bi-pie-chart-fill"></i></span> สัดส่วนสถานะการซ่อม</h3>
-                <div class="card-subtitle">คิดเป็นร้อยละจากรายการทั้งหมด</div>
-              </div>
-            </div>
-            <div class="chart-card-inner"><div class="chart-canvas-wrap"><canvas id="statusChart"></canvas></div></div>
-          </div>
-
-          <div class="card-box">
-            <div class="card-header-flex">
-              <div>
-                <h3 class="card-title" style="margin-bottom:2px;"><span class="card-title-icon"><i class="bi bi-bar-chart-line-fill"></i></span> สถิติการส่งซ่อมรายเดือน</h3>
-                <div class="card-subtitle">จำนวนรายการส่งซ่อมแยกตามเดือน</div>
-              </div>
-              <span id="monthly-chart-year-badge" class="year-pill-badge">ปีปัจจุบัน</span>
-            </div>
-            <div class="bar-chart-wrap"><canvas id="monthlyRepairChart"></canvas></div>
-          </div>
-        </div>
-
-        <div class="card-box">
-          <div class="card-header-flex">
-            <h3 class="card-title" style="margin-bottom:0;"><span class="card-title-icon"><i class="bi bi-clock-history"></i></span> รายการส่งซ่อมล่าสุด</h3>
-            <button type="button" class="btn-link-all" style="color:#9be84b;" onclick="navigateTo('repair-list')">ดูประวัติการซ่อม <i class="bi bi-arrow-right"></i></button>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr><th>เลขที่เอกสาร</th><th>วันที่ส่งซ่อม</th><th>เลขทรัพย์สิน</th><th>รายละเอียดทรัพย์สิน</th><th>สถานะ</th></tr>
-              </thead>
-              <tbody id="dashboard-recent-table">
-                <tr><td colspan="5" style="text-align:center;">กำลังโหลดข้อมูล...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. สร้างใบส่งซ่อม -->
-      <section id="sec-create-repair" class="page-section">
-        <div class="card-box">
-          <form id="repair-form" onsubmit="submitRepair(event)">
-            <div class="form-top-bar">
-              <div>
-                <h3 class="card-title" style="margin-bottom:4px;"><span class="card-title-icon"><i class="bi bi-file-earmark-plus"></i></span> สร้างใบส่งซ่อมทรัพย์สิน</h3>
-                <div style="font-size:13px; color:#9fb3cf; margin-left:38px;">ค้นหารหัสพนักงานผู้ส่งจากชีต Employees และค้นหาเลขทรัพย์สิน</div>
-              </div>
-              <div class="doc-meta-box">
-                <div class="doc-no-line">เลขที่เอกสาร: <input type="text" id="rep-doc-no" readonly /></div>
-                <div class="doc-date-line"><span>วันที่ส่งซ่อม <span class="req-star">*</span>:</span><input type="date" id="rep-date" required /></div>
-              </div>
-            </div>
-
-            <div id="asset-lock-alert" class="asset-lock-alert">
-              <i class="bi bi-exclamation-triangle-fill"></i>
-              <span id="asset-lock-msg"></span>
-            </div>
-
-            <div class="form-section-box">
-              <div class="form-section-header">
-                <div class="form-section-title" style="color:#b7ff66;"><i class="bi bi-person-badge"></i> ข้อมูลผู้ส่งมอบทรัพย์สิน</div>
-                <span class="auto-badge">ชีต Employees</span>
-              </div>
-              <div class="sender-row-1">
-                <div class="form-group">
-                  <label for="rep-sender-empid">รหัสพนักงานผู้ส่ง <span class="req-star">*</span></label>
-                  <div class="input-group">
-                    <input type="text" id="rep-sender-empid" class="form-control" placeholder="กรอกรหัสพนักงาน (emp_id)" onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupSenderByEmpId();}" />
-                    <button type="button" class="btn btn-ais" onclick="lookupSenderByEmpId()"><i class="bi bi-search"></i> ค้นหา</button>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label for="rep-sender-name">ชื่อ-นามสกุลผู้ส่ง <span class="req-star">*</span></label>
-                  <input type="text" id="rep-sender-name" class="form-control" readonly required />
-                </div>
-              </div>
-              <div class="sender-row-4">
-                <div class="form-group"><label for="rep-sender-position">ตำแหน่ง</label><input type="text" id="rep-sender-position" class="form-control" readonly /></div>
-                <div class="form-group"><label for="rep-sender-mobile">เบอร์โทรศัพท์</label><input type="text" id="rep-sender-mobile" class="form-control" readonly /></div>
-                <div class="form-group"><label for="rep-sender-dept">สังกัด / แผนก / ส่วนงาน</label><input type="text" id="rep-sender-dept" class="form-control" readonly /></div>
-                <div class="form-group"><label for="rep-sender-location">สถานที่ปฏิบัติงาน</label><input type="text" id="rep-sender-location" class="form-control" readonly /></div>
-              </div>
-            </div>
-
-            <div class="split-info-grid">
-              <div class="side-table-panel">
-                <div class="side-table-header"><span><i class="bi bi-pc-display"></i> ข้อมูลทรัพย์สิน</span><span class="auto-badge">ชีต Assets</span></div>
-                <table class="side-kv-table">
-                  <tr>
-                    <th>เลขทรัพย์สิน <span class="req-star">*</span></th>
-                    <td>
-                      <div class="input-group">
-                        <input type="text" id="rep-asset-id" class="form-control" placeholder="เลขทรัพย์สิน หรือ Serial No." onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupAsset();}" required />
-                        <button type="button" class="btn btn-ais" onclick="lookupAsset()"><i class="bi bi-search"></i> ค้นหา</button>
-                      </div>
-                    </td>
-                  </tr>
-                  <tr><th>ชื่อทรัพย์สิน <span class="req-star">*</span></th><td><input type="text" id="rep-asset-name" class="form-control" required /></td></tr>
-                  <tr><th>ประเภท / หมวดหมู่</th><td><input type="text" id="rep-asset-category" class="form-control" readonly /></td></tr>
-                  <tr><th>ยี่ห้อ (Brand)</th><td><input type="text" id="rep-asset-brand" class="form-control" readonly /></td></tr>
-                  <tr><th>รุ่น (Model)</th><td><input type="text" id="rep-asset-model" class="form-control" readonly /></td></tr>
-                  <tr><th>Serial No.</th><td><input type="text" id="rep-asset-serial" class="form-control" readonly /></td></tr>
-                  <tr><th>สถานที่ตั้งทรัพย์สิน</th><td><input type="text" id="rep-asset-location" class="form-control" readonly /></td></tr>
-                  <tr><th>สถานะทรัพย์สิน</th><td><input type="text" id="rep-asset-status" class="form-control" readonly /></td></tr>
-                </table>
-              </div>
-
-              <div class="side-table-panel">
-                <div class="side-table-header"><span><i class="bi bi-person-lines-fill"></i> ข้อมูลผู้ถือครองทรัพย์สิน</span><span class="auto-badge">Snapshot</span></div>
-                <table class="side-kv-table">
-                  <tr><th>รหัสผู้ถือครอง</th><td><input type="text" id="rep-holder-id" class="form-control" readonly /></td></tr>
-                  <tr><th>ชื่อผู้ถือครองปัจจุบัน</th><td><input type="text" id="rep-holder-name" class="form-control" readonly /></td></tr>
-                  <tr><th>ตำแหน่งผู้ถือครอง</th><td><input type="text" id="rep-holder-position" class="form-control" readonly /></td></tr>
-                  <tr><th>หน่วยงาน / สังกัด</th><td><input type="text" id="rep-holder-dept" class="form-control" readonly /></td></tr>
-                  <tr><th>เบอร์ติดต่อผู้ถือครอง</th><td><input type="text" id="rep-holder-mobile" class="form-control" readonly /></td></tr>
-                  <tr><th>สถานที่ปฏิบัติงาน</th><td><input type="text" id="rep-holder-location" class="form-control" readonly /></td></tr>
-                </table>
-              </div>
-            </div>
-
-            <div class="form-section-box">
-              <div class="form-section-header">
-                <div class="form-section-title" style="color:#b7ff66;"><i class="bi bi-wrench"></i> รายละเอียดการส่งซ่อม</div>
-              </div>
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="rep-symptom">อาการเสีย / ปัญหาที่พบ <span class="req-star">*</span></label>
-                  <textarea id="rep-symptom" class="form-control" placeholder="ระบุอาการเสียโดยละเอียด..." required></textarea>
-                </div>
-                <div class="form-group">
-                  <label for="rep-location">ศูนย์ซ่อม / สถานที่ส่งซ่อม <span class="req-star">*</span></label>
-                  <select id="rep-location" class="form-control" onchange="onLocationChange()" required>
-                    <option value="">-- เลือกศูนย์ซ่อม / สถานที่ --</option>
-                  </select>
-                  <div class="location-sub-grid">
-                    <input type="text" id="rep-location-address" class="form-control" placeholder="ที่อยู่ศูนย์ซ่อม" readonly />
-                    <input type="text" id="rep-location-phone" class="form-control" placeholder="เบอร์โทร" readonly />
-                  </div>
-                </div>
-                <div class="form-group span-2">
-                  <label for="rep-remark">อุปกรณ์ที่แนบมาด้วย / หมายเหตุ</label>
-                  <div class="remark-presets">
-                    <label class="remark-check-item" style="background:rgba(255,255,255,.06);"><input type="checkbox" class="remark-acc-cb" value="สายไฟ AC" /> สายไฟ AC</label>
-                    <label class="remark-check-item" style="background:rgba(255,255,255,.06);"><input type="checkbox" class="remark-acc-cb" value="อะแดปเตอร์" /> อะแดปเตอร์</label>
-                    <label class="remark-check-item" style="background:rgba(255,255,255,.06);"><input type="checkbox" class="remark-acc-cb" value="กระเป๋า" /> กระเป๋า</label>
-                    <label class="remark-check-item" style="background:rgba(255,255,255,.06);"><input type="checkbox" class="remark-acc-cb" value="เมาส์/คีย์บอร์ด" /> เมาส์/คีย์บอร์ด</label>
-                  </div>
-                  <input type="text" id="rep-remark" class="form-control" placeholder="ระบุอุปกรณ์เพิ่มเติมหรือหมายเหตุ..." />
-                </div>
-              </div>
-            </div>
-
-            <div class="submit-footer-bar">
-              <div id="repair-validation-hint" class="validation-hint"><i class="bi bi-exclamation-circle"></i> กรุณากรอกข้อมูลบังคับให้ครบ</div>
-              <div style="display:flex; gap:8px;">
-                <button type="button" class="btn btn-outline" onclick="resetRepairForm()"><i class="bi bi-arrow-counterclockwise"></i> ล้างข้อมูล</button>
-                <button type="submit" id="btn-submit-repair" class="btn btn-ais" disabled><i class="bi bi-save"></i> บันทึกใบส่งซ่อม</button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </section>
-
-      <!-- 3. ประวัติการซ่อม -->
-      <section id="sec-repair-list" class="page-section">
-        <div class="card-box">
-          <div class="card-header-flex">
-            <h3 class="card-title" style="margin-bottom:0;"><span class="card-title-icon"><i class="bi bi-clock-history"></i></span> ประวัติการซ่อมทั้งหมด</h3>
-            <div class="filter-bar-inline">
-              <input type="text" id="search-repair" class="form-control" style="width:230px;" placeholder="ค้นหาเลขที่ / ทรัพย์สิน / อาการ..." oninput="renderRepairTable()" />
-              <select id="filter-status" class="form-control" style="width:170px;" onchange="renderRepairTable()">
-                <option value="">ทุกสถานะ</option>
-                <option value="รอส่งศูนย์ซ่อม">รอส่งศูนย์ซ่อม</option>
-                <option value="กำลังซ่อม">กำลังซ่อม</option>
-                <option value="ได้รับคืนแล้ว">ได้รับคืนแล้ว</option>
-                <option value="ตัดจำหน่าย">ตัดจำหน่าย</option>
-              </select>
-            </div>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr><th>เลขที่เอกสาร</th><th>วันที่ส่งซ่อม</th><th>ทรัพย์สิน</th><th>ผู้ถือครอง (ณ วันซ่อม)</th><th>อาการเสีย</th><th>สถานะ</th><th>จัดการ</th></tr>
-              </thead>
-              <tbody id="repair-table-body">
-                <tr><td colspan="7" style="text-align:center;">กำลังโหลดข้อมูล...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. ทะเบียนทรัพย์สิน -->
-      <section id="sec-asset-list" class="page-section">
-        <div class="card-box">
-          <h3 class="card-title"><span class="card-title-icon"><i class="bi bi-pc-display"></i></span> ทะเบียนทรัพย์สิน</h3>
-          <div class="table-responsive">
-            <table id="asset-datatable" class="table is-striped is-hoverable">
-              <thead>
-                <tr><th></th><th>เลขทรัพย์สิน</th><th>ชื่อทรัพย์สิน</th><th>ยี่ห้อ</th><th>รุ่น</th><th>Serial No.</th><th>ผู้ถือครองปัจจุบัน</th><th>หน่วยงาน</th><th>สถานะ</th></tr>
-              </thead>
-              <tbody id="asset-table-body">
-                <tr><td colspan="9" style="text-align:center;">กำลังโหลดข้อมูล...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. เปลี่ยนผู้ถือครอง -->
-      <section id="sec-change-holder" class="page-section">
-        <div class="card-box">
-          <h3 class="card-title"><span class="card-title-icon"><i class="bi bi-person-check"></i></span> แบบฟอร์มเปลี่ยนผู้ถือครองทรัพย์สิน</h3>
-          <form id="change-holder-form" onsubmit="submitChangeHolder(event)">
-            <div class="form-grid" style="margin-bottom:14px;">
-              <div class="form-group span-2">
-                <label for="ch-asset-select">เลือกทรัพย์สิน <span class="req-star">*</span></label>
-                <select id="ch-asset-select" class="form-control" onchange="onSelectAssetForHolderChange()" required>
-                  <option value="">-- เลือกทรัพย์สินจากทะเบียน --</option>
-                </select>
-              </div>
-              <div class="form-group"><label for="ch-asset-name">ชื่อทรัพย์สิน</label><input type="text" id="ch-asset-name" class="form-control" readonly /></div>
-              <div class="form-group"><label for="ch-asset-brand-model">ยี่ห้อ / รุ่น</label><input type="text" id="ch-asset-brand-model" class="form-control" readonly /></div>
-              <div class="form-group"><label for="ch-asset-serial">Serial No.</label><input type="text" id="ch-asset-serial" class="form-control" readonly /></div>
-              <div class="form-group"><label for="ch-old-holder">ผู้ถือครองเดิม</label><input type="text" id="ch-old-holder" class="form-control" readonly /></div>
-              <div class="form-group"><label for="ch-old-dept">หน่วยงานเดิม</label><input type="text" id="ch-old-dept" class="form-control" readonly /></div>
-              <div class="form-group"><label for="ch-old-mobile">เบอร์โทรผู้ถือครองเดิม</label><input type="text" id="ch-old-mobile" class="form-control" readonly /></div>
-              <div class="form-group">
-                <label for="ch-new-holder-select">ผู้ถือครองใหม่ <span class="req-star">*</span></label>
-                <select id="ch-new-holder-select" class="form-control" onchange="onSelectNewHolder()" required>
-                  <option value="">-- เลือกผู้ถือครองใหม่จากรายชื่อพนักงาน --</option>
-                </select>
-              </div>
-              <div class="form-group"><label for="ch-new-dept">หน่วยงานใหม่</label><input type="text" id="ch-new-dept" class="form-control" /></div>
-              <div class="form-group"><label for="ch-new-mobile">เบอร์โทรผู้ถือครองใหม่</label><input type="text" id="ch-new-mobile" class="form-control" /></div>
-              <div class="form-group"><label for="ch-reason">เหตุผลการโอนย้าย</label><input type="text" id="ch-reason" class="form-control" /></div>
-            </div>
-            <div style="display:flex; justify-content:flex-end;">
-              <button type="submit" class="btn btn-ais"><i class="bi bi-check2-square"></i> บันทึกการเปลี่ยนผู้ถือครอง</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card-box">
-          <h3 class="card-title"><span class="card-title-icon"><i class="bi bi-clock-history"></i></span> ประวัติการเปลี่ยนผู้ถือครองทรัพย์สิน</h3>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr><th>วันที่โอนย้าย</th><th>ทรัพย์สิน</th><th>ผู้ถือครองเดิม</th><th>ผู้ถือครองใหม่</th><th>เหตุผล</th><th>ผู้ดำเนินการ</th><th>พิมพ์</th></tr>
-              </thead>
-              <tbody id="transfer-history-body">
-                <tr><td colspan="7" style="text-align:center;">ยังไม่มีประวัติการเปลี่ยนผู้ถือครอง</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 6. รายงาน -->
-      <section id="sec-reports" class="page-section">
-        <div class="card-box">
-          <div class="card-header-flex">
-            <div>
-              <h3 class="card-title" style="margin-bottom:2px;"><span class="card-title-icon"><i class="bi bi-file-earmark-bar-graph"></i></span> รายงานสรุปการส่งซ่อมและโอนย้ายทรัพย์สิน</h3>
-              <div class="card-subtitle">กรองช่วงวันที่ สถานะ หรือประเภทรายงาน และส่งออกไฟล์ CSV</div>
-            </div>
-            <button type="button" class="btn btn-ais" onclick="exportReportCsv()"><i class="bi bi-download"></i> ส่งออก CSV (Excel)</button>
-          </div>
-          <div class="report-filter-grid">
-            <div class="form-group">
-              <label for="rep-filter-type">ประเภทรายงาน</label>
-              <select id="rep-filter-type" class="form-control" onchange="renderReportTable()">
-                <option value="repairs">รายงานการส่งซ่อมทรัพย์สิน</option>
-                <option value="transfers">รายงานการโอนย้ายผู้ถือครอง</option>
-              </select>
-            </div>
-            <div class="form-group"><label for="rep-filter-from">ตั้งแต่วันที่</label><input type="date" id="rep-filter-from" class="form-control" onchange="renderReportTable()" /></div>
-            <div class="form-group"><label for="rep-filter-to">ถึงวันที่</label><input type="date" id="rep-filter-to" class="form-control" onchange="renderReportTable()" /></div>
-            <div class="form-group">
-              <label for="rep-filter-status">สถานะ (เฉพาะใบส่งซ่อม)</label>
-              <select id="rep-filter-status" class="form-control" onchange="renderReportTable()">
-                <option value="">ทุกสถานะ</option>
-                <option value="รอส่งศูนย์ซ่อม">รอส่งศูนย์ซ่อม</option>
-                <option value="กำลังซ่อม">กำลังซ่อม</option>
-                <option value="ได้รับคืนแล้ว">ได้รับคืนแล้ว</option>
-                <option value="ตัดจำหน่าย">ตัดจำหน่าย</option>
-              </select>
-            </div>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead id="report-table-head"></thead>
-              <tbody id="report-table-body"><tr><td colspan="8" style="text-align:center;">กำลังโหลดข้อมูลรายงาน...</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 7. จัดการข้อมูลหลัก (Admin) -->
-      <section id="sec-master-data" class="page-section admin-only-section">
-        <div class="card-box">
-          <div class="card-header-flex">
-            <h3 class="card-title" style="margin-bottom:0;"><span class="card-title-icon"><i class="bi bi-shield-check"></i></span> ผู้ใช้งานระบบ (Users &amp; RBAC)</h3>
-            <button type="button" class="btn btn-ais btn-sm" onclick="openAddMasterModal('user')"><i class="bi bi-plus-lg"></i> เพิ่มผู้ใช้งานระบบ</button>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr><th>Username</th><th>รหัสพนักงาน</th><th>ชื่อ-นามสกุล</th><th>สังกัด / แผนก</th><th>สิทธิ์</th><th>สถานะ</th><th>จัดการ</th></tr>
-              </thead>
-              <tbody id="master-users-table"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card-box">
-          <div class="card-header-flex">
-            <h3 class="card-title" style="margin-bottom:0;"><span class="card-title-icon"><i class="bi bi-geo-alt"></i></span> ศูนย์ซ่อม / สถานที่</h3>
-            <button type="button" class="btn btn-ais btn-sm" onclick="openAddMasterModal('location')"><i class="bi bi-plus-lg"></i> เพิ่มสถานที่</button>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead><tr><th>ชื่อสถานที่</th><th>ที่อยู่</th><th>เบอร์โทร</th></tr></thead>
-              <tbody id="master-locations-table"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card-box">
-          <div class="card-header-flex">
-            <h3 class="card-title" style="margin-bottom:0;"><span class="card-title-icon"><i class="bi bi-people"></i></span> รายชื่อพนักงาน (ชีต Employees)</h3>
-            <div class="filter-bar-inline" style="align-items:center;">
-              <label style="font-size:12.5px;">แสดง:</label>
-              <select id="emp-page-size" class="form-control" style="width:85px;" onchange="resetEmployeePageAndRender()">
-                <option value="10" selected>10</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-              </select>
-              <div class="input-group" style="width:230px;">
-                <input type="text" id="emp-search-input" class="form-control" placeholder="ค้นหารหัส / ชื่อ / แผนก..." oninput="resetEmployeePageAndRender()" />
-                <button type="button" class="btn btn-outline btn-sm" onclick="resetEmployeePageAndRender()"><i class="bi bi-search"></i></button>
-              </div>
-              <button type="button" class="btn btn-ais btn-sm" onclick="openAddEmployeeModal()"><i class="bi bi-person-plus-fill"></i> เพิ่มพนักงาน</button>
-            </div>
-          </div>
-          <div class="table-responsive">
-            <table>
-              <thead><tr><th>รหัสพนักงาน</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ส่วนงาน / แผนก</th><th>เบอร์โทร</th><th>สถานที่ปฏิบัติงาน</th></tr></thead>
-              <tbody id="master-employees-table"></tbody>
-            </table>
-          </div>
-          <div id="emp-pagination-bar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px; font-size:12.5px; color:#9fb3cf;"></div>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <div class="tip" id="tip"></div>
-  <div class="pop" id="pop" role="menu">
-    <div style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1);">
-      <strong id="pop-user-name" style="display:block; font-size:13px;">ผู้ใช้งาน</strong>
-      <small id="pop-user-role" style="color:#9be84b; font-size:11px;">STAFF</small>
-    </div>
-    <button type="button" onclick="closeGlassPop(); syncData(true);">ซิงค์ข้อมูลล่าสุด</button>
-    <button type="button" onclick="closeGlassPop(); logout();" style="color:#fca5a5;">ออกจากระบบ</button>
-  </div>
-
-  <div id="print-area"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
-  <script src="https://cdn.datatables.net/responsive/3.0.3/js/dataTables.responsive.min.js"></script>
-  <script src="app.js"></script>
-
-  <script>
-    (() => {
-      const $ = (s, r = document) => r.querySelector(s);
-      const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-      const lerp = (a, b, t) => a + (b - a) * t;
-
-      const ICON = {
-        leaf: '<path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/>',
-        open: '<rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><path d="M9.2 4.7v14.6"/><path d="m13.2 9.6 2.4 2.4-2.4 2.4"/>',
-        search: '<circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.4 4.4"/>',
-        home: '<path d="M4 10.6 12 4l8 6.6v7.9a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 18.5z"/>',
-        wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
-        asset: '<rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8 20.5h8M12 16.5v4"/>',
-        transfer: '<path d="m17 3 4 4-4 4"/><path d="M3 7h18"/><path d="m7 21-4-4 4-4"/><path d="M21 17H3"/>',
-        report: '<rect x="4.2" y="3.6" width="15.6" height="16.8" rx="3"/><path d="M8.2 8.4h7.6M8.2 12h7.6M8.2 15.6h4.4"/>',
-        admin: '<path d="M12 3l7 3v6c0 5-3.2 8.4-7 9.8-3.8-1.4-7-4.8-7-9.8V6l7-3z"/>',
-        chevD: '<path d="m6 9.5 6 6 6-6"/>',
-        plus: '<path d="M12 5v14M5 12h14"/>',
-        refresh: '<path d="M20 11.5a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 12.5a8 8 0 0 0 14 4.6l2-2.1"/><path d="M20 19.5V15h-4.5"/>',
-        print: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
-        download: '<path d="M12 4.5V16M7.5 11.5 12 16l4.5-4.5"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2"/>'
-      };
-      const svg = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
-
-      $$('[data-i]').forEach(el => { if (!el.firstChild) el.innerHTML = svg(el.dataset.i); });
-
-      const starsBox = $('#stars');
-      let sh = '';
-      for (let i = 0; i < 85; i++) {
-        const s = Math.random() < .14 ? 2 : 1;
-        sh += `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${s}px;height:${s}px;--d:${3 + Math.random() * 6}s;animation-delay:-${Math.random() * 6}s"></i>`;
+  function updateDock(dt) {
+    const coll = isCollapsed(), live = coll && ptr.in && !reduce;
+    const info = []; let E = 0;
+    dock.forEach(d => {
+      const r = d.el.getBoundingClientRect(), b = d.b * fit, extra = r.height - b;
+      info.push({ top: r.top, h: r.height, b, extra, E }); E += extra;
+    });
+    if (live) {
+      let k = -1; info.forEach((o, i) => { if (o.top <= ptr.y) k = i; });
+      let pBase = ptr.y;
+      if (k >= 0) {
+        const o = info[k];
+        pBase = ptr.y <= o.top + o.h ? (o.top - o.E) + ((ptr.y - o.top) / o.h) * o.b : ptr.y - o.E - o.extra;
       }
-      starsBox.innerHTML = sh;
-
-      const sidebar = $('#sidebar'), stage = $('#sidebarStage'), band = $('#band'), rail = $('#rail'), tip = $('#tip'), pop = $('#pop');
-      const isCol = () => sidebar.classList.contains('collapsed');
-      let fit = 1;
-
-      function computeFit() {
-        fit = Math.min(1, (innerHeight - 24) / 820, (innerWidth - 280) / 300);
-        fit = Math.max(0.75, fit);
-        document.documentElement.style.setProperty('--fit', fit.toFixed(4));
-      }
-
-      const RAIL = {
-        'dashboard': [['refresh', 'ซิงค์ข้อมูล', () => syncData(true)], ['plus', 'สร้างใบส่งซ่อม', () => navigateTo('create-repair')]],
-        'create-repair': [['refresh', 'ซิงค์ข้อมูล', () => syncData(true)]],
-        'repair-list': [['plus', 'สร้างใบส่งซ่อม', () => navigateTo('create-repair')], ['refresh', 'ซิงค์ข้อมูล', () => syncData(true)]],
-        'asset-list': [['refresh', 'ซิงค์ข้อมูล', () => syncData(true)]],
-        'change-holder': [['refresh', 'ซิงค์ข้อมูล', () => syncData(true)]],
-        'reports': [['download', 'ส่งออก CSV', () => exportReportCsv()]],
-        'master-data': [['refresh', 'ซิงค์ข้อมูล', () => syncData(true)]]
-      };
-
-      const railHandlers = {};
-      function renderGlassRail(pageKey) {
-        const box = $('#railBtns');
-        const items = RAIL[pageKey] || RAIL['dashboard'];
-        let h = '';
-        items.forEach(([ic, label, fn], i) => {
-          const key = `${pageKey}_${i}`;
-          railHandlers[key] = fn;
-          h += `<button type="button" class="rbtn ${i === 0 ? 'primary' : ''} in" style="--i:${i}" data-rkey="${key}" title="${label}">${svg(ic)}</button>`;
-        });
-        box.innerHTML = h;
-        $('#railLabel').textContent = (pageKey || 'DASHBOARD').toUpperCase();
-      }
-
-      function updateBandPos() {
-        const act = $('.nav.on'); if (!act) return;
-        const sb = sidebar.getBoundingClientRect(), r = act.getBoundingClientRect();
-        const p = clamp((sidebar.offsetWidth - 100) / (300 - 100), 0, 1);
-        const h = r.height / fit;
-        const top = (r.top - sb.top) / fit - 1;
-        const left = (r.left - sb.left) / fit - 1;
-        const iw = sidebar.clientWidth;
-        const railLeft = iw - 6 - rail.offsetWidth;
-        const L = lerp(iw / 2 - h / 2, left, p);
-        const R = lerp(iw / 2 + h / 2, railLeft + 16, p);
-        band.style.transform = `translate(${L}px,${top}px)`;
-        band.style.width = Math.max(h, R - L) + 'px';
-        band.style.height = h + 'px';
-        band.style.borderRadius = lerp(h / 2, 15, p) + 'px';
-        band.style.setProperty('--fil', clamp((p - .55) / .45, 0, 1).toFixed(3));
-        band.style.setProperty('--sha', (.3 * (1 - p)).toFixed(3));
-      }
-
-      window.toggleGlassExpand = function (forceState = null, focusSearch = false) {
-        const next = typeof forceState === 'boolean' ? forceState : isCol();
-        sidebar.classList.add('morph');
-        sidebar.classList.toggle('expanded', next);
-        sidebar.classList.toggle('collapsed', !next);
-        stage.classList.toggle('is-expanded', next);
-        if (!next) {
-          $('#repairSub')?.classList.remove('show');
-          $('#repairMenuBtn')?.classList.remove('open');
-        }
-        if (next && focusSearch) setTimeout(() => $('#sinput')?.focus(), 420);
-        let frames = 0;
-        const step = () => { updateBandPos(); if (++frames < 55) requestAnimationFrame(step); else sidebar.classList.remove('morph'); };
-        requestAnimationFrame(step);
-      };
-
-      window.syncGlassActiveMenu = function (pageKey) {
-        const isRepairGroup = pageKey === 'create-repair' || pageKey === 'repair-list';
-        $$('.nav').forEach(btn => {
-          const match = isRepairGroup ? btn.id === 'repairMenuBtn' : btn.dataset.page === pageKey;
-          btn.classList.toggle('on', match);
-        });
-        $$('#repairSub button').forEach(b => {
-          b.classList.toggle('sub-active', b.dataset.subPage === pageKey);
-        });
-        if (isRepairGroup && !isCol()) {
-          $('#repairSub')?.classList.add('show');
-          $('#repairMenuBtn')?.classList.add('open');
-        }
-        renderGlassRail(pageKey);
-        requestAnimationFrame(updateBandPos);
-      };
-
-      window.closeGlassPop = function () {
-        pop.classList.remove('show');
-        $('#me')?.setAttribute('aria-expanded', 'false');
-      };
-
-      $('#logo')?.addEventListener('click', () => { if (isCol()) toggleGlassExpand(true); });
-      $('#collapse')?.addEventListener('click', () => toggleGlassExpand(false));
-      $('#search')?.addEventListener('click', () => { if (isCol()) toggleGlassExpand(true, true); else $('#sinput')?.focus(); });
-
-      $('#sinput')?.addEventListener('input', (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        $$('#navs .nav').forEach(btn => {
-          const txt = (btn.dataset.label || btn.textContent || '').toLowerCase();
-          btn.style.display = (!q || txt.includes(q)) ? '' : 'none';
-        });
+      const sig = 54 * fit;
+      dock.forEach((d, i) => {
+        const c = info[i].top - info[i].E + info[i].b / 2, dd = pBase - c;
+        d.t = 1 + (d.max - 1) * Math.exp(-(dd * dd) / (2 * sig * sig));
       });
+    } else dock.forEach(d => d.t = 1);
+    const a = 1 - Math.exp(-dt / 70); let busy = false;
+    dock.forEach(d => {
+      const prev = d.s; d.s += (d.t - d.s) * a;
+      if (Math.abs(d.t - d.s) < .002) d.s = d.t; else busy = true;
+      if (d.s !== prev) d.el.style.setProperty('--s', d.s.toFixed(4));
+    });
+    return busy;
+  }
 
-      $('#navs')?.addEventListener('click', (e) => {
-        const subBtn = e.target.closest('[data-sub-page]');
-        if (subBtn) {
-          const targetPage = subBtn.dataset.subPage;
-          navigateTo(targetPage);
-          syncGlassActiveMenu(targetPage);
-          return;
-        }
-        const navBtn = e.target.closest('.nav');
-        if (!navBtn) return;
+  /* ---------- band (white active shape that fuses with the rail) ---------- */
+  const off = { t: 0, h: 0 };
+  let lastBand = null;
+  function measureBand() {
+    const act = $('.nav.on'); if (!act) return null;
+    const sb = sidebar.getBoundingClientRect(), r = act.getBoundingClientRect();
+    const iw = sidebar.clientWidth;
+    const p = clamp((sidebar.offsetWidth - W_COL) / (W_EXP - W_COL), 0, 1);
+    const h = r.height / fit, top = (r.top - sb.top) / fit - BORDER, left = (r.left - sb.left) / fit - BORDER;
+    const railLeft = iw - RAIL_R - rail.offsetWidth, cx = iw / 2;
+    return { p, top, h, L: lerp(cx - h / 2, left, p), R: lerp(cx + h / 2, railLeft + OVERLAP, p) };
+  }
+  function updateBand(dt) {
+    const m = measureBand(); if (!m) return false;
+    const k = 1 - Math.pow(0.0008, dt / 620);
+    off.t -= off.t * k; off.h -= off.h * k;
+    let busy = true;
+    if (Math.abs(off.t) < .1 && Math.abs(off.h) < .1) { off.t = off.h = 0; busy = false; }
+    const T = m.top + off.t, Hh = Math.max(8, m.h + off.h), p = m.p;
+    band.style.transform = `translate(${m.L}px,${T}px)`;
+    band.style.width = Math.max(Hh, m.R - m.L) + 'px';
+    band.style.height = Hh + 'px';
+    band.style.borderRadius = lerp(Hh / 2, 15, p) + 'px';
+    band.style.setProperty('--fil', clamp((p - .55) / .45, 0, 1).toFixed(3));
+    band.style.setProperty('--sha', (.3 * (1 - p)).toFixed(3));
+    lastBand = { t: T, h: Hh };
+    return busy;
+  }
 
-        if (navBtn.id === 'repairMenuBtn') {
-          if (isCol()) {
-            toggleGlassExpand(true);
-            setTimeout(() => {
-              $('#repairSub')?.classList.add('show');
-              navBtn.classList.add('open');
-              updateBandPos();
-            }, 180);
-          } else {
-            const open = !$('#repairSub')?.classList.contains('show');
-            $('#repairSub')?.classList.toggle('show', open);
-            navBtn.classList.toggle('open', open);
-          }
-          navigateTo('create-repair');
-          syncGlassActiveMenu('create-repair');
-          return;
-        }
+  /* ---------- animation loop ---------- */
+  let raf = 0, last = 0, runUntil = 0;
+  function kick(ms = 1400) {
+    runUntil = Math.max(runUntil, performance.now() + ms);
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+  function tick(now) {
+    const dt = Math.min(50, now - last); last = now;
+    const a = updateDock(dt), b = updateBand(dt);
+    placeTip();
+    raf = (now < runUntil || a || b) ? requestAnimationFrame(tick) : 0;
+  }
 
-        const pageKey = navBtn.dataset.page;
-        if (pageKey) {
-          navigateTo(pageKey);
-          syncGlassActiveMenu(pageKey);
-        }
-      });
+  /* ---------- toast / tooltip / popover ---------- */
+  let toastT;
+  function notify(msg) {
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+  let tipFor = null;
+  function showTip(el) {
+    if (!isCollapsed()) return;
+    tipFor = el; tip.textContent = '';
+    const s = document.createElement('span'); s.textContent = el.dataset.tip; tip.appendChild(s);
+    if (el.dataset.kbd) { const k = document.createElement('kbd'); k.textContent = el.dataset.kbd; tip.appendChild(k); }
+    tip.classList.add('show'); placeTip();
+  }
+  function hideTip() { tipFor = null; tip.classList.remove('show'); }
+  function placeTip() {
+    if (!tipFor || !isCollapsed()) return;
+    const r = tipFor.getBoundingClientRect(), sb = sidebar.getBoundingClientRect();
+    tip.style.left = (sb.right + 12) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px';
+  }
+  function closePop() { pop.classList.remove('show'); $('#me').setAttribute('aria-expanded', 'false'); }
+  function togglePop() {
+    const open = !pop.classList.contains('show');
+    if (open) {
+      const r = $('#me').getBoundingClientRect(), sb = sidebar.getBoundingClientRect();
+      pop.style.left = (sb.right + 12) + 'px';
+      pop.style.top = Math.max(12, Math.min(innerHeight - 190, r.bottom - 176)) + 'px';
+      hideTip();
+    }
+    pop.classList.toggle('show', open); $('#me').setAttribute('aria-expanded', String(open));
+  }
 
-      $('#railBtns')?.addEventListener('click', (e) => {
-        const b = e.target.closest('.rbtn');
-        if (b && railHandlers[b.dataset.rkey]) railHandlers[b.dataset.rkey]();
-      });
+  /* ---------- rail (contextual actions) ---------- */
+  const RAIL = {
+    Home:    [['plus','Create'], ['refresh','Refresh'], ['share','Share']],
+    Measure: [['plus','Create'], ['upload','Import'], ['filter','Filter']],
+    Analyze: [['plus','Create'], ['bars','Insights'], ['download','Export']],
+    Reduce:  [['plus','Create'], ['target','Set target'], ['share','Share']],
+    Report:  [['plus','Create'], ['download','Export'], ['print','Print']]
+  };
+  function renderRail(page) {
+    const box = $('#railBtns');
+    let h = `<button class="rbtn primary in" style="--i:0" data-act="New folder" aria-label="New folder" title="New folder">${svg('folderPlus')}</button><i class="rdiv"></i>`;
+    RAIL[page].forEach(([ic, label], i) => { h += `<button class="rbtn in" style="--i:${i + 1}" data-act="${label}" aria-label="${label}" title="${label}">${svg(ic)}</button>`; });
+    box.innerHTML = h;
+    $('#railLabel').textContent = page.toUpperCase();
+  }
 
-      $('#me')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const open = !pop.classList.contains('show');
-        if (open) {
-          const r = $('#me').getBoundingClientRect();
-          pop.style.left = (r.right + 12) + 'px';
-          pop.style.top = Math.max(12, Math.min(innerHeight - 130, r.top)) + 'px';
-          $('#pop-user-name').textContent = $('#display-username')?.textContent || 'ผู้ใช้งาน';
-          $('#pop-user-role').textContent = $('#display-user-role')?.textContent || 'STAFF';
-        }
-        pop.classList.toggle('show', open);
-        $('#me').setAttribute('aria-expanded', String(open));
-      });
+  /* ---------- actions ---------- */
+  let morphT;
+  function setExpanded(on, focusSearch = false) {
+    if (on === !isCollapsed()) { if (on && focusSearch) sinput.focus(); return; }
+    sidebar.classList.add('morph');
+    sidebar.classList.toggle('expanded', on); sidebar.classList.toggle('collapsed', !on);
+    dock.forEach(d => { d.s = d.t = 1; d.el.style.setProperty('--s', 1); });
+    hideTip(); closePop(); if (!on) sinput.blur();
+    clearTimeout(morphT); morphT = setTimeout(() => sidebar.classList.remove('morph'), 1000);
+    if (on && focusSearch) setTimeout(() => sinput.focus(), 520);
+    kick(1500);
+  }
+  function setActive(el) {
+    const prev = lastBand;
+    $$('.nav').forEach(n => { const on = n === el; n.classList.toggle('on', on); on ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
+    const m = measureBand();
+    if (prev && m) { off.t = prev.t - m.top; off.h = prev.h - m.h; }
+    kick(1400);
+  }
+  function activate(btn) {
+    const page = btn.dataset.page, sub = $('#analyzeSub'), az = $('#analyzeBtn');
+    setActive(btn); renderRail(page);
+    if (page === 'Analyze' && !isCollapsed()) {
+      const open = !sub.classList.contains('show');
+      sub.classList.toggle('show', open); az.classList.toggle('open', open); az.setAttribute('aria-expanded', String(open));
+    } else if (page !== 'Analyze') {
+      sub.classList.remove('show'); az.classList.remove('open'); az.setAttribute('aria-expanded', 'false');
+    }
+    kick(900); notify(`${page} selected`);
+  }
+  function selectProject(btn) {
+    selectedProject = btn.dataset.project;
+    $$('.proj').forEach(p => p.classList.toggle('on', p === btn));
+    notify(`${selectedProject} selected`);
+  }
+  function filterProjects() {
+    const q = sinput.value.trim().toLowerCase(); let vis = 0;
+    $$('.proj').forEach(p => { const m = p.dataset.project.toLowerCase().includes(q); p.style.display = m ? '' : 'none'; if (m) vis++; });
+    empty.style.display = vis || isCollapsed() ? 'none' : 'block';
+  }
 
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('#me') && !e.target.closest('#pop')) closeGlassPop();
-      });
+  /* ---------- events ---------- */
+  $('#logo').addEventListener('click', () => { if (isCollapsed()) setExpanded(true); });
+  $('#collapse').addEventListener('click', () => setExpanded(false));
+  $('#search').addEventListener('click', e => { if (isCollapsed()) setExpanded(true, true); else sinput.focus(); });
+  sinput.addEventListener('input', filterProjects);
 
-      sidebar.addEventListener('pointerover', (e) => {
-        const t = e.target.closest('[data-tip]');
-        if (t && isCol() && !pop.classList.contains('show')) {
-          const r = t.getBoundingClientRect();
-          tip.textContent = t.dataset.tip;
-          tip.style.left = (r.right + 12) + 'px';
-          tip.style.top = (r.top + r.height / 2) + 'px';
-          tip.classList.add('show');
-        } else if (!t) {
-          tip.classList.remove('show');
-        }
-      });
-      sidebar.addEventListener('pointerleave', () => tip.classList.remove('show'));
+  $('#navs').addEventListener('click', e => {
+    const sub = e.target.closest('[data-sub]'); if (sub) { notify(`${sub.dataset.sub} opened`); return; }
+    const b = e.target.closest('.nav'); if (b) activate(b);
+  });
+  plist.addEventListener('click', e => { const b = e.target.closest('.proj'); if (b) selectProject(b); });
+  $('#addProject').addEventListener('click', () => {
+    if (projects.length >= 5) { notify('Project limit reached'); return; }
+    const name = (window.prompt('Enter a project name:') || '').trim().slice(0, 34);
+    if (!name) return;
+    projects.push({ n: name, c: palette[projects.length % palette.length], k: 0 });
+    sinput.value = ''; selectedProject = name; renderProjects(); notify(`${name} added`);
+    kick(600);
+  });
+  $('#railBtns').addEventListener('click', e => { const b = e.target.closest('.rbtn'); if (b) notify(`${b.dataset.act} quick action`); });
+  $('#upgrade').addEventListener('click', e => { e.stopPropagation(); notify('SITHUB Pro preview coming soon'); });
+  $('#pro').addEventListener('click', () => { if (isCollapsed()) notify('Go Pro · 72% used'); });
+  $('#me').addEventListener('click', e => { e.stopPropagation(); togglePop(); });
+  pop.addEventListener('click', e => { const b = e.target.closest('[data-pop]'); if (b) { notify(`${b.dataset.pop} (demo)`); closePop(); } });
+  document.addEventListener('click', e => { if (!e.target.closest('#me') && !e.target.closest('#pop')) closePop(); });
 
-      document.addEventListener('keydown', (e) => {
-        const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
-        if (mod && k === 'b') { e.preventDefault(); toggleGlassExpand(); }
-        else if (mod && k === 'k') { e.preventDefault(); toggleGlassExpand(true, true); }
-        else if (e.key === 'Escape') { closeGlassPop(); if (!isCol()) toggleGlassExpand(false); }
-      });
+  sidebar.addEventListener('pointermove', e => {
+    ptr.y = e.clientY; ptr.in = true;
+    const d = e.target.closest('.dock'), f = d && $('.face', d);
+    if (f) { const r = f.getBoundingClientRect(); f.style.setProperty('--mx', (e.clientX - r.left) / fit + 'px'); f.style.setProperty('--my', (e.clientY - r.top) / fit + 'px'); }
+    kick(350);
+  });
+  sidebar.addEventListener('pointerleave', () => { ptr.in = false; hideTip(); kick(700); });
+  sidebar.addEventListener('pointerover', e => {
+    const t = e.target.closest('[data-tip]');
+    if (t && isCollapsed() && !pop.classList.contains('show')) showTip(t); else if (!t) hideTip();
+  });
 
-      addEventListener('resize', () => { computeFit(); requestAnimationFrame(updateBandPos); });
-      computeFit();
-      renderGlassRail('dashboard');
-      requestAnimationFrame(updateBandPos);
-    })();
-  </script>
+  document.addEventListener('keydown', e => {
+    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (mod && k === 'b') { e.preventDefault(); setExpanded(isCollapsed()); }
+    else if (mod && k === 'k') { e.preventDefault(); setExpanded(true, true); }
+    else if (e.key === 'Escape') {
+      if (pop.classList.contains('show')) closePop();
+      else if (document.activeElement === sinput && sinput.value) { sinput.value = ''; filterProjects(); }
+      else if (!isCollapsed()) setExpanded(false);
+    }
+  });
+
+  /* ---------- fit to viewport ---------- */
+  function computeFit() {
+    fit = Math.min(1, (innerHeight - 24) / H, (innerWidth - 16) / W_EXP);
+    document.documentElement.style.setProperty('--fit', fit.toFixed(4));
+    kick(400);
+  }
+  addEventListener('resize', computeFit);
+
+  /* ---------- init ---------- */
+  renderProjects(); renderRail('Reduce'); computeFit();
+  const init = () => { buildDock(); kick(800); };
+  init();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(500));
+  addEventListener('load', init);
+})();
+</script>
 </body>
 </html>
