@@ -1,7 +1,7 @@
 /* =====================================================================
    0. CONFIG & STATE
    ===================================================================== */
-const API_URL = "https://script.google.com/macros/s/AKfycbwxT2eO16v9f2nI-gX9s7zJ9k5mN2pQ8rT4vW6xY0zB2cD4eF6gH8jK0lM2nO4pQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyZG546py63Lh-jdIsvi0pjUnjWuIFTdeh2AFNSmvyhyYBx2M9iH0itIt7i_gPcgPbV/exec";
 const SESSION_KEY = "ais_repair_session_v1";
 
 const DEFAULT_PRIMARY_COLOR = "#3A57E8";
