@@ -1,35 +1,39 @@
-/* ================= HOPE UI DESIGN SYSTEM TOKENS ================= */
-    :root {
-      --app-font: 'Sarabun', 'Inter', sans-serif;
+:root {
       --hope-primary: #3A57E8;
       --hope-primary-hover: #2A45D0;
       --hope-primary-soft: rgba(58, 87, 232, 0.12);
-      --hope-primary-shadow: 0 4px 12px rgba(58, 87, 232, 0.35);
-      --hope-hero-gradient: linear-gradient(115deg, #3A57E8 0%, #2B46D4 55%, #08B1BA 100%);
-      --hope-info: #08B1BA;
-      --hope-info-soft: rgba(8, 177, 186, 0.12);
+      --hope-primary-shadow: 0 4px 14px rgba(58, 87, 232, 0.34);
+      --hope-hero-gradient: linear-gradient(110deg, #1E2E8A 0%, #3A57E8 52%, #08B1BA 100%);
+      --hope-secondary: #6C757D;
       --hope-success: #1AA053;
-      --hope-success-soft: rgba(26, 160, 83, 0.12);
+      --hope-success-soft: rgba(26, 160, 83, 0.14);
+      --hope-info: #08B1BA;
+      --hope-info-soft: rgba(8, 177, 186, 0.14);
       --hope-warning: #F16A1B;
-      --hope-warning-soft: rgba(241, 106, 27, 0.12);
+      --hope-warning-soft: rgba(241, 106, 27, 0.14);
       --hope-danger: #C03221;
-      --hope-danger-soft: rgba(192, 50, 33, 0.12);
+      --hope-danger-soft: rgba(192, 50, 33, 0.14);
 
-      --sidebar-width: 225px;
-      --sidebar-collapsed-width: 74px;
+      --app-font: 'IBM Plex Sans Thai', 'Inter', sans-serif;
+
       --bg-body: #F5F6FA;
       --bg-card: #FFFFFF;
       --bg-sidebar: #FFFFFF;
       --text-main: #232D42;
-      --text-muted: #8A92A6;
-      --border-color: #E9ECEF;
+      --text-muted: #6B7280;
+      --border-color: #E5E7EB;
       --input-bg: #FFFFFF;
-      --shadow: 0 10px 30px 0 rgba(15, 23, 42, 0.06);
+      --shadow: 0 10px 30px 0 rgba(17, 38, 146, 0.05);
+      --sidebar-width: 235px;
+      --sidebar-collapsed-width: 72px;
     }
 
     [data-theme="dark"] {
-      --hope-info: #22D3EE;
-      --hope-info-soft: rgba(34, 211, 238, 0.16);
+      --hope-primary-shadow: 0 4px 14px rgba(58, 87, 232, 0.45);
+      --hope-success-soft: rgba(26, 160, 83, 0.18);
+      --hope-info-soft: rgba(8, 177, 186, 0.18);
+      --hope-warning-soft: rgba(241, 106, 27, 0.18);
+      --hope-danger-soft: rgba(192, 50, 33, 0.18);
       --bg-body: #151824;
       --bg-card: #222738;
       --bg-sidebar: #222738;
@@ -1205,43 +1209,6 @@
       z-index: 1;
     }
 
-/* ================= KPI CARD HEIGHT (+1/2 FROM ORIGINAL) ================= */
-    .kpi-card {
-      border-radius: 14px;
-      padding: 28px 22px;
-      min-height: 132px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-    }
-
-    .kpi-value {
-      font-size: 32px;
-      font-weight: 700;
-      color: #FFFFFF;
-      margin-top: 4px;
-      line-height: 1.15;
-    }
-
-    .kpi-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 15px;
-      background: rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(4px);
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
-      position: relative;
-      z-index: 1;
-    }
-
     /* ================= DASHBOARD CHARTS & TABLE LAYOUT ================= */
     .dashboard-charts-grid {
       display: grid;
@@ -1309,8 +1276,10 @@
     .chart-canvas-wrap {
       position: relative;
       width: 100%;
-      min-height: 240px;
-      height: 240px;
+      max-width: 100%;
+      min-height: 250px;
+      height: 250px;
+      margin: 0 auto;
     }
 
     #statusChart {
@@ -1323,43 +1292,16 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 250px;
+      min-height: 255px;
+      height: 255px;
       padding: 6px 0;
     }
 
     .bar-chart-wrap {
       position: relative;
       width: 100%;
-      height: 250px;
-    }
-
-    /* Dashboard Split Grid (3fr : 1fr -> Chart half width compared to previous 2fr : 1fr) */
-    .dashboard-split-grid {
-      display: grid;
-      grid-template-columns: 3fr 1fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-
-    @media (max-width: 991.98px) {
-      .dashboard-split-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .chart-card-inner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 220px;
-      padding: 6px 0;
-    }
-
-    .chart-canvas-wrap {
-      width: 100%;
-      max-width: 210px;
-      margin: 0 auto;
+      min-height: 255px;
+      height: 255px;
     }
 
     .card-title {
@@ -1835,7 +1777,6 @@
     .badge-ready  { background: var(--hope-info-soft);    color: var(--hope-info); }
 
     /* ================= COMPACT FULL-WIDTH ASSET DATATABLE ================= */
-
     #sec-asset-list .table,
     #transfer-history-datatable.table {
       width: 100% !important;
@@ -2253,7 +2194,6 @@
       color: var(--hope-warning);
     }
 
-
     /* ================= CREATE REPAIR THEME ADAPTATION ================= */
     #sec-create-repair .form-section-box {
       background: var(--bg-card);
@@ -2288,8 +2228,6 @@
       border-color: var(--hope-primary);
       color: var(--hope-primary);
     }
-
-
 
     [data-theme="dark"] #sec-create-repair .form-section-box {
       background: var(--bg-body);
@@ -2504,11 +2442,6 @@
   }
 }
 
-
-
-
-
-
     /* ================= DATATABLES BULMA RESPONSIVE MODAL STYLING ================= */
     .table-responsive {
       width: 100%;
@@ -2618,7 +2551,6 @@
       border-color: var(--hope-danger) !important;
       color: var(--hope-danger) !important;
     }
-
 
 /* Dynamic repair status badge & font colors matching KPI cards */
 .badge.badge-pending-center {
