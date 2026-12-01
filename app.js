@@ -723,101 +723,240 @@ const doughnutPercentPlugin = {
       }
     };
 
+function parseRepairYearMonth(dateStr) {
+      if (!dateStr) return null;
+      const s = String(dateStr).trim();
+      let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (m) {
+        let y = parseInt(m[1], 10);
+        if (y > 2400) y -= 543;
+        return { year: y, month: parseInt(m[2], 10) };
+      }
+      m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+      if (m) {
+        let y = parseInt(m[3], 10);
+        if (y > 2400) y -= 543;
+        return { year: y, month: parseInt(m[2], 10) };
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        let y = d.getFullYear();
+        if (y > 2400) y -= 543;
+        return { year: y, month: d.getMonth() + 1 };
+      }
+      return null;
+    }
+
+    const doughnutOutsidePercentPlugin = {
+      id: 'doughnutOutsidePercentPlugin',
+      afterDatasetsDraw(chart) {
+        if (chart.config.type !== 'doughnut') return;
+        const { ctx } = chart;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const dataset = chart.data.datasets[0];
+        if (!dataset || !Array.isArray(dataset.data)) return;
+
+        const total = dataset.data.reduce((sum, val) => sum + (Number(val) || 0), 0);
+        if (!total) return;
+
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !Array.isArray(meta.data) || meta.data.length === 0) return;
+
+        ctx.save();
+        ctx.font = `700 12px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
+
+        meta.data.forEach((arc, idx) => {
+          const val = Number(dataset.data[idx]) || 0;
+          if (val <= 0 || typeof arc.getProps !== 'function') return;
+
+          const props = arc.getProps(['x', 'y', 'startAngle', 'endAngle', 'outerRadius'], true);
+          const angle = (props.startAngle + props.endAngle) / 2;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+
+          const edgeX = props.x + cos * props.outerRadius;
+          const edgeY = props.y + sin * props.outerRadius;
+          const elbowX = props.x + cos * (props.outerRadius + 10);
+          const elbowY = props.y + sin * (props.outerRadius + 10);
+          const isRight = cos >= 0;
+          const textX = elbowX + (isRight ? 8 : -8);
+
+          const pct = ((val / total) * 100).toFixed(1).replace(/\.0$/, '');
+          const lineColor = isDark ? '#94A3B8' : '#64748B';
+          const textColor = isDark ? '#F1F5F9' : '#1E293B';
+
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(edgeX, edgeY);
+          ctx.lineTo(elbowX, elbowY);
+          ctx.lineTo(textX, elbowY);
+          ctx.stroke();
+
+          ctx.fillStyle = textColor;
+          ctx.textAlign = isRight ? 'left' : 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${pct}%`, textX + (isRight ? 4 : -4), elbowY);
+        });
+
+        ctx.restore();
+      }
+    };
+
+    const barTopValuePlugin = {
+      id: 'barTopValuePlugin',
+      afterDatasetsDraw(chart) {
+        if (chart.config.type !== 'bar') return;
+        const { ctx } = chart;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const dataset = chart.data.datasets[0];
+        if (!dataset || !Array.isArray(dataset.data)) return;
+
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !Array.isArray(meta.data)) return;
+
+        ctx.save();
+        ctx.font = `700 11.5px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
+        ctx.fillStyle = isDark ? '#E2E8F0' : '#1E293B';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        meta.data.forEach((bar, idx) => {
+          const val = Number(dataset.data[idx]) || 0;
+          if (val <= 0) return;
+          ctx.fillText(String(val), bar.x, bar.y - 4);
+        });
+
+        ctx.restore();
+      }
+    };
+
     function updateDashboard() {
-      const repairs = MASTER_DATA.repairs || [];
+      const repairs = Array.isArray(MASTER_DATA.repairs) ? MASTER_DATA.repairs : [];
       const total = repairs.length;
       const pending = repairs.filter(r => String(r.status || '').trim() === 'รอส่งศูนย์ซ่อม').length;
       const repairing = repairs.filter(r => ['กำลังซ่อม', 'กำลังส่งซ่อม', 'ส่งซ่อม'].includes(String(r.status || '').trim())).length;
       const returned = repairs.filter(r => String(r.status || '').trim() === 'ได้รับคืนแล้ว').length;
       const scrapped = repairs.filter(r => String(r.status || '').trim() === 'ตัดจำหน่าย').length;
 
-      document.getElementById('kpi-total').innerText = total;
-      const pendingEl = document.getElementById('kpi-pending');
-      if (pendingEl) pendingEl.innerText = pending;
-      document.getElementById('kpi-repairing').innerText = repairing;
-      document.getElementById('kpi-returned').innerText = returned;
-      document.getElementById('kpi-scrapped').innerText = scrapped;
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+      };
+      setText('kpi-total', total);
+      setText('kpi-pending', pending);
+      setText('kpi-repairing', repairing);
+      setText('kpi-returned', returned);
+      setText('kpi-scrapped', scrapped);
 
-      if (dashboardDataTable) { dashboardDataTable.destroy(); dashboardDataTable = null; }
-      const dashTbody = document.getElementById('dashboard-recent-table');
-      const recentList = repairs.slice(0, 10);
-      if (recentList.length === 0) {
-        dashTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">ยังไม่มีรายการส่งซ่อมล่าสุด</td></tr>`;
-      } else {
-        dashTbody.innerHTML = recentList.map(r => {
-          const stMeta = getStatusStyleMeta(r.status);
-          return `
-          <tr class="${stMeta.rowClass}">
-            <td><strong class="${stMeta.fontClass}">${r.doc_no}</strong></td>
-            <td>${r.repair_date}</td>
-            <td>${r.asset_id}</td>
-            <td>${r.asset_detail}</td>
-            <td>${getStatusBadge(r.status)}</td>
-          </tr>
-        `;
-        }).join('');
-        dashboardDataTable = new DataTable('#dashboard-recent-datatable', {
-          responsive: {
-            details: {
-              display: DataTable.Responsive.display.modal({
-                header: function(row) {
-                  const data = row.data();
-                  return 'รายละเอียดรายการส่งซ่อม ' + $('<div>').html(data[0]).text().trim();
-                }
-              }),
-              renderer: DataTable.Responsive.renderer.tableAll({
-                tableClass: 'table is-fullwidth is-striped'
-              })
+      try {
+        if (dashboardDataTable) { dashboardDataTable.destroy(); dashboardDataTable = null; }
+        const dashTbody = document.getElementById('dashboard-recent-table');
+        if (dashTbody) {
+          const recentList = repairs.slice(0, 10);
+          if (recentList.length === 0) {
+            dashTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">ยังไม่มีรายการส่งซ่อมล่าสุด</td></tr>`;
+          } else {
+            dashTbody.innerHTML = recentList.map(r => {
+              const stMeta = getStatusStyleMeta(r.status);
+              return `
+              <tr class="${stMeta.rowClass}">
+                <td><strong class="${stMeta.fontClass}">${r.doc_no}</strong></td>
+                <td>${r.repair_date}</td>
+                <td>${r.asset_id}</td>
+                <td>${r.asset_detail}</td>
+                <td>${getStatusBadge(r.status)}</td>
+              </tr>
+            `;
+            }).join('');
+            if (window.DataTable && document.getElementById('dashboard-recent-datatable')) {
+              dashboardDataTable = new DataTable('#dashboard-recent-datatable', {
+                responsive: {
+                  details: {
+                    display: DataTable.Responsive.display.modal({
+                      header: function(row) {
+                        const data = row.data();
+                        return 'รายละเอียดรายการส่งซ่อม ' + $('<div>').html(data[0]).text().trim();
+                      }
+                    }),
+                    renderer: DataTable.Responsive.renderer.tableAll({
+                      tableClass: 'table is-fullwidth is-striped'
+                    })
+                  }
+                },
+                paging: false,
+                searching: false,
+                info: false,
+                ordering: false,
+                autoWidth: false
+              });
             }
-          },
-          paging: false,
-          searching: false,
-          info: false,
-          ordering: false,
-          autoWidth: false
-        });
+          }
+        }
+      } catch (tblErr) {
+        console.error('dashboard table error:', tblErr);
       }
 
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const ctx = document.getElementById('statusChart').getContext('2d');
-      if (statusChartInstance) statusChartInstance.destroy();
-      statusChartInstance = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: ['รอส่งศูนย์ซ่อม', 'กำลังซ่อม', 'ได้รับคืนแล้ว', 'ตัดจำหน่าย'],
-          datasets: [{
-            data: [pending, repairing, returned, scrapped],
-            backgroundColor: ['#EAB308', '#F16A1B', '#1AA053', '#C03221'],
-            borderColor: isDark ? '#222738' : '#FFFFFF',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          maintainAspectRatio: true,
-          cutout: '64%',
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                boxWidth: 11,
-                padding: 10,
-                color: isDark ? '#E2E8F0' : '#232D42',
-                font: {
-                  family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
-                  size: 11
-                }
-              }
-            }
-          }
-        },
-        plugins: [doughnutPercentPlugin]
-      });
-      applyChartThemeColors();
 
       try {
-        if (typeof renderMonthlyRepairChart === 'function') {
-          renderMonthlyRepairChart(repairs, isDark);
+        const statusCanvas = document.getElementById('statusChart');
+        if (statusCanvas && typeof Chart !== 'undefined') {
+          const wrap = statusCanvas.parentElement;
+          if (wrap) {
+            wrap.style.minHeight = '240px';
+            wrap.style.height = '240px';
+            wrap.style.width = '100%';
+          }
+          const ctx = statusCanvas.getContext('2d');
+          if (statusChartInstance) statusChartInstance.destroy();
+          statusChartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: ['รอส่งศูนย์ซ่อม', 'กำลังซ่อม', 'ได้รับคืนแล้ว', 'ตัดจำหน่าย'],
+              datasets: [{
+                data: [pending, repairing, returned, scrapped],
+                backgroundColor: ['#EAB308', '#F16A1B', '#1AA053', '#C03221'],
+                borderColor: isDark ? '#222738' : '#FFFFFF',
+                borderWidth: 2,
+                radius: '96%'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '58%',
+              layout: {
+                padding: { top: 14, right: 44, bottom: 14, left: 44 }
+              },
+              plugins: {
+                legend: {
+                  position: 'right',
+                  align: 'center',
+                  maxWidth: 180,
+                  labels: {
+                    boxWidth: 12,
+                    boxHeight: 12,
+                    padding: 12,
+                    color: isDark ? '#E2E8F0' : '#232D42',
+                    font: {
+                      family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
+                      size: 12
+                    }
+                  }
+                }
+              }
+            },
+            plugins: [doughnutOutsidePercentPlugin]
+          });
+          applyChartThemeColors();
         }
+      } catch (pieErr) {
+        console.error('statusChart error:', pieErr);
+      }
+
+      try {
+        renderMonthlyRepairChart(repairs, isDark);
       } catch (chartErr) {
         console.error('renderMonthlyRepairChart error:', chartErr);
       }
@@ -825,12 +964,21 @@ const doughnutPercentPlugin = {
 
     function renderMonthlyRepairChart(repairs, isDark) {
       const canvas = document.getElementById('monthlyRepairChart');
-      if (!canvas) return;
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const wrap = canvas.parentElement;
+      if (wrap) {
+        wrap.style.minHeight = '240px';
+        wrap.style.height = '240px';
+        wrap.style.width = '100%';
+      }
+
       const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
       const now = new Date();
       let targetYear = now.getFullYear();
 
-      const parsedList = repairs.map(r => parseRepairYearMonth(r.repair_date)).filter(Boolean);
+      const safeRepairs = Array.isArray(repairs) ? repairs : [];
+      const parsedList = safeRepairs.map(r => parseRepairYearMonth(r && r.repair_date)).filter(Boolean);
       const hasCurrentYear = parsedList.some(item => item.year === targetYear);
       if (!hasCurrentYear && parsedList.length > 0) {
         targetYear = Math.max(...parsedList.map(item => item.year));
@@ -870,6 +1018,9 @@ const doughnutPercentPlugin = {
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: {
+            padding: { top: 18, right: 8, bottom: 0, left: 0 }
+          },
           plugins: {
             legend: { display: false },
             tooltip: {
