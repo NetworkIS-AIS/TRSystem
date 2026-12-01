@@ -1,648 +1,297 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050a16">
-<title>SITHUB — Glass Sidebar</title>
+<title>SITHUB — Glass Sidebar & Content Frame</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"> -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{
-  --W-col:100px; --W-exp:300px; --H:820px;
-  --rail-w:66px; --rail-r:6px;
-  --ease:cubic-bezier(.22,.9,.24,1);
-  --white:#fbfdff;
-  --font:"Plus Jakarta Sans","Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{overflow:hidden;background:#02040a;color:#eef5ff;font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-button{font-family:inherit}
-button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);outline-offset:2px}
-
-/* ---------- night sky ---------- */
-.sky{position:fixed;inset:0;z-index:0;
-  background:
-    radial-gradient(900px 540px at 10% -6%, rgba(74,120,190,.80), transparent 62%),
-    radial-gradient(760px 520px at 100% 0%, rgba(34,62,118,.55), transparent 62%),
-    radial-gradient(700px 520px at 50% 18%, rgba(28,56,108,.36), transparent 65%),
-    radial-gradient(620px 460px at 100% 62%, rgba(18,24,92,.40), transparent 70%),
-    radial-gradient(660px 320px at 4% 104%, rgba(14,76,64,.34), transparent 70%),
-    linear-gradient(180deg,#223f6c 0%,#12254a 16%,#0a1431 30%,#04081a 46%,#02040b 62%,#02060a 100%);}
-.stars{position:fixed;inset:0;z-index:0;pointer-events:none}
-.stars i{position:absolute;border-radius:50%;background:#dcebff;opacity:.4;animation:tw var(--d,5s) ease-in-out infinite alternate}
-@keyframes tw{from{opacity:.12}to{opacity:.75}}
-
-/* ---------- capsule ---------- */
-.sidebar{
-  position:fixed;left:50%;top:50%;z-index:2;
-  width:var(--W-col);height:var(--H);
-  transform:translate(-50%,-50%) scale(var(--fit,1));
-  border-radius:50px;
-  border:1px solid rgba(176,206,255,.34);
-  background:linear-gradient(180deg,rgba(84,134,214,.97) 0%,rgba(62,106,184,.96) 12%,rgba(36,66,118,.96) 30%,rgba(21,34,62,.97) 52%,rgba(15,20,34,.98) 72%,rgba(14,18,30,.99) 100%);
-  box-shadow:0 40px 100px rgba(0,0,0,.6),0 14px 40px rgba(2,10,30,.5),0 0 64px rgba(70,120,200,.16),inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.03);
-  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
-  overflow:hidden;isolation:isolate;
-  transition:width .85s var(--ease),border-radius .75s var(--ease);
-}
-.sidebar.expanded{width:var(--W-exp);border-radius:42px}
-.sidebar::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
-  background:
-    radial-gradient(120% 34% at 50% -6%,rgba(170,210,255,.40),transparent 70%),
-    linear-gradient(90deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 16%,rgba(255,255,255,0) 84%,rgba(255,255,255,.05) 100%);}
-
-/* white band that slides to the active row and fuses with the rail */
-.band{position:absolute;z-index:1;left:0;top:0;width:42px;height:42px;border-radius:21px;background:var(--white);
-  box-shadow:0 8px 20px rgba(2,12,34,var(--sha,.3));pointer-events:none;will-change:transform,width,height}
-.band::before,.band::after{content:"";position:absolute;right:16px;width:12px;height:12px;opacity:var(--fil,0)}
-.band::before{top:-12px;background:radial-gradient(circle at 0 0,transparent 11.4px,var(--white) 12px)}
-.band::after{bottom:-12px;background:radial-gradient(circle at 0 100%,transparent 11.4px,var(--white) 12px)}
-
-/* right white rail */
-.rail{position:absolute;z-index:1;top:6px;bottom:6px;right:var(--rail-r);width:0;border-radius:30px;background:rgba(255,255,255,.28);opacity:0;overflow:hidden;
-  transition:width .85s var(--ease),opacity .35s ease,background .6s ease .12s}
-.expanded .rail{width:var(--rail-w);opacity:1;background:var(--white)}
-.rail-in{position:absolute;right:0;top:0;bottom:0;width:var(--rail-w);display:flex;flex-direction:column;align-items:center;padding:12px 0 16px;gap:10px;opacity:0;transition:opacity .25s ease}
-.expanded .rail-in{opacity:1;transition:opacity .4s ease .35s}
-.rbtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:#8b99ae;background:rgba(60,90,130,.07);transition:color .2s,background .2s,transform .25s var(--ease)}
-.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.rbtn:hover{color:#2563b5;background:rgba(60,130,220,.14);transform:translateY(-1px)}
-.rbtn:active{transform:scale(.92)}
-.rbtn.primary{width:42px;height:42px;flex-basis:42px;border-radius:14px;color:#fff;background:linear-gradient(150deg,#4a90f0,#1d56b8);box-shadow:0 8px 18px rgba(30,90,190,.38),inset 0 1px 0 rgba(255,255,255,.38)}
-.rbtn.primary svg{width:19px;height:19px}
-.rbtn.primary:hover{color:#fff;background:linear-gradient(150deg,#5a9cf6,#2462c6)}
-.rbtn.in{animation:rin .5s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
-@keyframes rin{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
-.rdiv{width:22px;height:1px;flex:0 0 1px;background:rgba(40,70,110,.10)}
-.rlabel{margin-top:auto;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:800;letter-spacing:.3em;color:#a9b4c4;white-space:nowrap;transition:opacity .2s}
-
-/* ---------- panel ---------- */
-.panel{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;padding:16px var(--pr) 16px var(--pl);transition:padding .85s var(--ease)}
-.collapsed .panel{--pl:0px;--pr:0px}
-.expanded .panel{--pl:20px;--pr:84px}
-
-/* generic dock item (circle when collapsed, row when expanded) */
-.dock{--s:1;--hh:calc(var(--b)*var(--s));position:relative;display:block;width:100%;height:var(--hh);flex:0 0 auto;margin:0;padding:0;border:0;background:none;color:#eaf3ff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .3s}
-.expanded .dock{--hh:var(--rh)}
-.logo{--b:48px;--rh:48px}
-.srch{--b:42px;--rh:42px;cursor:text}
-.nav{--b:42px;--rh:44px}
-.proj{--b:38px;--rh:38px}
-
-.face{position:absolute;top:50%;left:50%;width:var(--hh);height:var(--hh);transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;
-  background:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,.06));
-  border:1px solid rgba(255,255,255,.17);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px rgba(0,0,0,.10);
-  transition:background .25s,border-color .25s,box-shadow .25s}
-.expanded .face{left:0;width:100%;transform:translate(0,-50%);border-radius:15px}
-.face::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .25s;
-  background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.26),transparent 70%)}
-.dock:hover .face{background:linear-gradient(150deg,rgba(255,255,255,.25),rgba(255,255,255,.10));border-color:rgba(255,255,255,.27)}
-.dock:hover .face::after{opacity:1}
-
-.ico{position:absolute;top:50%;left:50%;width:calc(var(--hh)*.46);height:calc(var(--hh)*.46);transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
-.expanded .ico{left:15px;width:18px;height:18px;transform:translate(0,-50%)}
-.ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-
-.lbl{position:absolute;left:46px;right:44px;top:50%;transform:translateY(-50%);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .12s}
-.expanded .lbl{opacity:1;transition:opacity .3s .3s}
-
-/* collapsed active "pip" */
-.dock::before{content:"";position:absolute;left:11px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--pip,#fff);box-shadow:0 0 8px var(--pip,#fff);opacity:0;transition:opacity .3s;pointer-events:none;z-index:2}
-.collapsed .dock.on::before{opacity:1}
-
-/* morph: enable layout transitions only while expanding / collapsing */
-.morph .dock,.morph .logo{transition:height .85s var(--ease),width .85s var(--ease),color .3s}
-.morph .face{transition:left .85s var(--ease),width .85s var(--ease),height .85s var(--ease),transform .85s var(--ease),border-radius .75s var(--ease),background .3s,border-color .3s}
-.morph .ico{transition:left .85s var(--ease),width .85s var(--ease),height .85s var(--ease),transform .85s var(--ease)}
-
-/* ---------- top: logo / brand ---------- */
-.top{position:relative;flex:0 0 auto;margin-bottom:8px;transition:margin .85s var(--ease)}
-.expanded .top{margin-bottom:19px}
-.expanded .logo{width:48px;cursor:default}
-.logo .face{background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.55),rgba(255,255,255,.14) 42%,rgba(130,170,230,.22) 100%);border:1px solid rgba(255,255,255,.5);
-  box-shadow:inset 0 -8px 16px rgba(10,30,70,.18),inset 0 2px 3px rgba(255,255,255,.5),0 8px 20px rgba(5,15,40,.28)}
-.expanded .logo .face{border-radius:50%;left:0}
-.logo .ico,.expanded .logo .ico{left:50%;width:calc(var(--hh)*.46);height:calc(var(--hh)*.46);transform:translate(-50%,-50%);color:#f3f8ff;transition:opacity .25s,transform .35s var(--ease)}
-.logo .i-open{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-14deg)}
-.collapsed .logo:hover .i-leaf{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(14deg)}
-.collapsed .logo:hover .i-open{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.brand{position:absolute;left:60px;right:34px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;opacity:0;pointer-events:none;white-space:nowrap}
-.expanded .brand{opacity:1;transition:opacity .3s .32s}
-.brand b{font-size:16px;font-weight:800;letter-spacing:.02em;color:#fff;line-height:1.15}
-.brand small{font-size:10.5px;font-weight:500;color:#bdd2f2}
-.collapse{position:absolute;right:0;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.16);color:#f0f7ff;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s,background .2s}
-.collapse svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.collapse:hover{background:rgba(255,255,255,.28)}
-.expanded .collapse{opacity:1;pointer-events:auto;transition:opacity .3s .34s,background .2s}
-
-/* ---------- search ---------- */
-.srch{margin-bottom:8px;transition:margin .85s var(--ease),color .3s}
-.expanded .srch{margin-bottom:19px}
-.sinput{position:absolute;left:44px;right:52px;top:0;bottom:0;width:auto;background:none;border:0;outline:0;color:#fff;font:600 13px var(--font);visibility:hidden;opacity:0}
-.sinput::placeholder{color:rgba(235,243,255,.58)}
-.sinput:focus-visible{outline:none}
-.sinput::-webkit-search-cancel-button,.sinput::-webkit-search-decoration{-webkit-appearance:none;display:none}
-.srch:focus-within .face{border-color:rgba(255,255,255,.5);background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.10));box-shadow:0 0 0 3px rgba(150,200,255,.2),inset 0 1px 0 rgba(255,255,255,.25)}
-.expanded .sinput{visibility:visible;opacity:1;transition:opacity .3s .3s}
-.kbd{position:absolute;right:9px;top:50%;margin-top:-10px;height:20px;padding:0 7px;border-radius:7px;background:rgba(255,255,255,.14);color:#dbe8fb;font-size:10.5px;font-weight:700;display:grid;place-items:center;opacity:0;pointer-events:none}
-.expanded .kbd{opacity:1;transition:opacity .3s .34s}
-
-/* ---------- nav ---------- */
-.navs{display:flex;flex-direction:column;gap:8px;transition:gap .85s var(--ease)}
-.expanded .navs{gap:7px}
-.nav.on{color:#14263f}
-.nav.on .face,.nav.on:hover .face{background:transparent;border-color:transparent;box-shadow:none}
-.nav.on .face::after{display:none}
-.bdot{position:absolute;left:calc(50% + var(--hh)*.354 - 5px);top:calc(50% - var(--hh)*.354 - 5px);width:11px;height:11px;border-radius:50%;background:#f2a257;border:2px solid #243a60;pointer-events:none;transition:opacity .25s}
-.expanded .bdot{opacity:0}
-.count{position:absolute;right:11px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#eb9a52;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;opacity:0;pointer-events:none}
-.expanded .count{opacity:1;transition:opacity .3s .36s}
-.caret{position:absolute;right:13px;top:50%;width:16px;height:16px;margin-top:-8px;opacity:0;pointer-events:none;transition:transform .3s var(--ease)}
-.caret svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.expanded .caret{opacity:.85;transition:opacity .3s .36s,transform .3s var(--ease)}
-.nav.open .caret{transform:rotate(180deg)}
-.sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
-.sub>div{overflow:hidden;min-height:0}
-.expanded .sub.show{grid-template-rows:1fr}
-.sub button{display:block;width:calc(100% - 28px);margin:4px 0 0 28px;padding:0 12px;height:32px;border:0;border-radius:11px;background:rgba(255,255,255,.07);color:#d3e3f7;font:600 12px var(--font);text-align:left;cursor:pointer;transition:background .2s,color .2s}
-.sub button:last-child{margin-bottom:2px}
-.sub button:hover{background:rgba(255,255,255,.15);color:#fff}
-
-/* ---------- projects ---------- */
-.sec{position:relative;flex:0 0 auto;height:20px;margin:6px 0;display:flex;align-items:center;justify-content:space-between;padding:0 2px 0 6px;transition:height .85s var(--ease),margin .85s var(--ease)}
-.expanded .sec{height:38px;margin:12px 0 0}
-.sec::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;border-radius:2px;background:rgba(255,255,255,.18);transition:opacity .25s}
-.expanded .sec::before{opacity:0}
-.sec-t{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#9db3d2;opacity:0;white-space:nowrap}
-.expanded .sec-t{opacity:1;transition:opacity .3s .34s}
-.add{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.12);color:#eaf3ff;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s,background .2s,transform .3s var(--ease)}
-.add svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.expanded .add{opacity:1;pointer-events:auto;transition:opacity .3s .34s,background .2s,transform .3s var(--ease)}
-.add:hover{background:rgba(255,255,255,.24);transform:rotate(90deg)}
-.plist{display:flex;flex-direction:column;gap:6px;transition:gap .85s var(--ease);scrollbar-width:none}
-.plist::-webkit-scrollbar{display:none}
-.expanded .plist{gap:4px;max-height:196px;overflow-y:auto}
-.proj{--pip:var(--c)}
-.proj .face{border-radius:13px;background:transparent;border-color:transparent;box-shadow:none}
-.expanded .proj .face{border-radius:13px}
-.proj.on .face{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border-color:rgba(255,255,255,.13)}
-.proj:hover .face{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.07))}
-.proj .ico{width:calc(var(--hh)*.34);height:calc(var(--hh)*.34)}
-.expanded .proj .ico{width:10px;height:10px;left:14px}
-.pdot{display:block;width:100%;height:100%;border-radius:36%;background:var(--c);box-shadow:0 0 12px var(--c),inset 0 1px 0 rgba(255,255,255,.4);transition:border-radius .6s}
-.expanded .pdot{border-radius:50%}
-.proj .lbl{left:36px;right:48px;font-size:12.5px;color:#dce8f8}
-.pcnt{position:absolute;right:9px;top:50%;transform:translateY(-50%);min-width:25px;height:20px;padding:0 6px;border-radius:10px;background:rgba(0,0,0,.28);color:#cfe0f5;font-size:10.5px;font-weight:700;display:grid;place-items:center;opacity:0;pointer-events:none}
-.expanded .pcnt{opacity:1;transition:opacity .3s .36s}
-.empty{display:none;padding:10px 8px;color:#a9bfd9;font-size:12px}
-
-/* ---------- bottom ---------- */
-.bottom{margin-top:auto;flex:0 0 auto}
-.pro{position:relative;display:flex;align-items:center;width:54px;height:54px;margin:0 0 10px calc((100% - 54px)/2);padding:0 5px;border-radius:19px;overflow:hidden;cursor:pointer;
-  background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.03)),rgba(10,14,26,.5);border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
-  transition:width .85s var(--ease),height .85s var(--ease),margin .85s var(--ease),padding .85s var(--ease),border-radius .75s var(--ease)}
-.expanded .pro{width:calc(100% + 12px);height:56px;margin:0 0 12px -6px;padding:0 7px 0 7px;border-radius:20px}
-.ring{position:relative;width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center}
-.ring svg.r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ring svg.c{width:18px;height:18px;fill:none;stroke:#ffd27a;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.pro-copy{margin-left:10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;opacity:0;pointer-events:none}
-.expanded .pro-copy{opacity:1;transition:opacity .3s .34s}
-.pro-copy b{font-size:13.5px;font-weight:800;color:#fff}
-.pro-copy small{font-size:10.5px;color:#a9bdd8;font-weight:500}
-.upgrade{margin-left:auto;height:30px;padding:0 13px;border:0;border-radius:15px;background:linear-gradient(180deg,#ffe49a,#f1b94a);color:#2b2208;font:800 11.5px var(--font);cursor:pointer;opacity:0;pointer-events:none;box-shadow:0 4px 12px rgba(240,180,60,.3),inset 0 1px 0 rgba(255,255,255,.6)}
-.expanded .upgrade{opacity:1;pointer-events:auto;transition:opacity .3s .36s,filter .2s,transform .2s}
-.upgrade:hover{filter:brightness(1.07);transform:translateY(-1px)}
-.hair{width:26px;height:2px;border:0;border-radius:2px;margin:0 0 10px calc((100% - 26px)/2);background:rgba(255,255,255,.14);transition:width .85s var(--ease),margin .85s var(--ease),height .85s,background .3s}
-.expanded .hair{width:100%;height:1px;margin:0 0 12px 0;background:rgba(255,255,255,.10)}
-.me{position:relative;display:block;width:100%;height:48px;padding:0;border:0;border-radius:16px;background:none;color:inherit;cursor:pointer;text-align:left}
-.avatar{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;
-  background:linear-gradient(150deg,#ffc79a,#e8794a);color:#3a2012;font-weight:800;font-size:13px;border:1px solid rgba(255,236,216,.7);box-shadow:0 5px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5);
-  transition:left .85s var(--ease),margin .85s var(--ease)}
-.expanded .avatar{left:0;margin-left:2px}
-.avatar i{position:absolute;right:-2px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#35d98f;border:2.5px solid #172236}
-.me-copy{position:absolute;left:58px;right:34px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;white-space:nowrap;opacity:0;pointer-events:none}
-.expanded .me-copy{opacity:1;transition:opacity .3s .34s}
-.me-copy b{font-size:13.5px;font-weight:800;color:#fff}
-.me-copy small{font-size:10.5px;color:#9fb3cf;font-weight:500}
-.dots{position:absolute;right:6px;top:50%;margin-top:-9px;width:18px;height:18px;color:#a9bdd8;opacity:0;pointer-events:none}
-.dots svg{width:100%;height:100%;fill:currentColor}
-.expanded .dots{opacity:1;transition:opacity .3s .36s}
-.expanded .me:hover{background:rgba(255,255,255,.06)}
-
-/* ---------- floating bits ---------- */
-.tip{position:fixed;z-index:30;left:0;top:0;transform:translateY(-50%);padding:8px 10px 8px 14px;border-radius:14px;background:rgba(9,17,38,.93);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.4);color:#f2f7ff;font-size:12.5px;font-weight:600;display:flex;gap:10px;align-items:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
-.tip.show{opacity:1}
-.tip kbd{padding:2px 6px;border-radius:7px;background:rgba(255,255,255,.12);font:700 11px var(--font);color:#c9d9f2}
-.pop{position:fixed;z-index:30;width:218px;padding:14px;border-radius:18px;background:rgba(10,20,42,.96);border:1px solid rgba(190,215,255,.18);box-shadow:0 18px 46px rgba(0,0,0,.5);backdrop-filter:blur(18px);opacity:0;transform:translateY(6px) scale(.97);pointer-events:none;transition:opacity .2s,transform .28s var(--ease)}
-.pop.show{opacity:1;transform:none;pointer-events:auto}
-.pop .who{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.pop .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#ffc79a,#e8794a);color:#3a2012;font-weight:800;font-size:12px}
-.pop b{display:block;font-size:13.5px}
-.pop small{display:block;color:#9fb3cf;font-size:11px;margin-top:1px}
-.pop button{display:block;width:100%;height:32px;margin-top:4px;padding:0 10px;border:0;border-radius:10px;background:rgba(255,255,255,.06);color:#dbe8fa;font:600 12px var(--font);text-align:left;cursor:pointer;transition:background .2s}
-.pop button:hover{background:rgba(255,255,255,.14)}
-.toast{position:fixed;z-index:40;left:50%;bottom:24px;padding:10px 16px;border-radius:13px;background:rgba(9,17,38,.95);border:1px solid rgba(190,215,255,.2);box-shadow:0 12px 34px rgba(0,0,0,.4);color:#f3f8ff;font-size:12px;font-weight:600;opacity:0;transform:translate(-50%,12px);pointer-events:none;transition:opacity .22s,transform .3s var(--ease)}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 <div class="sky"></div>
 <div class="stars" id="stars"></div>
 
-<aside class="sidebar collapsed" id="sidebar" aria-label="SITHUB navigation">
-  <span class="band" id="band" aria-hidden="true"></span>
-
-  <aside class="rail" id="rail" aria-label="Quick actions">
-    <div class="rail-in">
-      <div id="railBtns" style="display:contents"></div>
-      <span class="rlabel" id="railLabel">REDUCE</span>
-    </div>
-  </aside>
-
-  <section class="panel">
-    <div class="top">
-      <button class="dock logo" id="logo" data-tip="Expand" data-kbd="⌘B" aria-label="Expand SITHUB sidebar">
-        <span class="face"></span>
-        <span class="ico i-leaf" data-i="leaf"></span>
-        <span class="ico i-open" data-i="open"></span>
-      </button>
-      <div class="brand"><b>BBFNM Portal</b><small>Network RO10</small></div>
-      <button class="collapse" id="collapse" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
-    </div>
-
-    <div class="dock srch" id="search" role="search" data-tip="Search" data-kbd="⌘K">
-      <span class="face"></span>
-      <span class="ico" data-i="search"></span>
-      <input class="sinput" id="sinput" type="search" placeholder="Search…" autocomplete="off" aria-label="Search projects">
-      <kbd class="kbd">⌘K</kbd>
-    </div>
-
-    <nav class="navs" id="navs" aria-label="Main menu">
-      <button class="dock nav" data-page="Home" data-tip="Home"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">Home</span></button>
-      <!-- <button class="dock nav" data-page="Measure" data-tip="Measure"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">Measure</span></button> -->
-       <div>
-        <button class="dock nav" id="analyzeBtn" data-page="Analyze" data-tip="Analyze" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="analyze"></span><span class="lbl">Repair</span><span class="caret" data-i="chevD"></span></button>
-        <div class="sub" id="analyzeSub"><div><button data-sub="Overview">สร้างใบส่งซ่อม</button><button data-sub="Performance">ประวัติการซ่อม</button></div></div>
+<!-- CENTERED GLASS LOGIN SCREEN -->
+<section class="login-screen" id="loginScreen" aria-label="เข้าสู่ระบบ SITHUB">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/></svg>
       </div>
       <div>
-        <button class="dock nav" id="analyzeBtn" data-page="Measure" data-tip="Measure" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">Transfer</span><span class="caret" data-i="chevD"></span></button>
-        <div class="sub" id="analyzeSub"><div><button data-sub="Overview">สร้างใบเปลี่ยนผู้ถือครอง</button><button data-sub="Performance">ประวัติการถือครอง</button></div></div>
+        <h1 class="login-title">เข้าสู่ระบบ SITHUB</h1>
+        <p class="login-sub">ยืนยันตัวตนเพื่อเข้าใช้งานแดชบอร์ด</p>
       </div>
-      <button class="dock nav on" data-page="Reduce" data-tip="Reduce" aria-current="page"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">Reduce</span></button>
-      <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">Report</span><span class="bdot"></span><span class="count">3</span></button>
-    </nav>
-
-    <div class="sec"><span class="sec-t">Projects</span><button class="add" id="addProject" aria-label="Add project"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
-    <div class="plist" id="plist"></div>
-    <div class="empty" id="empty">No matching projects</div>
-
-    <div class="bottom">
-      <div class="pro" id="pro" data-tip="Go Pro · 72% used">
-        <span class="ring">
-          <svg class="r" viewBox="0 0 44 44"><defs><linearGradient id="amb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#f0a83c"/></linearGradient></defs>
-            <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="3"/>
-            <circle cx="22" cy="22" r="19" fill="none" stroke="url(#amb)" stroke-width="3" stroke-linecap="round" stroke-dasharray="85.9 119.4"/></svg>
-          <svg class="c" viewBox="0 0 24 24" data-i-raw="crown"></svg>
-        </span>
-        <span class="pro-copy"><b>Go Pro</b><small>72% used</small></span>
-        <button class="upgrade" id="upgrade">Upgrade</button>
-      </div>
-      <hr class="hair">
-      <button class="me" id="me" data-tip="SITHUB" aria-haspopup="true" aria-expanded="false" aria-label="Open SITHUB profile">
-        <span class="avatar">SI<i></i></span>
-        <span class="me-copy"><b>SITHUB</b><small>hello@sithub.app</small></span>
-        <span class="dots"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
-      </button>
     </div>
-  </section>
-</aside>
+
+    <form class="login-form" id="loginForm" novalidate>
+      <div class="field-group">
+        <label class="field-label" for="loginUser">ชื่อผู้ใช้งาน (Username)</label>
+        <div class="field-wrap">
+          <input class="field-input" id="loginUser" name="username" type="text" placeholder="กรอกชื่อผู้ใช้งาน" autocomplete="username" required>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="loginPass">รหัสผ่าน (Password)</label>
+        <div class="field-wrap">
+          <input class="field-input" id="loginPass" name="password" type="password" placeholder="กรอกรหัสผ่าน" autocomplete="current-password" required>
+          <button type="button" class="pass-toggle" id="togglePassBtn" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">
+            <svg id="eyeIcon" viewBox="0 0 24 24">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="login-error" id="loginError" role="alert">ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง</div>
+
+      <button type="submit" class="login-submit">เข้าสู่ระบบ</button>
+    </form>
+
+    <div class="demo-box">
+      <div>ผู้ใช้ทดสอบ: <code>admin</code> · รหัสผ่าน: <code>Admin@560827</code></div>
+      <button type="button" class="fill-demo-btn" id="fillDemoBtn">กรอกอัตโนมัติ</button>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN DASHBOARD SHELL -->
+<div class="app-shell locked" id="appShell">
+  <!-- LEFT GLASS SIDEBAR -->
+  <aside class="sidebar collapsed" id="sidebar" aria-label="SITHUB navigation">
+    <span class="band" id="band" aria-hidden="true"></span>
+
+    <aside class="rail" id="rail" aria-label="Quick actions">
+      <div class="rail-in">
+        <div id="railBtns" style="display:contents"></div>
+        <span class="rlabel" id="railLabel">HOME</span>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <div class="top">
+        <button class="dock logo" id="logo" data-tip="Expand" data-kbd="⌘B" aria-label="Expand SITHUB sidebar">
+          <span class="face"></span>
+          <span class="ico i-leaf" data-i="leaf"></span>
+          <span class="ico i-open" data-i="open"></span>
+        </button>
+        <div class="brand"><b>SITHUB</b><small>Climate workspace</small></div>
+        <button class="collapse" id="collapse" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
+      </div>
+
+      <div class="dock srch" id="search" role="search" data-tip="Search" data-kbd="⌘K">
+        <span class="face"></span>
+        <span class="ico" data-i="search"></span>
+        <input class="sinput" id="sinput" type="search" placeholder="Search…" autocomplete="off" aria-label="Search projects">
+        <kbd class="kbd">⌘K</kbd>
+      </div>
+
+      <nav class="navs" id="navs" aria-label="Main menu">
+        <button class="dock nav on" data-page="Home" data-tip="Home" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">Home</span></button>
+        <div>
+          <button class="dock nav" id="repairBtn" data-page="ระบบส่งซ่อม" data-tip="ระบบส่งซ่อม" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">ระบบส่งซ่อม</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="repairSub"><div><button data-sub="สร้างใบส่งซ่อม">สร้างใบส่งซ่อม</button><button data-sub="ประวัติซ่อม">ประวัติซ่อม</button></div></div>
+        </div>
+        <div>
+          <button class="dock nav" id="holderBtn" data-page="เปลี่ยนแปลงผู้ถือครอง" data-tip="เปลี่ยนแปลงผู้ถือครอง" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="analyze"></span><span class="lbl">เปลี่ยนแปลงผู้ถือครอง</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="holderSub"><div><button data-sub="สร้างใบถือครองทรัพย์สิน">สร้างใบถือครองทรัพย์สิน</button><button data-sub="ประวัติการถือครอง">ประวัติการถือครอง</button></div></div>
+        </div>
+        <div>
+          <button class="dock nav" id="dismantleBtn" data-page="รื้อถอนอุปกรณ์" data-tip="รื้อถอนอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">รื้อถอนอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="dismantleSub"><div><button data-sub="สร้างใบรื้อถอนอุปกรณ์">สร้างใบรื้อถอนอุปกรณ์</button><button data-sub="ประวัติการรื้อถอน">ประวัติการรื้อถอน</button></div></div>
+        </div>
+        <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">Report</span><span class="bdot"></span><span class="count">3</span></button>
+      </nav>
+
+      <div class="sec"><span class="sec-t">Projects</span><button class="add" id="addProject" aria-label="Add project"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <div class="plist" id="plist"></div>
+      <div class="empty" id="empty">No matching projects</div>
+
+      <div class="bottom">
+        <div class="pro" id="pro" data-tip="Go Pro · 72% used">
+          <span class="ring">
+            <svg class="r" viewBox="0 0 44 44"><defs><linearGradient id="amb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#f0a83c"/></linearGradient></defs>
+              <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="3"/>
+              <circle cx="22" cy="22" r="19" fill="none" stroke="url(#amb)" stroke-width="3" stroke-linecap="round" stroke-dasharray="85.9 119.4"/></svg>
+            <svg class="c" viewBox="0 0 24 24" data-i-raw="crown"></svg>
+          </span>
+          <span class="pro-copy"><b>Go Pro</b><small>72% used</small></span>
+          <button class="upgrade" id="upgrade">Upgrade</button>
+        </div>
+        <hr class="hair">
+        <button class="me" id="me" data-tip="admin" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
+          <span class="avatar">AD<i></i></span>
+          <span class="me-copy"><b>admin</b><small>admin@sithub.app</small></span>
+          <span class="dots"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+        </button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- RIGHT GLASS CONTENT FRAME -->
+  <main class="content-frame" id="contentFrame" aria-label="Workspace content">
+    <div class="content-inner">
+      <header class="content-head">
+        <div class="content-head-left">
+          <button type="button" class="toggle-pill" id="toggleSidebarBtn" title="ย่อ/ขยายเมนูด้านซ้าย (⌘B)" aria-label="Toggle sidebar">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+          </button>
+          <div>
+            <h1 class="content-title" id="contentTitle">Home</h1>
+            <p class="content-sub" id="contentSub">ภาพรวมระบบและสถานะการทำงานล่าสุด</p>
+          </div>
+        </div>
+        <div class="content-head-right">
+          <span class="content-badge" id="contentBadge">โหมดเมนูย่อ (100px + พื้นที่ที่เหลือ)</span>
+          <button type="button" class="fullscreen-btn" id="fullscreenBtn" aria-pressed="false" title="เต็มหน้าจอ">
+            <svg id="fullscreenIcon" viewBox="0 0 24 24">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+              <path d="M16 3h3a2 2 0 0 1 2 2v3"/>
+              <path d="M8 21H5a2 2 0 0 1-2-2v-3"/>
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+            </svg>
+            <span id="fullscreenLabel">Full screen</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content-body" id="contentBody">
+        <!-- HOME VIEW -->
+        <div id="homeView" style="display:flex;flex-direction:column;gap:14px;flex:1 1 auto;min-height:0;">
+          <div class="home-kpi-grid">
+            <div class="kpi-card c-blue">
+              <div class="kpi-top">
+                <span class="kpi-label">ใบส่งซ่อมทั้งหมด</span>
+                <span class="kpi-pill">Repair</span>
+              </div>
+              <div class="kpi-value">42 รายการ</div>
+              <div class="kpi-meta">กำลังดำเนินการ 7 รายการ · เสร็จสิ้น 35</div>
+            </div>
+            <div class="kpi-card c-green">
+              <div class="kpi-top">
+                <span class="kpi-label">เปลี่ยนผู้ถือครอง</span>
+                <span class="kpi-pill">Transfer</span>
+              </div>
+              <div class="kpi-value">28 รายการ</div>
+              <div class="kpi-meta">อนุมัติครบถ้วนเดือนนี้ +14%</div>
+            </div>
+            <div class="kpi-card c-amber">
+              <div class="kpi-top">
+                <span class="kpi-label">รื้อถอนอุปกรณ์</span>
+                <span class="kpi-pill">Dismantle</span>
+              </div>
+              <div class="kpi-value">16 รายการ</div>
+              <div class="kpi-meta">รออนุมัติ 4 รายการ · เสร็จสิ้น 12</div>
+            </div>
+            <div class="kpi-card c-rose">
+              <div class="kpi-top">
+                <span class="kpi-label">รายงานรอดำเนินการ</span>
+                <span class="kpi-pill">3 ฉบับ</span>
+              </div>
+              <div class="kpi-value">3 รายการ</div>
+              <div class="kpi-meta">รอตรวจสอบสรุปประจำสัปดาห์</div>
+            </div>
+          </div>
+
+          <div class="home-charts-grid">
+            <section class="chart-panel" aria-label="3D Donut Chart">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">สัดส่วนหมวดหมู่ (3D Donut)</h2>
+                  <p class="chart-sub">แยกตามกลุ่มงานหลักพร้อมตัวชี้สัดส่วน</p>
+                </div>
+                <span class="content-badge">3D Donut</span>
+              </div>
+              <div class="donut-3d-wrap">
+                <div class="donut-3d-canvas">
+                  <svg class="donut-3d-svg" id="donut3dSvg" viewBox="0 0 340 245" aria-label="แผนภูมิโดนัท 3 มิติ"></svg>
+                </div>
+                <div class="donut-side-list" id="donutSideList">
+                  <div class="donut-row" style="--c-main:#4a90f0">
+                    <i class="donut-swatch"></i><span class="donut-name">ส่งซ่อม</span>
+                  </div>
+                  <div class="donut-row" style="--c-main:#34d399">
+                    <i class="donut-swatch"></i><span class="donut-name">ผู้ถือครอง</span>
+                  </div>
+                  <div class="donut-row" style="--c-main:#f1b94a">
+                    <i class="donut-swatch"></i><span class="donut-name">รื้อถอนอุปกรณ์</span>
+                  </div>
+                  <div class="donut-row" style="--c-main:#f472b6">
+                    <i class="donut-swatch"></i><span class="donut-name">Report</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="chart-panel" aria-label="Bar Graph">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">สถิติรายเดือน (Bar Graph)</h2>
+                  <p class="chart-sub">เปรียบเทียบใบส่งซ่อมและการเปลี่ยนผู้ถือครอง</p>
+                </div>
+                <span class="content-badge">ม.ค. – มิ.ย.</span>
+              </div>
+              <div class="bar-wrap">
+                <canvas id="homeBarChart"></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- OTHER PAGES PLACEHOLDER -->
+        <div id="otherView" style="display:none;flex-direction:column;gap:10px;">
+          <div id="otherViewTitle" style="font-size:15px;font-weight:700;color:#fff;">พร้อมสำหรับใส่เนื้อหาของหน้า</div>
+          <div id="otherViewDesc" style="font-size:13px;color:#bdd2f2;line-height:1.6;">
+            คลิกเมนู Home ทางซ้ายเพื่อกลับมายังหน้าการ์ดสรุป, 3D Donut Chart และ Bar Graph
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
 
 <div class="tip" id="tip"></div>
 <div class="pop" id="pop" role="menu">
-  <div class="who"><span class="av">SI</span><div><b>SITHUB</b><small>hello@sithub.app · Online</small></div></div>
-  <button data-pop="Profile">Profile</button><button data-pop="Settings">Settings</button><button data-pop="Sign out">Sign out</button>
+  <div class="who"><span class="av">AD</span><div><b>admin</b><small>admin@sithub.app · Online</small></div></div>
+  <button data-pop="Profile">Profile</button>
+  <button data-pop="Settings">Settings</button>
+  <button data-pop="Sign out" class="danger">Sign out</button>
 </div>
+
+<!-- LOGOUT CONFIRMATION MODAL -->
+<div class="modal-backdrop" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle" aria-hidden="true">
+  <div class="logout-modal">
+    <div class="logout-top">
+      <span class="logout-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </span>
+      <div>
+        <h2 class="logout-title" id="logoutTitle">ยืนยันการออกจากระบบ</h2>
+        <p class="logout-sub">SITHUB · admin</p>
+      </div>
+    </div>
+    <p class="logout-desc">
+      ต้องการออกจากระบบเซสชันปัจจุบันใช่หรือไม่ ระบบจะกลับไปยังหน้าเข้าสู่ระบบทันที
+    </p>
+    <div class="logout-actions">
+      <button type="button" class="btn-cancel" id="cancelLogoutBtn">ยกเลิก</button>
+      <button type="button" class="btn-confirm-logout" id="confirmLogoutBtn">ออกจากระบบ</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>
-(() => {
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ---------- icons ---------- */
-  const ICON = {
-    leaf:'<path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/>',
-    open:'<rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><path d="M9.2 4.7v14.6"/><path d="m13.2 9.6 2.4 2.4-2.4 2.4"/>',
-    search:'<circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.4 4.4"/>',
-    home:'<path d="M4 10.6 12 4l8 6.6v7.9a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 18.5z"/><path d="M9.4 14.2c.7.9 1.6 1.4 2.6 1.4s1.9-.5 2.6-1.4"/>',
-    measure:'<g transform="rotate(45 12 12)"><rect x="9.4" y="2.4" width="5.2" height="19.2" rx="1.4"/><path d="M9.4 6.4h2.2M9.4 10.2h2.8M9.4 14h2.2M9.4 17.8h2.8"/></g><g transform="rotate(-45 12 12)"><path d="M10 3.4h4v12.6l-2 3.8-2-3.8z"/><path d="M10 7.4h4"/></g>',
-    analyze:'<path d="M3.8 3.8v14.6a1.8 1.8 0 0 0 1.8 1.8h14.6"/><path d="m18.6 8.6-5 5-3.6-3.6-3.4 3.6"/>',
-    reduce:'<rect x="3.6" y="4.6" width="4.2" height="14.8" rx="1.3"/><rect x="9.6" y="9" width="4.2" height="10.4" rx="1.3"/><circle cx="18.2" cy="16.8" r="2.4"/>',
-    report:'<rect x="4.2" y="3.6" width="15.6" height="16.8" rx="3"/><path d="M8.2 8.4h7.6M8.2 12h7.6M8.2 15.6h4.4"/>',
-    chevD:'<path d="m6 9.5 6 6 6-6"/>',
-    plus:'<path d="M12 5v14M5 12h14"/>',
-    folderPlus:'<path d="M3.6 8.2a2.6 2.6 0 0 1 2.6-2.6h3.4l2 2.2h6.2a2.6 2.6 0 0 1 2.6 2.6v7.4a2.6 2.6 0 0 1-2.6 2.6H6.2a2.6 2.6 0 0 1-2.6-2.6z"/><path d="M12 11.2v5M9.5 13.7h5"/>',
-    refresh:'<path d="M20 11.5a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 12.5a8 8 0 0 0 14 4.6l2-2.1"/><path d="M20 19.5V15h-4.5"/>',
-    share:'<circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="m8.3 10.8 7.4-4.1M8.3 13.2l7.4 4.1"/>',
-    upload:'<path d="M12 16V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2"/>',
-    download:'<path d="M12 4.5V16M7.5 11.5 12 16l4.5-4.5"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2"/>',
-    filter:'<path d="M4 6h16M7 12h10M10.5 18h3"/>',
-    target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.6"/>',
-    print:'<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
-    bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
-    crown:'<path d="m4 8.5 4.2 3.4L12 5.5l3.8 6.4L20 8.5 18.4 18H5.6z"/><path d="M6 21h12"/>'
-  };
-  const svg = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
-  const fillIcons = (root = document) => {
-    $$('[data-i]', root).forEach(el => { if (!el.firstChild) el.innerHTML = svg(el.dataset.i); });
-    $$('[data-i-raw]', root).forEach(el => { el.innerHTML = ICON[el.dataset.iRaw]; });
-  };
-  fillIcons();
-
-  /* ---------- sky ---------- */
-  (() => {
-    const box = $('#stars'); let h = '';
-    for (let i = 0; i < 90; i++) {
-      const s = Math.random() < .12 ? 2 : 1;
-      h += `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;--d:${3+Math.random()*6}s;animation-delay:-${Math.random()*6}s"></i>`;
-    }
-    box.innerHTML = h;
-  })();
-
-  /* ---------- refs / state ---------- */
-  const sidebar = $('#sidebar'), band = $('#band'), rail = $('#rail');
-  const toastEl = $('#toast'), tip = $('#tip'), pop = $('#pop');
-  const sinput = $('#sinput'), plist = $('#plist'), empty = $('#empty');
-  const W_COL = 100, W_EXP = 300, H = 820, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
-  const isCollapsed = () => sidebar.classList.contains('collapsed');
-  let fit = 1;
-
-  const projects = [
-    { n:'Solar rollout', c:'#f6b94c', k:12 },
-    { n:'Fleet electrification', c:'#34d399', k:8 },
-    { n:'Supplier audit', c:'#f472b6', k:5 }
-  ];
-  const palette = ['#f6b94c', '#34d399', '#f472b6', '#60a5fa', '#a78bfa'];
-  let selectedProject = 'Solar rollout';
-
-  function renderProjects() {
-    plist.innerHTML = '';
-    projects.forEach(p => {
-      const b = document.createElement('button');
-      b.className = 'dock proj' + (p.n === selectedProject ? ' on' : '');
-      b.style.setProperty('--c', p.c);
-      b.dataset.project = p.n; b.dataset.tip = p.n;
-      b.innerHTML = '<span class="face"></span><span class="ico"><span class="pdot"></span></span><span class="lbl"></span><span class="pcnt"></span>';
-      $('.lbl', b).textContent = p.n; $('.pcnt', b).textContent = p.k;
-      plist.appendChild(b);
-    });
-    buildDock(); filterProjects();
-  }
-
-  /* ---------- dock (macOS-style magnify, collapsed only) ---------- */
-  let dock = [];
-  function buildDock() {
-    dock = $$('.dock').map(el => ({
-      el, b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 42, s: 1, t: 1,
-      max: el.classList.contains('logo') ? 1.25 : 1.5
-    }));
-  }
-  const ptr = { y: 0, in: false };
-
-  function updateDock(dt) {
-    const coll = isCollapsed(), live = coll && ptr.in && !reduce;
-    const info = []; let E = 0;
-    dock.forEach(d => {
-      const r = d.el.getBoundingClientRect(), b = d.b * fit, extra = r.height - b;
-      info.push({ top: r.top, h: r.height, b, extra, E }); E += extra;
-    });
-    if (live) {
-      let k = -1; info.forEach((o, i) => { if (o.top <= ptr.y) k = i; });
-      let pBase = ptr.y;
-      if (k >= 0) {
-        const o = info[k];
-        pBase = ptr.y <= o.top + o.h ? (o.top - o.E) + ((ptr.y - o.top) / o.h) * o.b : ptr.y - o.E - o.extra;
-      }
-      const sig = 54 * fit;
-      dock.forEach((d, i) => {
-        const c = info[i].top - info[i].E + info[i].b / 2, dd = pBase - c;
-        d.t = 1 + (d.max - 1) * Math.exp(-(dd * dd) / (2 * sig * sig));
-      });
-    } else dock.forEach(d => d.t = 1);
-    const a = 1 - Math.exp(-dt / 70); let busy = false;
-    dock.forEach(d => {
-      const prev = d.s; d.s += (d.t - d.s) * a;
-      if (Math.abs(d.t - d.s) < .002) d.s = d.t; else busy = true;
-      if (d.s !== prev) d.el.style.setProperty('--s', d.s.toFixed(4));
-    });
-    return busy;
-  }
-
-  /* ---------- band (white active shape that fuses with the rail) ---------- */
-  const off = { t: 0, h: 0 };
-  let lastBand = null;
-  function measureBand() {
-    const act = $('.nav.on'); if (!act) return null;
-    const sb = sidebar.getBoundingClientRect(), r = act.getBoundingClientRect();
-    const iw = sidebar.clientWidth;
-    const p = clamp((sidebar.offsetWidth - W_COL) / (W_EXP - W_COL), 0, 1);
-    const h = r.height / fit, top = (r.top - sb.top) / fit - BORDER, left = (r.left - sb.left) / fit - BORDER;
-    const railLeft = iw - RAIL_R - rail.offsetWidth, cx = iw / 2;
-    return { p, top, h, L: lerp(cx - h / 2, left, p), R: lerp(cx + h / 2, railLeft + OVERLAP, p) };
-  }
-  function updateBand(dt) {
-    const m = measureBand(); if (!m) return false;
-    const k = 1 - Math.pow(0.0008, dt / 620);
-    off.t -= off.t * k; off.h -= off.h * k;
-    let busy = true;
-    if (Math.abs(off.t) < .1 && Math.abs(off.h) < .1) { off.t = off.h = 0; busy = false; }
-    const T = m.top + off.t, Hh = Math.max(8, m.h + off.h), p = m.p;
-    band.style.transform = `translate(${m.L}px,${T}px)`;
-    band.style.width = Math.max(Hh, m.R - m.L) + 'px';
-    band.style.height = Hh + 'px';
-    band.style.borderRadius = lerp(Hh / 2, 15, p) + 'px';
-    band.style.setProperty('--fil', clamp((p - .55) / .45, 0, 1).toFixed(3));
-    band.style.setProperty('--sha', (.3 * (1 - p)).toFixed(3));
-    lastBand = { t: T, h: Hh };
-    return busy;
-  }
-
-  /* ---------- animation loop ---------- */
-  let raf = 0, last = 0, runUntil = 0;
-  function kick(ms = 1400) {
-    runUntil = Math.max(runUntil, performance.now() + ms);
-    if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
-  }
-  function tick(now) {
-    const dt = Math.min(50, now - last); last = now;
-    const a = updateDock(dt), b = updateBand(dt);
-    placeTip();
-    raf = (now < runUntil || a || b) ? requestAnimationFrame(tick) : 0;
-  }
-
-  /* ---------- toast / tooltip / popover ---------- */
-  let toastT;
-  function notify(msg) {
-    toastEl.textContent = msg; toastEl.classList.add('show');
-    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1800);
-  }
-  let tipFor = null;
-  function showTip(el) {
-    if (!isCollapsed()) return;
-    tipFor = el; tip.textContent = '';
-    const s = document.createElement('span'); s.textContent = el.dataset.tip; tip.appendChild(s);
-    if (el.dataset.kbd) { const k = document.createElement('kbd'); k.textContent = el.dataset.kbd; tip.appendChild(k); }
-    tip.classList.add('show'); placeTip();
-  }
-  function hideTip() { tipFor = null; tip.classList.remove('show'); }
-  function placeTip() {
-    if (!tipFor || !isCollapsed()) return;
-    const r = tipFor.getBoundingClientRect(), sb = sidebar.getBoundingClientRect();
-    tip.style.left = (sb.right + 12) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px';
-  }
-  function closePop() { pop.classList.remove('show'); $('#me').setAttribute('aria-expanded', 'false'); }
-  function togglePop() {
-    const open = !pop.classList.contains('show');
-    if (open) {
-      const r = $('#me').getBoundingClientRect(), sb = sidebar.getBoundingClientRect();
-      pop.style.left = (sb.right + 12) + 'px';
-      pop.style.top = Math.max(12, Math.min(innerHeight - 190, r.bottom - 176)) + 'px';
-      hideTip();
-    }
-    pop.classList.toggle('show', open); $('#me').setAttribute('aria-expanded', String(open));
-  }
-
-  /* ---------- rail (contextual actions) ---------- */
-  const RAIL = {
-    Home:    [['plus','Create'], ['refresh','Refresh'], ['share','Share']],
-    Measure: [['plus','Create'], ['upload','Import'], ['filter','Filter']],
-    Analyze: [['plus','Create'], ['bars','Insights'], ['download','Export']],
-    Reduce:  [['plus','Create'], ['target','Set target'], ['share','Share']],
-    Report:  [['plus','Create'], ['download','Export'], ['print','Print']]
-  };
-  function renderRail(page) {
-    const box = $('#railBtns');
-    let h = `<button class="rbtn primary in" style="--i:0" data-act="New folder" aria-label="New folder" title="New folder">${svg('folderPlus')}</button><i class="rdiv"></i>`;
-    RAIL[page].forEach(([ic, label], i) => { h += `<button class="rbtn in" style="--i:${i + 1}" data-act="${label}" aria-label="${label}" title="${label}">${svg(ic)}</button>`; });
-    box.innerHTML = h;
-    $('#railLabel').textContent = page.toUpperCase();
-  }
-
-  /* ---------- actions ---------- */
-  let morphT;
-  function setExpanded(on, focusSearch = false) {
-    if (on === !isCollapsed()) { if (on && focusSearch) sinput.focus(); return; }
-    sidebar.classList.add('morph');
-    sidebar.classList.toggle('expanded', on); sidebar.classList.toggle('collapsed', !on);
-    dock.forEach(d => { d.s = d.t = 1; d.el.style.setProperty('--s', 1); });
-    hideTip(); closePop(); if (!on) sinput.blur();
-    clearTimeout(morphT); morphT = setTimeout(() => sidebar.classList.remove('morph'), 1000);
-    if (on && focusSearch) setTimeout(() => sinput.focus(), 520);
-    kick(1500);
-  }
-  function setActive(el) {
-    const prev = lastBand;
-    $$('.nav').forEach(n => { const on = n === el; n.classList.toggle('on', on); on ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
-    const m = measureBand();
-    if (prev && m) { off.t = prev.t - m.top; off.h = prev.h - m.h; }
-    kick(1400);
-  }
-  function activate(btn) {
-    const page = btn.dataset.page, sub = $('#analyzeSub'), az = $('#analyzeBtn');
-    setActive(btn); renderRail(page);
-    if (page === 'Analyze' && !isCollapsed()) {
-      const open = !sub.classList.contains('show');
-      sub.classList.toggle('show', open); az.classList.toggle('open', open); az.setAttribute('aria-expanded', String(open));
-    } else if (page !== 'Analyze') {
-      sub.classList.remove('show'); az.classList.remove('open'); az.setAttribute('aria-expanded', 'false');
-    }
-    kick(900); notify(`${page} selected`);
-  }
-  function selectProject(btn) {
-    selectedProject = btn.dataset.project;
-    $$('.proj').forEach(p => p.classList.toggle('on', p === btn));
-    notify(`${selectedProject} selected`);
-  }
-  function filterProjects() {
-    const q = sinput.value.trim().toLowerCase(); let vis = 0;
-    $$('.proj').forEach(p => { const m = p.dataset.project.toLowerCase().includes(q); p.style.display = m ? '' : 'none'; if (m) vis++; });
-    empty.style.display = vis || isCollapsed() ? 'none' : 'block';
-  }
-
-  /* ---------- events ---------- */
-  $('#logo').addEventListener('click', () => { if (isCollapsed()) setExpanded(true); });
-  $('#collapse').addEventListener('click', () => setExpanded(false));
-  $('#search').addEventListener('click', e => { if (isCollapsed()) setExpanded(true, true); else sinput.focus(); });
-  sinput.addEventListener('input', filterProjects);
-
-  $('#navs').addEventListener('click', e => {
-    const sub = e.target.closest('[data-sub]'); if (sub) { notify(`${sub.dataset.sub} opened`); return; }
-    const b = e.target.closest('.nav'); if (b) activate(b);
-  });
-  plist.addEventListener('click', e => { const b = e.target.closest('.proj'); if (b) selectProject(b); });
-  $('#addProject').addEventListener('click', () => {
-    if (projects.length >= 5) { notify('Project limit reached'); return; }
-    const name = (window.prompt('Enter a project name:') || '').trim().slice(0, 34);
-    if (!name) return;
-    projects.push({ n: name, c: palette[projects.length % palette.length], k: 0 });
-    sinput.value = ''; selectedProject = name; renderProjects(); notify(`${name} added`);
-    kick(600);
-  });
-  $('#railBtns').addEventListener('click', e => { const b = e.target.closest('.rbtn'); if (b) notify(`${b.dataset.act} quick action`); });
-  $('#upgrade').addEventListener('click', e => { e.stopPropagation(); notify('SITHUB Pro preview coming soon'); });
-  $('#pro').addEventListener('click', () => { if (isCollapsed()) notify('Go Pro · 72% used'); });
-  $('#me').addEventListener('click', e => { e.stopPropagation(); togglePop(); });
-  pop.addEventListener('click', e => { const b = e.target.closest('[data-pop]'); if (b) { notify(`${b.dataset.pop} (demo)`); closePop(); } });
-  document.addEventListener('click', e => { if (!e.target.closest('#me') && !e.target.closest('#pop')) closePop(); });
-
-  sidebar.addEventListener('pointermove', e => {
-    ptr.y = e.clientY; ptr.in = true;
-    const d = e.target.closest('.dock'), f = d && $('.face', d);
-    if (f) { const r = f.getBoundingClientRect(); f.style.setProperty('--mx', (e.clientX - r.left) / fit + 'px'); f.style.setProperty('--my', (e.clientY - r.top) / fit + 'px'); }
-    kick(350);
-  });
-  sidebar.addEventListener('pointerleave', () => { ptr.in = false; hideTip(); kick(700); });
-  sidebar.addEventListener('pointerover', e => {
-    const t = e.target.closest('[data-tip]');
-    if (t && isCollapsed() && !pop.classList.contains('show')) showTip(t); else if (!t) hideTip();
-  });
-
-  document.addEventListener('keydown', e => {
-    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
-    if (mod && k === 'b') { e.preventDefault(); setExpanded(isCollapsed()); }
-    else if (mod && k === 'k') { e.preventDefault(); setExpanded(true, true); }
-    else if (e.key === 'Escape') {
-      if (pop.classList.contains('show')) closePop();
-      else if (document.activeElement === sinput && sinput.value) { sinput.value = ''; filterProjects(); }
-      else if (!isCollapsed()) setExpanded(false);
-    }
-  });
-
-  /* ---------- fit to viewport ---------- */
-  function computeFit() {
-    fit = Math.min(1, (innerHeight - 24) / H, (innerWidth - 16) / W_EXP);
-    document.documentElement.style.setProperty('--fit', fit.toFixed(4));
-    kick(400);
-  }
-  addEventListener('resize', computeFit);
-
-  /* ---------- init ---------- */
-  renderProjects(); renderRail('Reduce'); computeFit();
-  const init = () => { buildDock(); kick(800); };
-  init();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(500));
-  addEventListener('load', init);
-})();
-</script>
+<script src="./app.js" defer></script>
 </body>
 </html>
