@@ -1,2119 +1,2061 @@
 /* =====================================================================
-       1. API CLIENT ADAPTER (Google Apps Script Web App Bridge)
-       ===================================================================== */
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyZG546py63Lh-jdIsvi0pjUnjWuIFTdeh2AFNSmvyhyYBx2M9iH0itIt7i_gPcgPbV/exec';
+   0. CONFIG & STATE
+   ===================================================================== */
+const API_URL = "https://script.google.com/macros/s/AKfycbwxT2eO16v9f2nI-gX9s7zJ9k5mN2pQ8rT4vW6xY0zB2cD4eF6gH8jK0lM2nO4pQ/exec";
+const SESSION_KEY = "ais_repair_session_v1";
 
-    const GasClient = (() => {
-      async function request(action, params = {}) {
-        const res = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, params })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-      }
+const DEFAULT_PRIMARY_COLOR = "#3A57E8";
+const DEFAULT_FONT_FAMILY = "IBM Plex Sans Thai";
+const COLOR_STORAGE_KEY = "ais_repair_primary_color_v1";
+const FONT_STORAGE_KEY = "ais_repair_font_family_v1";
 
-      const DISMANTLE_WORKBOOK_ID = '1t8GOOyo3Bo7charARubv2TkykSnv_WGumAOQK1bR6MM';
-      return {
-        dismantleWorkbookId: DISMANTLE_WORKBOOK_ID,
-        checkLogin: (user, pass) => request('checkLogin', { user, pass }),
-        getInitialData: () => request('getInitialData'),
-        getDismantleData: () => request('getDismantleData', {
-          workbook_id: DISMANTLE_WORKBOOK_ID,
-          sheets: ['Dismantle', 'Location', 'Article']
-        }),
-        saveDismantleRecord: (payload) => request('saveDismantleRecord', {
-          workbook_id: DISMANTLE_WORKBOOK_ID,
-          sheet_name: 'Dismantle',
-          payload
-        }),
-        generateDocNo: () => request('generateDocNo'),
-        generateTransferDocNo: () => request('generateTransferDocNo'),
-        saveRepairTransaction: (payload) => request('saveRepairTransaction', { payload }),
-        saveHolderTransfer: (payload) => request('saveHolderTransfer', { payload }),
-        updateRepairStatus: (docNo, assetId, status, remark, aam_doc = '', updated_at = '') => request('updateRepairStatus', { docNo, assetId, status, remark, aam_doc, updated_at })
-      };
-    })();
+const THEME_PALETTES = {
+  "#3A57E8": {
+    name: "Royal Blue",
+    primary: "#3A57E8",
+    hover: "#2A45D0",
+    soft: "rgba(58, 87, 232, 0.12)",
+    shadow: "0 4px 14px rgba(58, 87, 232, 0.34)",
+    hero: "linear-gradient(110deg, #1E2E8A 0%, #3A57E8 52%, #08B1BA 100%)"
+  },
+  "#59B800": {
+    name: "AIS Green",
+    primary: "#59B800",
+    hover: "#439300",
+    soft: "rgba(89, 184, 0, 0.14)",
+    shadow: "0 4px 14px rgba(89, 184, 0, 0.34)",
+    hero: "linear-gradient(110deg, #1B4D18 0%, #439300 50%, #59B800 100%)"
+  },
+  "#0D9488": {
+    name: "Teal",
+    primary: "#0D9488",
+    hover: "#0F766E",
+    soft: "rgba(13, 148, 136, 0.13)",
+    shadow: "0 4px 14px rgba(13, 148, 136, 0.32)",
+    hero: "linear-gradient(110deg, #115E59 0%, #0D9488 55%, #06B6D4 100%)"
+  },
+  "#7C3AED": {
+    name: "Violet",
+    primary: "#7C3AED",
+    hover: "#6D28D9",
+    soft: "rgba(124, 58, 237, 0.13)",
+    shadow: "0 4px 14px rgba(124, 58, 237, 0.32)",
+    hero: "linear-gradient(110deg, #4C1D95 0%, #7C3AED 55%, #A855F7 100%)"
+  }
+};
 
-    /* =====================================================================
-       2. APPLICATION STATE & APPEARANCE CUSTOMIZER
-       ===================================================================== */
-    const DISMANTLE_WB_ID = '1t8GOOyo3Bo7charARubv2TkykSnv_WGumAOQK1bR6MM';
-    let MASTER_DATA = { employees: [], assets: [], repairs: [], transfers: [], locations: [], articles: [], dismantles: [] };
-    let SELECTED_ASSET = { category: '', brand: '', model: '', holder_id: '' };
-    let SELECTED_TRANSFER_ASSET = { category: '', brand: '', model: '', old_holder_id: '' };
-    let CURRENT_USER = null;
-    let statusChartInstance = null;
-    let monthlyRepairChartInstance = null;
-    let dashboardDataTable = null;
-    let manageRepairDataTable = null;
-    let assetDataTable = null;
-    let transferDataTable = null;
-    let dismantleDataTable = null;
-    let isLoadingData = false;
+let CURRENT_PRIMARY_COLOR = DEFAULT_PRIMARY_COLOR;
+let CURRENT_FONT_FAMILY = DEFAULT_FONT_FAMILY;
 
-    const COLOR_THEMES = {
-      blue: { label: 'Blue', primary: '#3A57E8', hover: '#2A45D0', soft: 'rgba(58, 87, 232, 0.12)', shadow: '0 4px 12px rgba(58, 87, 232, 0.35)', gradient: 'linear-gradient(115deg, #3A57E8 0%, #2B46D4 55%, #08B1BA 100%)' },
-      green: { label: 'Green', primary: '#1AA053', hover: '#138242', soft: 'rgba(26, 160, 83, 0.13)', shadow: '0 4px 12px rgba(26, 160, 83, 0.35)', gradient: 'linear-gradient(115deg, #1AA053 0%, #148344 55%, #0D9488 100%)' },
-      orange: { label: 'Orange', primary: '#F16A1B', hover: '#D6560D', soft: 'rgba(241, 106, 27, 0.13)', shadow: '0 4px 12px rgba(241, 106, 27, 0.35)', gradient: 'linear-gradient(115deg, #F16A1B 0%, #DC580E 55%, #F59E0B 100%)' },
-      red: { label: 'Red', primary: '#D92D20', hover: '#B42318', soft: 'rgba(217, 45, 32, 0.12)', shadow: '0 4px 12px rgba(217, 45, 32, 0.35)', gradient: 'linear-gradient(115deg, #D92D20 0%, #B42318 55%, #F97316 100%)' },
-      yellow: { label: 'Yellow', primary: '#D97706', hover: '#B45309', soft: 'rgba(234, 179, 8, 0.15)', shadow: '0 4px 12px rgba(217, 119, 6, 0.35)', gradient: 'linear-gradient(115deg, #EAB308 0%, #D97706 58%, #EA580C 100%)' },
-      purple: { label: 'Purple', primary: '#7C3AED', hover: '#6D28D9', soft: 'rgba(124, 58, 237, 0.13)', shadow: '0 4px 12px rgba(124, 58, 237, 0.35)', gradient: 'linear-gradient(115deg, #7C3AED 0%, #6D28D9 55%, #A855F7 100%)' },
-      pink: { label: 'Pink', primary: '#EC4899', hover: '#DB2777', soft: 'rgba(236, 72, 153, 0.13)', shadow: '0 4px 12px rgba(236, 72, 153, 0.35)', gradient: 'linear-gradient(115deg, #EC4899 0%, #DB2777 55%, #F43F5E 100%)' }
-    };
+let CURRENT_USER = null;
+let MASTER_DATA = {
+  assets: [],
+  repairs: [],
+  vendors: [],
+  locations: [],
+  users: [],
+  transfers: []
+};
+let statusChartInstance = null;
+let monthlyRepairChartInstance = null;
+let isSyncing = false;
+let assetDataTable = null;
+let dashboardDataTable = null;
+let transferHistoryDataTable = null;
 
-    let CURRENT_COLOR_KEY = 'blue';
-    let CURRENT_FONT_FAMILY = 'Sarabun';
+/* =====================================================================
+   1. INITIALIZATION & THEME / CUSTOMIZER
+   ===================================================================== */
+function getPaletteForColor(hex) {
+  const normalized = String(hex || "").trim().toUpperCase();
+  const matchedKey = Object.keys(THEME_PALETTES).find(k => k.toUpperCase() === normalized);
+  if (matchedKey) return THEME_PALETTES[matchedKey];
+  return THEME_PALETTES[DEFAULT_PRIMARY_COLOR];
+}
 
-    function toggleCustomizer(e) {
-      if (e) e.stopPropagation();
-      const panel = document.getElementById('customizer-panel');
-      const btn = document.getElementById('palette-toggle-btn');
-      const isOpen = panel.classList.toggle('open');
-      btn.classList.toggle('active-btn', isOpen);
+function applyPrimaryColor(hex, save = true) {
+  const palette = getPaletteForColor(hex);
+  CURRENT_PRIMARY_COLOR = palette.primary;
+
+  const root = document.documentElement;
+  root.style.setProperty("--hope-primary", palette.primary);
+  root.style.setProperty("--hope-primary-hover", palette.hover);
+  root.style.setProperty("--hope-primary-soft", palette.soft);
+  root.style.setProperty("--hope-primary-shadow", palette.shadow);
+  root.style.setProperty("--hope-hero-gradient", palette.hero);
+
+  if (save) {
+    try { localStorage.setItem(COLOR_STORAGE_KEY, CURRENT_PRIMARY_COLOR); } catch (e) {}
+  }
+
+  document.querySelectorAll(".color-swatch-btn").forEach(btn => {
+    const isActive = (btn.getAttribute("data-color") || "").toUpperCase() === CURRENT_PRIMARY_COLOR.toUpperCase();
+    btn.classList.toggle("active", isActive);
+  });
+
+  applyChartThemeColors();
+  if (document.getElementById("sec-dashboard")?.classList.contains("active")) {
+    updateDashboard();
+  }
+}
+
+function applyFontFamily(fontName, save = true) {
+  const allowed = ["IBM Plex Sans Thai", "Sarabun", "Prompt", "Kanit", "Noto Sans Thai", "Inter"];
+  const chosen = allowed.includes(fontName) ? fontName : DEFAULT_FONT_FAMILY;
+  CURRENT_FONT_FAMILY = chosen;
+
+  const stack = `'${chosen}', 'IBM Plex Sans Thai', 'Inter', sans-serif`;
+  document.documentElement.style.setProperty("--app-font", stack);
+  document.body.style.fontFamily = stack;
+
+  if (save) {
+    try { localStorage.setItem(FONT_STORAGE_KEY, CURRENT_FONT_FAMILY); } catch (e) {}
+  }
+
+  document.querySelectorAll(".font-option-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-font") === CURRENT_FONT_FAMILY);
+  });
+
+  applyChartThemeColors();
+  if (document.getElementById("sec-dashboard")?.classList.contains("active")) {
+    updateDashboard();
+  }
+}
+
+function loadSavedAppearance() {
+  try {
+    const savedColor = localStorage.getItem(COLOR_STORAGE_KEY);
+    if (savedColor) CURRENT_PRIMARY_COLOR = getPaletteForColor(savedColor).primary;
+  } catch (e) {}
+
+  try {
+    const savedFont = localStorage.getItem(FONT_STORAGE_KEY);
+    if (savedFont) CURRENT_FONT_FAMILY = savedFont;
+  } catch (e) {}
+
+  applyPrimaryColor(CURRENT_PRIMARY_COLOR, false);
+  applyFontFamily(CURRENT_FONT_FAMILY, false);
+}
+
+function toggleCustomizerPanel(event) {
+  if (event) event.stopPropagation();
+  const panel = document.getElementById("customizer-panel");
+  const btn = document.getElementById("btn-customizer");
+  if (!panel) return;
+  const willOpen = !panel.classList.contains("open");
+  panel.classList.toggle("open", willOpen);
+  if (btn) btn.classList.toggle("active-btn", willOpen);
+}
+
+function resetAppearanceSettings() {
+  applyPrimaryColor(DEFAULT_PRIMARY_COLOR, true);
+  applyFontFamily(DEFAULT_FONT_FAMILY, true);
+  showToast("รีเซ็ตธีมสีและฟอนต์เป็นค่าเริ่มต้นแล้ว", "success");
+}
+
+document.addEventListener("click", (e) => {
+  const panel = document.getElementById("customizer-panel");
+  const btn = document.getElementById("btn-customizer");
+  if (panel && panel.classList.contains("open")) {
+    if (!panel.contains(e.target) && (!btn || !btn.contains(e.target))) {
+      panel.classList.remove("open");
+      if (btn) btn.classList.remove("active-btn");
     }
+  }
+});
 
-    document.addEventListener('click', function(e) {
-      const wrap = document.getElementById('customizer-wrap');
-      const panel = document.getElementById('customizer-panel');
-      const btn = document.getElementById('palette-toggle-btn');
-      if (wrap && panel && !wrap.contains(e.target)) {
-        panel.classList.remove('open');
-        if (btn) btn.classList.remove('active-btn');
-      }
-    });
+document.addEventListener("DOMContentLoaded", () => {
+  loadSavedAppearance();
+  initTheme();
+  initSidebarResponsive();
+  initPasswordToggle();
+  initRememberedLogin();
+  initRepairFormValidation();
+  initRemarkAccessoryPresets();
+  setTodayDate();
+  checkSavedSession();
+  updateApiStatusIndicator(false);
+});
 
-    function setColorTheme(colorKey) {
-      const theme = COLOR_THEMES[colorKey] || COLOR_THEMES.blue;
-      CURRENT_COLOR_KEY = colorKey;
-      const root = document.documentElement;
-      root.style.setProperty('--hope-primary', theme.primary);
-      root.style.setProperty('--hope-primary-hover', theme.hover);
-      root.style.setProperty('--hope-primary-soft', theme.soft);
-      root.style.setProperty('--hope-primary-shadow', theme.shadow);
-      root.style.setProperty('--hope-hero-gradient', theme.gradient);
+function initTheme() {
+  const saved = localStorage.getItem("ais_theme") || "light";
+  setTheme(saved, false);
+}
 
-      const labelEl = document.getElementById('current-color-label');
-      if (labelEl) labelEl.innerText = theme.label;
+function setTheme(theme, save = true) {
+  document.documentElement.setAttribute("data-theme", theme);
+  if (save) localStorage.setItem("ais_theme", theme);
+  const icon = document.getElementById("theme-icon");
+  if (icon) {
+    icon.className = theme === "dark" ? "bi bi-sun-fill" : "bi bi-moon-stars-fill";
+  }
+  applyChartThemeColors();
+}
 
-      document.querySelectorAll('.color-swatch-btn').forEach(btn => {
-        const isMatch = btn.dataset.color === colorKey;
-        btn.classList.toggle('active', isMatch);
-        const dot = btn.querySelector('.swatch-dot');
-        if (dot) dot.innerHTML = isMatch ? '<i class="bi bi-check-lg"></i>' : '';
-      });
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme");
+  setTheme(current === "dark" ? "light" : "dark", true);
+}
 
-      try { localStorage.setItem('tool_repair_color_theme', colorKey); } catch (e) {}
+function applyChartThemeColors() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const legendColor = isDark ? "#E2E8F0" : "#232D42";
+  const borderColor = isDark ? "#222738" : "#FFFFFF";
+  const fontFamily = `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
 
-      applyChartThemeColors();
+  if (statusChartInstance) {
+    if (statusChartInstance.options?.plugins?.legend?.labels) {
+      statusChartInstance.options.plugins.legend.labels.color = legendColor;
+      statusChartInstance.options.plugins.legend.labels.font = { family: fontFamily, size: 12 };
     }
-
-    function applyChartThemeColors() {
-      if (!statusChartInstance) return;
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const legendColor = isDark ? '#E2E8F0' : '#232D42';
-      const borderColor = isDark ? '#222738' : '#FFFFFF';
-      statusChartInstance.data.datasets[0].backgroundColor = ['#EAB308', '#F16A1B', '#1AA053', '#C03221'];
+    if (statusChartInstance.data?.datasets?.[0]) {
       statusChartInstance.data.datasets[0].borderColor = borderColor;
-      statusChartInstance.data.datasets[0].borderWidth = 2;
-      if (statusChartInstance.options && statusChartInstance.options.plugins && statusChartInstance.options.plugins.legend && statusChartInstance.options.plugins.legend.labels) {
-        statusChartInstance.options.plugins.legend.labels.color = legendColor;
-        statusChartInstance.options.plugins.legend.labels.font = {
-          family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
-          size: 12
-        };
-      }
-      statusChartInstance.update();
     }
+    statusChartInstance.update();
+  }
+}
 
-    function setFontTheme(fontName) {
-      CURRENT_FONT_FAMILY = fontName;
-      document.documentElement.style.setProperty('--app-font', `'${fontName}', 'Inter', sans-serif`);
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
 
-      document.querySelectorAll('.font-option-btn').forEach(btn => {
-        const isMatch = btn.dataset.font === fontName;
-        btn.classList.toggle('active', isMatch);
-        const existingIcon = btn.querySelector('i');
-        if (existingIcon) existingIcon.remove();
-        if (isMatch) btn.insertAdjacentHTML('beforeend', '<i class="bi bi-check2"></i>');
-      });
+/* =====================================================================
+   2. AUTHENTICATION & SESSION
+   ===================================================================== */
+const REMEMBER_LOGIN_KEY = "ais_repair_remember_login_v1";
 
-      try { localStorage.setItem('tool_repair_font_family', fontName); } catch (e) {}
-      applyChartThemeColors();
-      adjustAssetDataTable(100);
-    }
+function initPasswordToggle() {
+  const btn = document.getElementById("toggle-password-btn");
+  const input = document.getElementById("login-password");
+  if (!btn || !input) return;
 
-    (function restoreSavedAppearance() {
-      try {
-        const savedColor = localStorage.getItem('tool_repair_color_theme');
-        if (savedColor && COLOR_THEMES[savedColor]) setColorTheme(savedColor);
-        const savedFont = localStorage.getItem('tool_repair_font_family');
-        if (savedFont) setFontTheme(savedFont);
-      } catch (e) {}
-    })();
+  btn.addEventListener("click", () => {
+    const isPassword = input.getAttribute("type") === "password";
+    input.setAttribute("type", isPassword ? "text" : "password");
+    btn.innerHTML = isPassword ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    btn.setAttribute("aria-label", isPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน");
+  });
+}
 
-    document.getElementById('f-date').valueAsDate = new Date();
-    document.getElementById('t-date').valueAsDate = new Date();
-    document.getElementById('d-date').valueAsDate = new Date();
+function initRememberedLogin() {
+  const usernameInput = document.getElementById("login-username");
+  const passwordInput = document.getElementById("login-password");
+  const rememberCheckbox = document.getElementById("remember-login-check");
+  if (!usernameInput || !passwordInput || !rememberCheckbox) return;
 
-    function syncRemarkFromPresets(changedCb) {
-      const remarkEl = document.getElementById('f-remark');
-      if (!remarkEl) return;
-
-      const allCbs = Array.from(document.querySelectorAll('.remark-preset-cb'));
-      const deviceOnlyCb = allCbs.find(cb => cb.value.trim() === 'เฉพาะตัวเครื่อง');
-      const accessoryCbs = allCbs.filter(cb => cb.value.trim() !== 'เฉพาะตัวเครื่อง');
-
-      if (changedCb) {
-        if (changedCb.value.trim() === 'เฉพาะตัวเครื่อง' && changedCb.checked) {
-          accessoryCbs.forEach(cb => { cb.checked = false; });
-        } else if (changedCb.value.trim() !== 'เฉพาะตัวเครื่อง' && changedCb.checked) {
-          if (deviceOnlyCb) deviceOnlyCb.checked = false;
-        }
-      }
-
-      const selected = allCbs.filter(cb => cb.checked).map(cb => cb.value.trim());
-      const presetValues = allCbs.map(cb => cb.value.trim());
-      const customParts = remarkEl.value.split(',').map(s => s.trim()).filter(part => part && !presetValues.includes(part));
-      remarkEl.value = [...selected, ...customParts].join(', ');
-    }
-
-    function clearRemarkPresets() {
-      document.querySelectorAll('.remark-preset-cb').forEach(cb => { cb.checked = false; });
-    }
-
-    function getThailandTimestamp() {
-      try {
-        const now = new Date();
-        const parts = new Intl.DateTimeFormat('sv-SE', {
-          timeZone: 'Asia/Bangkok',
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false
-        }).formatToParts(now);
-        const map = {};
-        parts.forEach(p => { map[p.type] = p.value; });
-        return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}`;
-      } catch (e) {
-        const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
-        return d.toISOString().slice(0, 16).replace('T', ' ');
+  try {
+    const raw = localStorage.getItem(REMEMBER_LOGIN_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && saved.remember) {
+        usernameInput.value = saved.username || "";
+        passwordInput.value = saved.password || "";
+        rememberCheckbox.checked = true;
       }
     }
+  } catch (e) {}
 
-    function checkAssetUnderRepair(assetId) {
-      const cleanId = String(assetId || '').trim().toUpperCase();
-      if (!cleanId) return { locked: false, reason: '' };
-
-      const activeRepair = (MASTER_DATA.repairs || []).find(
-        r => String(r.asset_id || '').trim().toUpperCase() === cleanId && ['รอส่งศูนย์ซ่อม', 'กำลังซ่อม', 'กำลังส่งซ่อม'].includes(String(r.status || '').trim())
-      );
-      if (activeRepair) {
-        return { locked: true, doc_no: activeRepair.doc_no || '', reason: `เครื่องมือรหัส ${cleanId} กำลังส่งซ่อมอยู่ (เลขที่เอกสาร ${activeRepair.doc_no}) ไม่สามารถส่งซ่อมซ้ำหรือโอนย้ายได้จนกว่าจะรับคืนเสร็จสิ้น` };
-      }
-
-      const scrappedRepair = (MASTER_DATA.repairs || []).find(
-        r => String(r.asset_id || '').trim().toUpperCase() === cleanId && String(r.status || '').trim() === 'ตัดจำหน่าย'
-      );
-      const asset = (MASTER_DATA.assets || []).find(a => String(a.asset_id || '').trim().toUpperCase() === cleanId);
-      const assetStatus = String(asset?.status || '').trim();
-
-      if (assetStatus === 'ตัดจำหน่าย' || scrappedRepair) {
-        const docText = scrappedRepair?.doc_no ? ` (อ้างอิงเอกสาร ${scrappedRepair.doc_no})` : '';
-        return { locked: true, doc_no: scrappedRepair?.doc_no || '', reason: `เครื่องมือรหัส ${cleanId} ถูกตัดจำหน่ายแล้ว${docText} ไม่สามารถส่งซ่อมหรือโอนย้ายผู้ถือครองได้` };
-      }
-
-      if (assetStatus === 'ส่งซ่อม' || assetStatus === 'กำลังส่งซ่อม') {
-        return { locked: true, doc_no: '', reason: `เครื่องมือรหัส ${cleanId} มีสถานะ "${assetStatus}" ไม่สามารถส่งซ่อมซ้ำหรือโอนย้ายได้จนกว่าจะซ่อมเสร็จ` };
-      }
-
-      return { locked: false, reason: '' };
-    }
-
-    function updateAssetLockBanner(bannerId, lockInfo) {
-      const banner = document.getElementById(bannerId);
-      if (!banner) return;
-      if (lockInfo && lockInfo.locked) {
-        banner.classList.add('show');
-        banner.innerHTML = `<i class="bi bi-exclamation-triangle" style="font-size:16px;"></i><span>${lockInfo.reason}</span>`;
+  const syncRememberStorage = () => {
+    try {
+      if (rememberCheckbox.checked) {
+        localStorage.setItem(REMEMBER_LOGIN_KEY, JSON.stringify({
+          remember: true,
+          username: usernameInput.value.trim(),
+          password: passwordInput.value
+        }));
       } else {
-        banner.classList.remove('show');
-        banner.innerHTML = '';
+        localStorage.removeItem(REMEMBER_LOGIN_KEY);
       }
+    } catch (e) {}
+  };
+
+  rememberCheckbox.addEventListener("change", syncRememberStorage);
+  usernameInput.addEventListener("input", () => { if (rememberCheckbox.checked) syncRememberStorage(); });
+  passwordInput.addEventListener("input", () => { if (rememberCheckbox.checked) syncRememberStorage(); });
+}
+
+function handleForgotPassword() {
+  Swal.fire({
+    icon: "info",
+    title: "ลืมรหัสผ่าน?",
+    html: "กรุณาติดต่อผู้ดูแลระบบ <b>BBFMN Portal V.1.0</b> หรือแจ้งผ่านฝ่าย IT / คลังพัสดุ เพื่อรีเซ็ตรหัสผ่านและตรวจสอบสิทธิ์ผู้ใช้งาน",
+    confirmButtonText: "รับทราบ",
+    confirmButtonColor: CURRENT_PRIMARY_COLOR
+  });
+}
+
+function checkSavedSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const session = JSON.parse(raw);
+    if (session && session.username) {
+      CURRENT_USER = session;
+      enterApp(false);
     }
+  } catch (e) {
+    localStorage.removeItem(SESSION_KEY);
+  }
+}
 
-    function isMobileViewport() { return window.innerWidth < 768; }
+async function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById("login-username").value.trim();
+  const p = document.getElementById("login-password").value.trim();
+  const rememberCheckbox = document.getElementById("remember-login-check");
+  const btn = document.getElementById("btn-login");
 
-    function adjustAssetDataTable(delay = 260) {
-      setTimeout(() => {
-        [dashboardDataTable, manageRepairDataTable, assetDataTable, transferDataTable, dismantleDataTable].forEach(dt => {
-          if (dt) {
-            dt.columns.adjust();
-            if (dt.responsive) dt.responsive.recalc();
-          }
-        });
-      }, delay);
-    }
+  if (!u || !p) {
+    showToast("กรุณากรอก Username และ Password", "warning");
+    return;
+  }
 
-    function syncSidebarToggleIcon() {
-      const appContainer = document.getElementById('app-container');
-      const icon = document.getElementById('sidebar-toggle-icon');
-      if (!icon) return;
-      if (isMobileViewport()) {
-        icon.className = appContainer.classList.contains('mobile-sidebar-open') ? 'bi bi-chevron-left' : 'bi bi-chevron-right';
+  try {
+    if (rememberCheckbox) {
+      if (rememberCheckbox.checked) {
+        localStorage.setItem(REMEMBER_LOGIN_KEY, JSON.stringify({
+          remember: true,
+          username: u,
+          password: p
+        }));
       } else {
-        icon.className = appContainer.classList.contains('sidebar-collapsed') ? 'bi bi-chevron-right' : 'bi bi-chevron-left';
+        localStorage.removeItem(REMEMBER_LOGIN_KEY);
       }
     }
+  } catch (err) {}
 
-    function openMobileSidebar() {
-      document.getElementById('app-container').classList.add('mobile-sidebar-open');
-      document.getElementById('sidebar-backdrop').classList.add('show');
-      syncSidebarToggleIcon();
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> กำลังตรวจสอบ...';
+
+  try {
+    const res = await callApi("login", { username: u, password: p });
+    if (res.success && res.user) {
+      CURRENT_USER = res.user;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(CURRENT_USER));
+      enterApp(true);
+    } else {
+      showToast(res.message || "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง", "error");
     }
+  } catch (err) {
+    showToast("เกิดข้อผิดพลาดในการเชื่อมต่อระบบ: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบ';
+  }
+}
 
-    function closeMobileSidebar() {
-      document.getElementById('app-container').classList.remove('mobile-sidebar-open');
-      document.getElementById('sidebar-backdrop').classList.remove('show');
-      syncSidebarToggleIcon();
-      adjustAssetDataTable(280);
-    }
+function enterApp(showWelcomeToast = true) {
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app-container").style.display = "flex";
+  document.getElementById("display-username").innerText = CURRENT_USER.full_name || CURRENT_USER.username;
 
-    function toggleSidebar() {
-      const appContainer = document.getElementById('app-container');
-      if (isMobileViewport()) {
-        if (appContainer.classList.contains('mobile-sidebar-open')) closeMobileSidebar();
-        else openMobileSidebar();
-        return;
-      }
-      appContainer.classList.toggle('sidebar-collapsed');
-      syncSidebarToggleIcon();
-      adjustAssetDataTable(260);
-    }
+  if (showWelcomeToast) {
+    showToast(`ยินดีต้อนรับ ${CURRENT_USER.full_name || CURRENT_USER.username}`, "success");
+  }
+  syncData(true);
+}
 
-    function initCollapsedTooltips() {
-      document.querySelectorAll('#main-sidebar [data-tooltip]').forEach(el => {
-        el.addEventListener('mouseenter', () => {
-          if (isMobileViewport()) return;
-          const appContainer = document.getElementById('app-container');
-          if (!appContainer.classList.contains('sidebar-collapsed')) return;
-          const rect = el.getBoundingClientRect();
-          el.style.setProperty('--tooltip-top', `${rect.top + rect.height / 2}px`);
-        });
-      });
-    }
-
-    window.addEventListener('resize', () => {
-      if (!isMobileViewport()) {
-        document.getElementById('app-container').classList.remove('mobile-sidebar-open');
-        document.getElementById('sidebar-backdrop').classList.remove('show');
-      }
-      syncSidebarToggleIcon();
-      adjustAssetDataTable(180);
-    });
-    initCollapsedTooltips();
-
-    function validateRepairForm() {
-      const btn = document.getElementById('btn-save-repair');
-      const hint = document.getElementById('form-validation-msg');
-      const missing = [];
-
-      const dateVal = document.getElementById('f-date').value.trim();
-      const vendorSelect = document.getElementById('f-vendor-select').value;
-      const vendorOther = document.getElementById('f-vendor-other').value.trim();
-      const reporterId = document.getElementById('f-reporter-id').value.trim();
-      const repFullname = document.getElementById('f-rep-fullname').value.trim();
-      const assetId = document.getElementById('f-asset-id').value.trim();
-      const assetDetail = document.getElementById('f-asset-detail').value.trim();
-      const symptom = document.getElementById('f-symptom').value.trim();
-
-      const lockInfo = checkAssetUnderRepair(assetId);
-      updateAssetLockBanner('repair-asset-lock-alert', lockInfo);
-
-      if (!dateVal) missing.push('วันที่แจ้งซ่อม');
-      if (vendorSelect === 'Others' && !vendorOther) missing.push('ชื่อศูนย์ซ่อม (Others)');
-      if (!reporterId || !repFullname) missing.push('ข้อมูลผู้ส่งซ่อม (กดค้นหา emp_id)');
-      if (!assetId || !assetDetail) missing.push('ข้อมูลทรัพย์สิน (กดค้นหา asset_id)');
-      if (lockInfo.locked) missing.push('เครื่องมือไม่สามารถส่งซ่อมได้ในขณะนี้');
-      if (!symptom) missing.push('อาการชำรุด');
-
-      const isComplete = missing.length === 0;
-      btn.disabled = !isComplete;
-
-      if (lockInfo.locked) {
-        hint.className = 'validation-hint';
-        hint.innerHTML = `<i class="bi bi-lock"></i><span>${lockInfo.reason}</span>`;
-      } else if (isComplete) {
-        hint.className = 'validation-hint ready';
-        hint.innerHTML = `<i class="bi bi-check-circle"></i><span>ข้อมูลครบถ้วน พร้อมบันทึกและพิมพ์เอกสาร</span>`;
-      } else {
-        hint.className = 'validation-hint';
-        hint.innerHTML = `<i class="bi bi-exclamation-circle"></i><span>รอข้อมูล: ${missing.join(' • ')}</span>`;
-      }
-      return isComplete;
-    }
-
-    function validateTransferForm() {
-      const btn = document.getElementById('btn-save-transfer');
-      const hint = document.getElementById('transfer-validation-msg');
-      const missing = [];
-
-      const dateVal = document.getElementById('t-date').value.trim();
-      const assetId = document.getElementById('t-asset-id').value.trim();
-      const assetDetail = document.getElementById('t-asset-detail').value.trim();
-      const newHolderId = document.getElementById('t-new-holder-id').value.trim();
-      const newHolderName = document.getElementById('t-new-holder-name').value.trim();
-      const reason = document.getElementById('t-reason').value.trim();
-
-      const lockInfo = checkAssetUnderRepair(assetId);
-      updateAssetLockBanner('transfer-asset-lock-alert', lockInfo);
-
-      if (!dateVal) missing.push('วันที่เปลี่ยนแปลง');
-      if (!assetId || !assetDetail) missing.push('ข้อมูลทรัพย์สิน');
-      if (lockInfo.locked) missing.push('เครื่องมือไม่สามารถโอนย้ายได้ในขณะนี้');
-      if (!newHolderId || !newHolderName) missing.push('ข้อมูลผู้ถือครองใหม่');
-      if (!reason) missing.push('เหตุผลในการเปลี่ยนแปลง');
-
-      const isComplete = missing.length === 0;
-      btn.disabled = !isComplete;
-
-      if (lockInfo.locked) {
-        hint.className = 'validation-hint';
-        hint.innerHTML = `<i class="bi bi-lock"></i><span>${lockInfo.reason}</span>`;
-      } else if (isComplete) {
-        hint.className = 'validation-hint ready';
-        hint.innerHTML = `<i class="bi bi-check-circle"></i><span>ข้อมูลครบถ้วน พร้อมบันทึกการเปลี่ยนแปลงและพิมพ์เอกสาร</span>`;
-      } else {
-        hint.className = 'validation-hint';
-        hint.innerHTML = `<i class="bi bi-exclamation-circle"></i><span>รอข้อมูล: ${missing.join(' • ')}</span>`;
-      }
-      return isComplete;
-    }
-
-    function handleVendorChange() {
-      const sel = document.getElementById('f-vendor-select').value;
-      const otherInput = document.getElementById('f-vendor-other');
-      if (sel === 'Others') {
-        otherInput.style.display = 'inline-block';
-        otherInput.required = true;
-        otherInput.focus();
-      } else {
-        otherInput.style.display = 'none';
-        otherInput.required = false;
-        otherInput.value = '';
-      }
-      validateRepairForm();
-    }
-
-    function getSelectedVendor() {
-      const sel = document.getElementById('f-vendor-select').value;
-      return sel === 'Others' ? (document.getElementById('f-vendor-other').value.trim() || 'Others') : sel;
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      toast.className = `toast-item ${type}`;
-      let icon = 'bi-check-circle', iconColor = 'var(--hope-primary)';
-      if (type === 'error') { icon = 'bi-x-circle'; iconColor = 'var(--hope-danger)'; }
-      if (type === 'warning') { icon = 'bi-exclamation-triangle'; iconColor = 'var(--hope-warning)'; }
-      toast.innerHTML = `<i class="bi ${icon}" style="font-size:19px; color:${iconColor};"></i><span>${message}</span>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = '0.3s';
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    /* =====================================================================
-       3. AUTHENTICATION & DATA SYNCHRONIZATION
-       ===================================================================== */
-    function toggleLoginPassword() {
-      const passInput = document.getElementById('login-pass');
-      const icon = document.getElementById('toggle-login-pass-icon') || document.querySelector('#toggle-login-pass-btn i');
-      if (!passInput) return;
-      const nextType = passInput.type === 'password' ? 'text' : 'password';
-      passInput.type = nextType;
-      if (icon) {
-        icon.className = nextType === 'text' ? 'bi bi-eye-slash' : 'bi bi-eye';
+function logout() {
+  Swal.fire({
+    title: "ออกจากระบบ?",
+    text: "คุณต้องการออกจากระบบ BBFMN Portal V.1.0 หรือไม่",
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonColor: CURRENT_PRIMARY_COLOR,
+    cancelButtonColor: "#64748B",
+    confirmButtonText: "ออกจากระบบ",
+    cancelButtonText: "ยกเลิก"
+  }).then((result) => {
+    if (result.isConfirmed) {
+      localStorage.removeItem(SESSION_KEY);
+      CURRENT_USER = null;
+      document.getElementById("app-container").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+      const remRaw = localStorage.getItem(REMEMBER_LOGIN_KEY);
+      let isRem = false;
+      try { isRem = !!(remRaw && JSON.parse(remRaw).remember); } catch (e) {}
+      if (!isRem) {
+        document.getElementById("login-password").value = "";
       }
     }
-    window.toggleLoginPassword = toggleLoginPassword;
+  });
+}
 
-    function openForgotPasswordModal() {
-      const currentUser = document.getElementById('login-user').value.trim();
-      Swal.fire({
-        title: '<span style="font-family:\'IBM Plex Sans Thai\',sans-serif; font-weight:700; color:#232D42;">ลืมรหัสผ่าน (Forgot Password)</span>',
-        html: `
-          <div style="font-family:'IBM Plex Sans Thai',sans-serif; text-align:left; font-size:14px; color:#4B5563; line-height:1.6;">
-            <p style="margin:0 0 10px 0;">กรุณาระบุ <strong>Username หรือรหัสพนักงาน</strong> และติดต่อผู้ดูแลระบบ (Admin) เพื่อรีเซ็ตรหัสผ่านในชีต <strong>Users</strong></p>
-            <label style="display:block; font-weight:600; color:#232D42; margin-bottom:4px;">รหัสพนักงาน / Username ที่ต้องการรีเซ็ต:</label>
-            <input id="swal-forgot-user" class="swal2-input" style="width:100%; margin:0 0 10px 0; font-family:'IBM Plex Sans Thai',sans-serif;" placeholder="เช่น 560827" value="${currentUser.replace(/"/g, '&quot;')}">
-            <div style="padding:10px 12px; border-radius:9px; background:rgba(89,184,0,0.10); border:1px solid rgba(89,184,0,0.35); color:#2F7D00; font-size:13px;">
-              <i class="bi bi-info-circle"></i> <strong>ช่องทางติดต่อผู้ดูแลระบบ BBFNM:</strong><br>
-              แจ้งรหัสพนักงานกับทีมดูแลระบบส่งซ่อมเครื่องมือเพื่อตั้งรหัสผ่านใหม่
-            </div>
-          </div>
-        `,
-        showCancelButton: true,
-        confirmButtonColor: '#59B800',
-        cancelButtonColor: '#8A92A6',
-        confirmButtonText: 'คัดลอกคำขอรีเซ็ต',
-        cancelButtonText: 'ปิดหน้าต่าง',
-        preConfirm: () => {
-          const emp = document.getElementById('swal-forgot-user').value.trim();
-          if (!emp) {
-            Swal.showValidationMessage('กรุณาระบุ Username หรือรหัสพนักงาน');
-            return false;
-          }
-          return emp;
-        }
-      }).then((result) => {
-        if (result.isConfirmed && result.value) {
-          const msg = `ขอรีเซ็ตรหัสผ่านระบบ Tool Repair (BBFNM) รหัสพนักงาน/Username: ${result.value}`;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(msg).catch(() => {});
-          }
-          Swal.fire({
-            icon: 'success',
-            title: 'คัดลอกข้อความแจ้งรีเซ็ตแล้ว',
-            text: msg,
-            confirmButtonColor: '#59B800'
-          });
-        }
-      });
-    }
+/* =====================================================================
+   3. NAVIGATION, SIDEBAR RESPONSIVE & API SYNC
+   ===================================================================== */
+function isMobileViewport() {
+  return window.innerWidth < 768;
+}
 
-    (function restoreRememberedLoginUser() {
-      try {
-        const savedUser = localStorage.getItem('tool_repair_saved_username');
-        if (savedUser) {
-          const userEl = document.getElementById('login-user');
-          const remEl = document.getElementById('login-remember');
-          if (userEl) userEl.value = savedUser;
-          if (remEl) remEl.checked = true;
-        }
-      } catch (e) {}
-    })();
+function initSidebarResponsive() {
+  const appContainer = document.getElementById("app-container");
+  const backdrop = document.getElementById("sidebar-backdrop");
 
-    document.getElementById('login-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const user = document.getElementById('login-user').value.trim();
-      const pass = document.getElementById('login-pass').value.trim();
-      const remember = document.getElementById('login-remember')?.checked;
+  const savedCollapsed = localStorage.getItem("ais_sidebar_collapsed") === "true";
+  if (savedCollapsed && !isMobileViewport()) {
+    appContainer.classList.add("sidebar-collapsed");
+  }
 
-      try {
-        if (remember && user) localStorage.setItem('tool_repair_saved_username', user);
-        else localStorage.removeItem('tool_repair_saved_username');
-      } catch (e) {}
+  document.querySelectorAll("[data-tooltip]").forEach(el => {
+    const updatePos = () => {
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty("--tooltip-top", `${rect.top + rect.height / 2}px`);
+    };
+    el.addEventListener("mouseenter", updatePos);
+    el.addEventListener("focus", updatePos);
+  });
 
-      Swal.fire({ title: 'กำลังตรวจสอบสิทธิ์...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  if (backdrop) {
+    backdrop.addEventListener("click", closeMobileSidebar);
+  }
 
-      try {
-        const res = await GasClient.checkLogin(user, pass);
-        Swal.close();
-        if (res && res.success) {
-          CURRENT_USER = res.user;
-          document.getElementById('display-username').innerText = `${res.user.fullname} (${res.user.emp_id})`;
-          document.getElementById('hero-title').innerText = `สวัสดีคุณ ${res.user.fullname}!`;
-          document.getElementById('login-screen').style.display = 'none';
-          document.getElementById('app-container').style.display = 'flex';
-          syncSidebarToggleIcon();
-          loadAllData();
-        } else {
-          Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: (res && res.message) || 'ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง', confirmButtonColor: '#59B800' });
-        }
-      } catch (err) {
-        Swal.close();
-        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาดในการเชื่อมต่อ', text: err.message, confirmButtonColor: '#59B800' });
+  window.addEventListener("resize", () => {
+    if (!isMobileViewport()) {
+      closeMobileSidebar();
+      if (localStorage.getItem("ais_sidebar_collapsed") === "true") {
+        appContainer.classList.add("sidebar-collapsed");
       }
-    });
-
-    function confirmLogout() {
-      const primaryColor = (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary;
-      Swal.fire({
-        title: 'ยืนยันการออกจากระบบ?',
-        text: 'คุณต้องการออกจากระบบบริหารงานส่งซ่อมใช่หรือไม่',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: primaryColor,
-        cancelButtonColor: getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#8A92A6',
-        confirmButtonText: 'ออกจากระบบ',
-        cancelButtonText: 'ยกเลิก'
-      }).then((result) => {
-        if (result.isConfirmed) {
-          CURRENT_USER = null;
-          MASTER_DATA = { employees: [], assets: [], repairs: [], transfers: [] };
-          closeMobileSidebar();
-          document.getElementById('login-form').reset();
-          const passEl = document.getElementById('login-pass');
-          const eyeIcon = document.getElementById('toggle-login-pass-icon');
-          if (passEl) passEl.type = 'password';
-          if (eyeIcon) eyeIcon.className = 'bi bi-eye';
-          try {
-            const savedUser = localStorage.getItem('tool_repair_saved_username');
-            if (savedUser) {
-              document.getElementById('login-user').value = savedUser;
-              document.getElementById('login-remember').checked = true;
-            }
-          } catch (e) {}
-          document.getElementById('app-container').style.display = 'none';
-          document.getElementById('login-screen').style.display = 'flex';
-        }
-      });
+    } else {
+      appContainer.classList.remove("sidebar-collapsed");
     }
+  });
+}
 
-    function switchPage(pageId, el) {
-      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById('sec-' + pageId).classList.add('active');
-      if (el) el.classList.add('active');
+function toggleSidebar() {
+  const appContainer = document.getElementById("app-container");
+  const backdrop = document.getElementById("sidebar-backdrop");
 
-      const pageMeta = {
-        'dashboard': { title: 'แดชบอร์ดรายงานภาพรวม', icon: 'bi-grid-1x2-fill' },
-        'create-repair': { title: 'สร้างใบส่งซ่อมเครื่องมือใหม่', icon: 'bi-file-earmark-plus-fill' },
-        'manage-repair': { title: 'ติดตามสถานะ / รับคืน / ตัดจำหน่าย', icon: 'bi-arrow-repeat' },
-        'change-holder': { title: 'เปลี่ยนแปลงผู้ถือครองทรัพย์สิน', icon: 'bi-person-lines-fill' },
-        'asset-list': { title: 'ทะเบียนเครื่องมือในระบบ', icon: 'bi-box-seam-fill' },
-        'dismantle-log': { title: 'บันทึกการรื้อถอนอุปกรณ์', icon: 'bi-tools' }
+  if (isMobileViewport()) {
+    const isOpen = appContainer.classList.toggle("mobile-sidebar-open");
+    if (backdrop) backdrop.classList.toggle("show", isOpen);
+  } else {
+    const isCollapsed = appContainer.classList.toggle("sidebar-collapsed");
+    localStorage.setItem("ais_sidebar_collapsed", isCollapsed);
+  }
+}
+
+function closeMobileSidebar() {
+  const appContainer = document.getElementById("app-container");
+  const backdrop = document.getElementById("sidebar-backdrop");
+  if (appContainer) appContainer.classList.remove("mobile-sidebar-open");
+  if (backdrop) backdrop.classList.remove("show");
+}
+
+const PAGE_META = {
+  "dashboard": {
+    title: "Dashboard ภาพรวม",
+    subtitle: "สรุปสถานะการส่งซ่อมครุภัณฑ์และรายการอัปเดตล่าสุด",
+    icon: "bi-speedometer2"
+  },
+  "create-repair": {
+    title: "สร้างใบส่งซ่อม",
+    subtitle: "บันทึกข้อมูลผู้ส่ง ครุภัณฑ์ และศูนย์ซ่อมเพื่อออกเลขที่เอกสาร",
+    icon: "bi-file-earmark-plus"
+  },
+  "repair-list": {
+    title: "รายการส่งซ่อม & ติดตามสถานะ",
+    subtitle: "ค้นหา ตรวจสอบสถานะ อัปเดตการรับคืน/ตัดจำหน่าย และพิมพ์เอกสาร",
+    icon: "bi-list-check"
+  },
+  "asset-list": {
+    title: "ทะเบียนครุภัณฑ์",
+    subtitle: "ค้นหาและตรวจสอบข้อมูลครุภัณฑ์ทั้งหมดในระบบ",
+    icon: "bi-pc-display"
+  },
+  "change-holder": {
+    title: "เปลี่ยนผู้ถือครองครุภัณฑ์",
+    subtitle: "โอนย้ายผู้ถือครองครุภัณฑ์และดูประวัติการเปลี่ยนผู้ถือครอง",
+    icon: "bi-person-check"
+  },
+  "master-data": {
+    title: "ตั้งค่าข้อมูลหลัก",
+    subtitle: "จัดการข้อมูลผู้ใช้งาน สถานที่/ศูนย์ซ่อม และผู้รับจ้าง/ซัพพลายเออร์",
+    icon: "bi-database-gear"
+  }
+};
+
+function navigateTo(pageId, navElement = null) {
+  document.querySelectorAll(".page-section").forEach(sec => sec.classList.remove("active"));
+  const target = document.getElementById("sec-" + pageId);
+  if (target) target.classList.add("active");
+
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+  if (navElement) {
+    navElement.classList.add("active");
+  } else {
+    const matched = document.querySelector(`.nav-item[data-page="${pageId}"]`);
+    if (matched) matched.classList.add("active");
+  }
+
+  const meta = PAGE_META[pageId] || PAGE_META["dashboard"];
+  const titleEl = document.getElementById("page-title");
+  const subEl = document.getElementById("hero-subtitle");
+  const iconEl = document.getElementById("top-nav-page-icon");
+  if (titleEl) titleEl.innerText = meta.title;
+  if (subEl) subEl.innerText = meta.subtitle;
+  if (iconEl) iconEl.className = `bi ${meta.icon}`;
+
+  if (pageId === "dashboard") updateDashboard();
+  if (pageId === "create-repair") generateNextDocNo();
+  if (pageId === "repair-list") renderRepairTable();
+  if (pageId === "asset-list") renderAssetTable();
+  if (pageId === "change-holder") {
+    populateHolderDropdowns();
+    renderTransferHistoryTable();
+  }
+  if (pageId === "master-data") renderMasterLists();
+
+  if (isMobileViewport()) {
+    closeMobileSidebar();
+  }
+}
+
+function updateApiStatusIndicator(isConnected) {
+  const box = document.getElementById("api-status-indicator");
+  const label = document.getElementById("api-status-label");
+  if (!box || !label) return;
+
+  box.classList.remove("connected", "disconnected");
+  if (isConnected) {
+    box.classList.add("connected");
+    label.textContent = "API เชื่อมต่อแล้ว";
+    box.setAttribute("data-tooltip", "API เชื่อมต่อแล้ว (คลิกเพื่อซิงค์)");
+  } else {
+    box.classList.add("disconnected");
+    label.textContent = "API ไม่เชื่อมต่อ";
+    box.setAttribute("data-tooltip", "API ไม่เชื่อมต่อ (คลิกเพื่อลองใหม่)");
+  }
+}
+
+async function syncData(showToastAfter = false) {
+  if (isSyncing) return;
+  isSyncing = true;
+  const icon = document.getElementById("sync-icon");
+  if (icon) icon.classList.add("spin-anim");
+
+  try {
+    const res = await callApi("getInitialData");
+    if (res.success && res.data) {
+      MASTER_DATA = {
+        assets: res.data.assets || [],
+        repairs: res.data.repairs || [],
+        vendors: res.data.vendors || [],
+        locations: res.data.locations || [],
+        users: res.data.users || [],
+        transfers: res.data.transfers || []
       };
-      const meta = pageMeta[pageId] || pageMeta.dashboard;
-      document.getElementById('page-title').innerText = meta.title;
-      const titleIconEl = document.getElementById('page-title-icon');
-      if (titleIconEl) titleIconEl.className = `bi ${meta.icon}`;
-
-      if (pageId === 'dashboard') { adjustAssetDataTable(60); }
-      else if (pageId === 'create-repair') { refreshNextDocNo(); validateRepairForm(); }
-      else if (pageId === 'manage-repair') { adjustAssetDataTable(60); }
-      else if (pageId === 'change-holder') { refreshNextTransferDocNo(); validateTransferForm(); adjustAssetDataTable(60); }
-      else if (pageId === 'asset-list') { adjustAssetDataTable(60); }
-      else if (pageId === 'dismantle-log') { loadDismantleWorkbookData(); validateDismantleForm(); adjustAssetDataTable(60); }
-
-      if (isMobileViewport()) closeMobileSidebar();
+      updateApiStatusIndicator(true);
+      populateDropdowns();
+      updateDashboard();
+      renderRepairTable();
+      renderAssetTable();
+      renderTransferHistoryTable();
+      renderMasterLists();
+      generateNextDocNo();
+      if (showToastAfter) showToast("ซิงค์ข้อมูลล่าสุดเรียบร้อยแล้ว", "success");
+    } else {
+      updateApiStatusIndicator(false);
+      showToast(res.message || "ไม่สามารถดึงข้อมูลได้", "error");
     }
+  } catch (err) {
+    updateApiStatusIndicator(false);
+    showToast("เชื่อมต่อ API ไม่สำเร็จ: " + err.message, "error");
+  } finally {
+    isSyncing = false;
+    if (icon) icon.classList.remove("spin-anim");
+  }
+}
 
-    function toggleTheme() {
-      const html = document.documentElement;
-      const icon = document.getElementById('theme-icon');
-      if (html.getAttribute('data-theme') === 'light') {
-        html.setAttribute('data-theme', 'dark');
-        icon.className = 'bi bi-sun';
-      } else {
-        html.setAttribute('data-theme', 'light');
-        icon.className = 'bi bi-moon';
-      }
-      applyChartThemeColors();
-    }
+async function callApi(action, payload = {}) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, payload })
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return await response.json();
+}
 
-    function toggleFullScreen() {
-      const icon = document.getElementById('fullscreen-icon');
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen();
-        icon.className = 'bi bi-fullscreen-exit';
-      } else if (document.exitFullscreen) {
-        document.exitFullscreen();
-        icon.className = 'bi bi-arrows-angle-expand';
-      }
-    }
-
-    async function loadAllData() {
-      if (!CURRENT_USER || isLoadingData) return;
-      isLoadingData = true;
-      try {
-        const data = await GasClient.getInitialData();
-        MASTER_DATA = Object.assign({
-          employees: [], assets: [], repairs: [], transfers: [],
-          locations: [], articles: [], dismantles: []
-        }, data || {});
-        updateDashboard();
-        renderRepairTable();
-        renderAssetTable();
-        renderTransferHistoryTable();
-        renderDismantleTable();
-        refreshNextDocNo();
-        refreshNextTransferDocNo();
-        loadDismantleWorkbookData(true);
-      } catch (err) {
-        showToast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
-      } finally {
-        isLoadingData = false;
-      }
-    }
-
-    async function refreshNextDocNo() {
-      if (!CURRENT_USER) return;
-      try {
-        const docNo = await GasClient.generateDocNo();
-        if (docNo) document.getElementById('preview-doc-no').innerText = docNo;
-      } catch (e) {}
-    }
-
-    async function refreshNextTransferDocNo() {
-      if (!CURRENT_USER) return;
-      try {
-        const docNo = await GasClient.generateTransferDocNo();
-        if (docNo) document.getElementById('preview-transfer-doc-no').innerText = docNo;
-      } catch (e) {}
-    }
-
-    /* =====================================================================
-       4. DASHBOARD & CHARTS
-       ===================================================================== */
-const doughnutPercentPlugin = {
-      id: 'doughnutPercentPlugin',
-      afterDatasetsDraw(chart) {
-        if (chart.config.type !== 'doughnut') return;
-        const { ctx } = chart;
-        const dataset = chart.data.datasets[0];
-        if (!dataset || !Array.isArray(dataset.data)) return;
-
-        const total = dataset.data.reduce((sum, val) => sum + (Number(val) || 0), 0);
-        if (!total) return;
-
-        const meta = chart.getDatasetMeta(0);
-        ctx.save();
-        ctx.font = `700 11.5px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        meta.data.forEach((arc, idx) => {
-          const val = Number(dataset.data[idx]) || 0;
-          if (val <= 0) return;
-          const pct = ((val / total) * 100).toFixed(1).replace(/\.0$/, '');
-          const pos = arc.tooltipPosition();
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
-          ctx.shadowBlur = 3;
-          ctx.fillText(`${pct}%`, pos.x, pos.y);
-          ctx.shadowBlur = 0;
-        });
-
-        ctx.restore();
-      }
-    };
-
-    const barTopValuePlugin = {
-      id: 'barTopValuePlugin',
-      afterDatasetsDraw(chart) {
-        if (chart.config.type !== 'bar') return;
-        const { ctx } = chart;
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const dataset = chart.data.datasets[0];
-        if (!dataset || !Array.isArray(dataset.data)) return;
-
-        const meta = chart.getDatasetMeta(0);
-        ctx.save();
-        ctx.font = `700 11.5px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
-        ctx.fillStyle = isDark ? '#E2E8F0' : '#1E293B';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-
-        meta.data.forEach((bar, idx) => {
-          const val = Number(dataset.data[idx]) || 0;
-          if (val <= 0) return;
-          ctx.fillText(String(val), bar.x, bar.y - 4);
-        });
-
-        ctx.restore();
-      }
-    };
-
+/* =====================================================================
+   4. DASHBOARD & CHARTS
+   ===================================================================== */
 function parseRepairYearMonth(dateStr) {
-      if (!dateStr) return null;
-      const s = String(dateStr).trim();
-      let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-      if (m) {
-        let y = parseInt(m[1], 10);
-        if (y > 2400) y -= 543;
-        return { year: y, month: parseInt(m[2], 10) };
-      }
-      m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
-      if (m) {
-        let y = parseInt(m[3], 10);
-        if (y > 2400) y -= 543;
-        return { year: y, month: parseInt(m[2], 10) };
-      }
-      const d = new Date(s);
-      if (!isNaN(d.getTime())) {
-        let y = d.getFullYear();
-        if (y > 2400) y -= 543;
-        return { year: y, month: d.getMonth() + 1 };
-      }
-      return null;
-    }
+  if (!dateStr) return null;
+  const s = String(dateStr).trim();
+  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m) {
+    let y = parseInt(m[1], 10);
+    if (y > 2400) y -= 543;
+    return { year: y, month: parseInt(m[2], 10) };
+  }
+  m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if (m) {
+    let y = parseInt(m[3], 10);
+    if (y > 2400) y -= 543;
+    return { year: y, month: parseInt(m[2], 10) };
+  }
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    let y = d.getFullYear();
+    if (y > 2400) y -= 543;
+    return { year: y, month: d.getMonth() + 1 };
+  }
+  return null;
+}
 
-    const doughnutOutsidePercentPlugin = {
-      id: 'doughnutOutsidePercentPlugin',
-      afterDatasetsDraw(chart) {
-        if (chart.config.type !== 'doughnut') return;
-        const { ctx } = chart;
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const dataset = chart.data.datasets[0];
-        if (!dataset || !Array.isArray(dataset.data)) return;
+const doughnutOutsidePercentPlugin = {
+  id: 'doughnutOutsidePercentPlugin',
+  afterDatasetsDraw(chart) {
+    if (chart.config.type !== 'doughnut') return;
+    const { ctx } = chart;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const dataset = chart.data.datasets[0];
+    if (!dataset || !Array.isArray(dataset.data)) return;
 
-        const total = dataset.data.reduce((sum, val) => sum + (Number(val) || 0), 0);
-        if (!total) return;
+    const total = dataset.data.reduce((sum, val) => sum + (Number(val) || 0), 0);
+    if (!total) return;
 
-        const meta = chart.getDatasetMeta(0);
-        if (!meta || !Array.isArray(meta.data) || meta.data.length === 0) return;
+    const meta = chart.getDatasetMeta(0);
+    if (!meta || !Array.isArray(meta.data) || meta.data.length === 0) return;
 
-        ctx.save();
-        ctx.font = `700 12px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
+    ctx.save();
+    ctx.font = `700 12px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
 
-        meta.data.forEach((arc, idx) => {
-          const val = Number(dataset.data[idx]) || 0;
-          if (val <= 0 || typeof arc.getProps !== 'function') return;
+    meta.data.forEach((arc, idx) => {
+      const val = Number(dataset.data[idx]) || 0;
+      if (val <= 0 || typeof arc.getProps !== 'function') return;
 
-          const props = arc.getProps(['x', 'y', 'startAngle', 'endAngle', 'outerRadius'], true);
-          const angle = (props.startAngle + props.endAngle) / 2;
-          const cos = Math.cos(angle);
-          const sin = Math.sin(angle);
+      const props = arc.getProps(['x', 'y', 'startAngle', 'endAngle', 'outerRadius'], true);
+      const angle = (props.startAngle + props.endAngle) / 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
 
-          const edgeX = props.x + cos * props.outerRadius;
-          const edgeY = props.y + sin * props.outerRadius;
-          const elbowX = props.x + cos * (props.outerRadius + 10);
-          const elbowY = props.y + sin * (props.outerRadius + 10);
-          const isRight = cos >= 0;
-          const textX = elbowX + (isRight ? 8 : -8);
+      const edgeX = props.x + cos * props.outerRadius;
+      const edgeY = props.y + sin * props.outerRadius;
+      const elbowX = props.x + cos * (props.outerRadius + 10);
+      const elbowY = props.y + sin * (props.outerRadius + 10);
+      const isRight = cos >= 0;
+      const textX = elbowX + (isRight ? 8 : -8);
 
-          const pct = ((val / total) * 100).toFixed(1).replace(/\.0$/, '');
-          const lineColor = isDark ? '#94A3B8' : '#64748B';
-          const textColor = isDark ? '#F1F5F9' : '#1E293B';
+      const pct = ((val / total) * 100).toFixed(1).replace(/\.0$/, '');
+      const lineColor = isDark ? '#94A3B8' : '#64748B';
+      const textColor = isDark ? '#F1F5F9' : '#1E293B';
 
-          ctx.strokeStyle = lineColor;
-          ctx.lineWidth = 1.25;
-          ctx.beginPath();
-          ctx.moveTo(edgeX, edgeY);
-          ctx.lineTo(elbowX, elbowY);
-          ctx.lineTo(textX, elbowY);
-          ctx.stroke();
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(edgeX, edgeY);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(textX, elbowY);
+      ctx.stroke();
 
-          ctx.fillStyle = textColor;
-          ctx.textAlign = isRight ? 'left' : 'right';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(`${pct}%`, textX + (isRight ? 4 : -4), elbowY);
-        });
+      ctx.fillStyle = textColor;
+      ctx.textAlign = isRight ? 'left' : 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${pct}%`, textX + (isRight ? 4 : -4), elbowY);
+    });
 
-        ctx.restore();
-      }
-    };
+    ctx.restore();
+  }
+};
 
-    const barTopValuePlugin = {
-      id: 'barTopValuePlugin',
-      afterDatasetsDraw(chart) {
-        if (chart.config.type !== 'bar') return;
-        const { ctx } = chart;
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const dataset = chart.data.datasets[0];
-        if (!dataset || !Array.isArray(dataset.data)) return;
+const barTopValuePlugin = {
+  id: 'barTopValuePlugin',
+  afterDatasetsDraw(chart) {
+    if (chart.config.type !== 'bar') return;
+    const { ctx } = chart;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const dataset = chart.data.datasets[0];
+    if (!dataset || !Array.isArray(dataset.data)) return;
 
-        const meta = chart.getDatasetMeta(0);
-        if (!meta || !Array.isArray(meta.data)) return;
+    const meta = chart.getDatasetMeta(0);
+    if (!meta || !Array.isArray(meta.data)) return;
 
-        ctx.save();
-        ctx.font = `700 11.5px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
-        ctx.fillStyle = isDark ? '#E2E8F0' : '#1E293B';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
+    ctx.save();
+    ctx.font = `700 11.5px '${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`;
+    ctx.fillStyle = isDark ? '#E2E8F0' : '#1E293B';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
 
-        meta.data.forEach((bar, idx) => {
-          const val = Number(dataset.data[idx]) || 0;
-          if (val <= 0) return;
-          ctx.fillText(String(val), bar.x, bar.y - 4);
-        });
+    meta.data.forEach((bar, idx) => {
+      const val = Number(dataset.data[idx]) || 0;
+      if (val <= 0) return;
+      ctx.fillText(String(val), bar.x, bar.y - 4);
+    });
 
-        ctx.restore();
-      }
-    };
+    ctx.restore();
+  }
+};
 
-    function updateDashboard() {
-      const repairs = Array.isArray(MASTER_DATA.repairs) ? MASTER_DATA.repairs : [];
-      const total = repairs.length;
-      const pending = repairs.filter(r => String(r.status || '').trim() === 'รอส่งศูนย์ซ่อม').length;
-      const repairing = repairs.filter(r => ['กำลังซ่อม', 'กำลังส่งซ่อม', 'ส่งซ่อม'].includes(String(r.status || '').trim())).length;
-      const returned = repairs.filter(r => String(r.status || '').trim() === 'ได้รับคืนแล้ว').length;
-      const scrapped = repairs.filter(r => String(r.status || '').trim() === 'ตัดจำหน่าย').length;
+function updateDashboard() {
+  const repairs = Array.isArray(MASTER_DATA.repairs) ? MASTER_DATA.repairs : [];
+  const total = repairs.length;
+  const pending = repairs.filter(r => String(r.status || '').trim() === 'รอส่งศูนย์ซ่อม').length;
+  const repairing = repairs.filter(r => ['กำลังซ่อม', 'กำลังส่งซ่อม', 'ส่งซ่อม'].includes(String(r.status || '').trim())).length;
+  const returned = repairs.filter(r => String(r.status || '').trim() === 'ได้รับคืนแล้ว').length;
+  const scrapped = repairs.filter(r => String(r.status || '').trim() === 'ตัดจำหน่าย').length;
 
-      const setText = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = val;
-      };
-      setText('kpi-total', total);
-      setText('kpi-pending', pending);
-      setText('kpi-repairing', repairing);
-      setText('kpi-returned', returned);
-      setText('kpi-scrapped', scrapped);
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.innerText = val;
+  };
+  setText('kpi-total', total);
+  setText('kpi-pending', pending);
+  setText('kpi-repairing', repairing);
+  setText('kpi-returned', returned);
+  setText('kpi-scrapped', scrapped);
 
-      try {
-        if (dashboardDataTable) { dashboardDataTable.destroy(); dashboardDataTable = null; }
-        const dashTbody = document.getElementById('dashboard-recent-table');
-        if (dashTbody) {
-          const recentList = repairs.slice(0, 10);
-          if (recentList.length === 0) {
-            dashTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">ยังไม่มีรายการส่งซ่อมล่าสุด</td></tr>`;
-          } else {
-            dashTbody.innerHTML = recentList.map(r => {
-              const stMeta = getStatusStyleMeta(r.status);
-              return `
-              <tr class="${stMeta.rowClass}">
-                <td><strong class="${stMeta.fontClass}">${r.doc_no}</strong></td>
-                <td>${r.repair_date}</td>
-                <td>${r.asset_id}</td>
-                <td>${r.asset_detail}</td>
-                <td>${getStatusBadge(r.status)}</td>
-              </tr>
-            `;
-            }).join('');
-            if (window.DataTable && document.getElementById('dashboard-recent-datatable')) {
-              dashboardDataTable = new DataTable('#dashboard-recent-datatable', {
-                responsive: {
-                  details: {
-                    display: DataTable.Responsive.display.modal({
-                      header: function(row) {
-                        const data = row.data();
-                        return 'รายละเอียดรายการส่งซ่อม ' + $('<div>').html(data[0]).text().trim();
-                      }
-                    }),
-                    renderer: DataTable.Responsive.renderer.tableAll({
-                      tableClass: 'table is-fullwidth is-striped'
-                    })
+  try {
+    if (dashboardDataTable) { dashboardDataTable.destroy(); dashboardDataTable = null; }
+    const dashTbody = document.getElementById('dashboard-recent-table');
+    if (dashTbody) {
+      const recentList = repairs.slice(0, 10);
+      if (recentList.length === 0) {
+        dashTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">ยังไม่มีรายการส่งซ่อมล่าสุด</td></tr>`;
+      } else {
+        dashTbody.innerHTML = recentList.map(r => {
+          const stMeta = getStatusStyleMeta(r.status);
+          return `
+          <tr class="${stMeta.rowClass}">
+            <td><strong class="${stMeta.fontClass}">${r.doc_no}</strong></td>
+            <td>${r.repair_date}</td>
+            <td>${r.asset_id}</td>
+            <td>${r.asset_detail}</td>
+            <td>${getStatusBadge(r.status)}</td>
+          </tr>
+        `;
+        }).join('');
+        if (window.DataTable && document.getElementById('dashboard-recent-datatable')) {
+          dashboardDataTable = new DataTable('#dashboard-recent-datatable', {
+            responsive: {
+              details: {
+                display: DataTable.Responsive.display.modal({
+                  header: function(row) {
+                    const data = row.data();
+                    return 'รายละเอียดรายการส่งซ่อม ' + $('<div>').html(data[0]).text().trim();
                   }
-                },
-                paging: false,
-                searching: false,
-                info: false,
-                ordering: false,
-                autoWidth: false
-              });
-            }
-          }
-        }
-      } catch (tblErr) {
-        console.error('dashboard table error:', tblErr);
-      }
-
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-
-      try {
-        const statusCanvas = document.getElementById('statusChart');
-        if (statusCanvas && typeof Chart !== 'undefined') {
-          const wrap = statusCanvas.parentElement;
-          if (wrap) {
-            wrap.style.minHeight = '240px';
-            wrap.style.height = '240px';
-            wrap.style.width = '100%';
-          }
-          const ctx = statusCanvas.getContext('2d');
-          if (statusChartInstance) statusChartInstance.destroy();
-          statusChartInstance = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-              labels: ['รอส่งศูนย์ซ่อม', 'กำลังซ่อม', 'ได้รับคืนแล้ว', 'ตัดจำหน่าย'],
-              datasets: [{
-                data: [pending, repairing, returned, scrapped],
-                backgroundColor: ['#EAB308', '#F16A1B', '#1AA053', '#C03221'],
-                borderColor: isDark ? '#222738' : '#FFFFFF',
-                borderWidth: 2,
-                radius: '96%'
-              }]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              cutout: '58%',
-              layout: {
-                padding: { top: 14, right: 44, bottom: 14, left: 44 }
-              },
-              plugins: {
-                legend: {
-                  position: 'right',
-                  align: 'center',
-                  maxWidth: 180,
-                  labels: {
-                    boxWidth: 12,
-                    boxHeight: 12,
-                    padding: 12,
-                    color: isDark ? '#E2E8F0' : '#232D42',
-                    font: {
-                      family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
-                      size: 12
-                    }
-                  }
-                }
+                }),
+                renderer: DataTable.Responsive.renderer.tableAll({
+                  tableClass: 'table is-fullwidth is-striped'
+                })
               }
             },
-            plugins: [doughnutOutsidePercentPlugin]
+            paging: false,
+            searching: false,
+            info: false,
+            ordering: false,
+            autoWidth: false
           });
-          applyChartThemeColors();
         }
-      } catch (pieErr) {
-        console.error('statusChart error:', pieErr);
-      }
-
-      try {
-        renderMonthlyRepairChart(repairs, isDark);
-      } catch (chartErr) {
-        console.error('renderMonthlyRepairChart error:', chartErr);
       }
     }
+  } catch (tblErr) {
+    console.error('dashboard table error:', tblErr);
+  }
 
-    function renderMonthlyRepairChart(repairs, isDark) {
-      const canvas = document.getElementById('monthlyRepairChart');
-      if (!canvas || typeof Chart === 'undefined') return;
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 
-      const wrap = canvas.parentElement;
+  try {
+    const statusCanvas = document.getElementById('statusChart');
+    if (statusCanvas && typeof Chart !== 'undefined') {
+      const wrap = statusCanvas.parentElement;
       if (wrap) {
-        wrap.style.minHeight = '240px';
-        wrap.style.height = '240px';
+        wrap.style.minHeight = '250px';
+        wrap.style.height = '250px';
         wrap.style.width = '100%';
+        wrap.style.maxWidth = '100%';
       }
-
-      const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-      const now = new Date();
-      let targetYear = now.getFullYear();
-
-      const safeRepairs = Array.isArray(repairs) ? repairs : [];
-      const parsedList = safeRepairs.map(r => parseRepairYearMonth(r && r.repair_date)).filter(Boolean);
-      const hasCurrentYear = parsedList.some(item => item.year === targetYear);
-      if (!hasCurrentYear && parsedList.length > 0) {
-        targetYear = Math.max(...parsedList.map(item => item.year));
-      }
-
-      const yearBadge = document.getElementById('monthly-chart-year-badge');
-      if (yearBadge) {
-        yearBadge.textContent = targetYear === now.getFullYear()
-          ? `ปีปัจจุบัน (${targetYear + 543})`
-          : `ปี ${targetYear + 543}`;
-      }
-
-      const monthlyCounts = new Array(12).fill(0);
-      parsedList.forEach(item => {
-        if (item.year === targetYear && item.month >= 1 && item.month <= 12) {
-          monthlyCounts[item.month - 1] += 1;
-        }
-      });
-
-      const barCtx = canvas.getContext('2d');
-      if (monthlyRepairChartInstance) monthlyRepairChartInstance.destroy();
-      monthlyRepairChartInstance = new Chart(barCtx, {
-        type: 'bar',
+      const ctx = statusCanvas.getContext('2d');
+      if (statusChartInstance) statusChartInstance.destroy();
+      statusChartInstance = new Chart(ctx, {
+        type: 'doughnut',
         data: {
-          labels: thaiMonths,
+          labels: ['รอส่งศูนย์ซ่อม', 'กำลังซ่อม', 'ได้รับคืนแล้ว', 'ตัดจำหน่าย'],
           datasets: [{
-            label: 'จำนวนรายการส่งซ่อม',
-            data: monthlyCounts,
-            backgroundColor: '#2563EB',
-            hoverBackgroundColor: '#1D4ED8',
-            borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 4, bottomRight: 4 },
-            borderSkipped: false,
-            barThickness: 22,
-            maxBarThickness: 28
+            data: [pending, repairing, returned, scrapped],
+            backgroundColor: ['#EAB308', '#F16A1B', '#1AA053', '#C03221'],
+            borderColor: isDark ? '#222738' : '#FFFFFF',
+            borderWidth: 2,
+            radius: '96%'
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          cutout: '58%',
           layout: {
-            padding: { top: 18, right: 8, bottom: 0, left: 0 }
+            padding: { top: 14, right: 24, bottom: 14, left: 42 }
           },
           plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: (context) => ` ส่งซ่อม: ${context.parsed.y} รายการ`
+            legend: {
+              position: 'right',
+              align: 'center',
+              maxWidth: 180,
+              labels: {
+                boxWidth: 12,
+                boxHeight: 12,
+                padding: 12,
+                color: isDark ? '#E2E8F0' : '#232D42',
+                font: {
+                  family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
+                  size: 12
+                }
               }
             }
+          }
+        },
+        plugins: [doughnutOutsidePercentPlugin]
+      });
+      applyChartThemeColors();
+    }
+  } catch (pieErr) {
+    console.error('statusChart error:', pieErr);
+  }
+
+  try {
+    renderMonthlyRepairChart(repairs, isDark);
+  } catch (chartErr) {
+    console.error('renderMonthlyRepairChart error:', chartErr);
+  }
+}
+
+function renderMonthlyRepairChart(repairs, isDark) {
+  const canvas = document.getElementById('monthlyRepairChart');
+  if (!canvas || typeof Chart === 'undefined') return;
+
+  const wrap = canvas.parentElement;
+  if (wrap) {
+    wrap.style.minHeight = '250px';
+    wrap.style.height = '250px';
+    wrap.style.width = '100%';
+  }
+
+  const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const now = new Date();
+  let targetYear = now.getFullYear();
+
+  const safeRepairs = Array.isArray(repairs) ? repairs : [];
+  const parsedList = safeRepairs.map(r => parseRepairYearMonth(r && r.repair_date)).filter(Boolean);
+  const hasCurrentYear = parsedList.some(item => item.year === targetYear);
+  if (!hasCurrentYear && parsedList.length > 0) {
+    targetYear = Math.max(...parsedList.map(item => item.year));
+  }
+
+  const yearBadge = document.getElementById('monthly-chart-year-badge');
+  if (yearBadge) {
+    yearBadge.textContent = targetYear === now.getFullYear()
+      ? `ปีปัจจุบัน (${targetYear + 543})`
+      : `ปี ${targetYear + 543}`;
+  }
+
+  const monthlyCounts = new Array(12).fill(0);
+  parsedList.forEach(item => {
+    if (item.year === targetYear && item.month >= 1 && item.month <= 12) {
+      monthlyCounts[item.month - 1] += 1;
+    }
+  });
+
+  const barCtx = canvas.getContext('2d');
+  if (monthlyRepairChartInstance) monthlyRepairChartInstance.destroy();
+  monthlyRepairChartInstance = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: thaiMonths,
+      datasets: [{
+        label: 'จำนวนรายการส่งซ่อม',
+        data: monthlyCounts,
+        backgroundColor: '#2563EB',
+        hoverBackgroundColor: '#1D4ED8',
+        borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 4, bottomRight: 4 },
+        borderSkipped: false,
+        barThickness: 22,
+        maxBarThickness: 28
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: {
+        padding: { top: 18, right: 8, bottom: 0, left: 0 }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context) => ` ส่งซ่อม: ${context.parsed.y} รายการ`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { color: isDark ? '#2E3446' : '#E5E7EB' },
+          ticks: {
+            color: isDark ? '#94A3B8' : '#6B7280',
+            font: {
+              family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
+              size: 11.5
+            }
+          }
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: Math.max(...monthlyCounts, 1) + 1,
+          border: { display: false },
+          grid: {
+            color: isDark ? 'rgba(148, 163, 184, 0.12)' : '#F1F5F9'
           },
-          scales: {
-            x: {
-              grid: { display: false },
-              border: { color: isDark ? '#2E3446' : '#E5E7EB' },
-              ticks: {
-                color: isDark ? '#94A3B8' : '#6B7280',
-                font: {
-                  family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
-                  size: 11.5
-                }
-              }
-            },
-            y: {
-              beginAtZero: true,
-              suggestedMax: Math.max(...monthlyCounts, 1) + 1,
-              border: { display: false },
-              grid: {
-                color: isDark ? 'rgba(148, 163, 184, 0.12)' : '#F1F5F9'
-              },
-              ticks: {
-                stepSize: 1,
-                precision: 0,
-                color: isDark ? '#94A3B8' : '#6B7280',
-                font: {
-                  family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
-                  size: 11.5
-                }
-              }
+          ticks: {
+            stepSize: 1,
+            precision: 0,
+            color: isDark ? '#94A3B8' : '#6B7280',
+            font: {
+              family: `'${CURRENT_FONT_FAMILY}', 'Inter', sans-serif`,
+              size: 11.5
             }
           }
-        },
-        plugins: [barTopValuePlugin]
-      });
-    }
+        }
+      }
+    },
+    plugins: [barTopValuePlugin]
+  });
+}
 
-    function normalizeRepairRow(r) {
-      const otherEq = r.other_eq !== undefined && r.other_eq !== null ? String(r.other_eq) : (r.remark !== undefined && r.remark !== null ? String(r.remark) : '');
-      const updateRemark = r.update_remark !== undefined && r.update_remark !== null
-        ? String(r.update_remark)
-        : (r.status_remark !== undefined && r.status_remark !== null ? String(r.status_remark) : '');
-      return Object.assign({}, r, {
-        other_eq: otherEq,
-        remark: updateRemark,
-        aam_doc: r.aam_doc || r.AAM_Doc || '',
-        updated_at: r.updated_at || r.Updated_At || ''
-      });
-    }
+/* =====================================================================
+   5. CREATE REPAIR & DROPDOWNS & AUTO DOC NO
+   ===================================================================== */
+function setTodayDate() {
+  const today = new Date().toISOString().split("T")[0];
+  const el = document.getElementById("rep-date");
+  if (el) el.value = today;
+}
 
-    function getStatusStyleMeta(status) {
-      const s = String(status || '').trim();
-      if (s === 'รอส่งศูนย์ซ่อม') {
-        return {
-          badgeClass: 'badge-pending-center',
-          fontClass: 'status-font-pending',
-          rowClass: 'repair-row-pending'
-        };
-      }
-      if (s === 'กำลังซ่อม' || s === 'กำลังส่งซ่อม' || s === 'ส่งซ่อม') {
-        return {
-          badgeClass: 'badge-repairing',
-          fontClass: 'status-font-repairing',
-          rowClass: 'repair-row-repairing'
-        };
-      }
-      if (s === 'ได้รับคืนแล้ว') {
-        return {
-          badgeClass: 'badge-returned',
-          fontClass: 'status-font-returned',
-          rowClass: 'repair-row-returned'
-        };
-      }
-      if (s === 'ตัดจำหน่าย') {
-        return {
-          badgeClass: 'badge-scrapped',
-          fontClass: 'status-font-scrapped',
-          rowClass: 'repair-row-scrapped'
-        };
-      }
+function generateNextDocNo() {
+  const now = new Date();
+  const yyyymm = now.getFullYear().toString() + String(now.getMonth() + 1).padStart(2, "0");
+  const prefix = `AIS-${yyyymm}-`;
+
+  let maxNum = 0;
+  MASTER_DATA.repairs.forEach(r => {
+    if (r.doc_no && r.doc_no.startsWith(prefix)) {
+      const parts = r.doc_no.split("-");
+      const num = parseInt(parts[parts.length - 1], 10);
+      if (!isNaN(num) && num > maxNum) maxNum = num;
+    }
+  });
+
+  const nextNum = String(maxNum + 1).padStart(3, "0");
+  const docEl = document.getElementById("rep-doc-no");
+  if (docEl) docEl.value = `${prefix}${nextNum}`;
+}
+
+function populateDropdowns() {
+  const senderSelect = document.getElementById("rep-sender-name");
+  if (senderSelect) {
+    const prevVal = senderSelect.value;
+    senderSelect.innerHTML = '<option value="">-- เลือกผู้ส่ง --</option>';
+    MASTER_DATA.users.forEach(u => {
+      const opt = document.createElement("option");
+      opt.value = u.full_name || u.username;
+      opt.textContent = u.full_name ? `${u.full_name} (${u.username})` : u.username;
+      opt.dataset.position = u.position || "";
+      opt.dataset.mobile = u.mobile || "";
+      opt.dataset.email = u.email || "";
+      opt.dataset.department = u.department || "";
+      senderSelect.appendChild(opt);
+    });
+    if (prevVal) senderSelect.value = prevVal;
+  }
+
+  const vendorSelect = document.getElementById("rep-vendor");
+  if (vendorSelect) {
+    const prevVal = vendorSelect.value;
+    vendorSelect.innerHTML = '<option value="">-- เลือกบริษัทผู้รับจ้าง --</option>';
+    MASTER_DATA.vendors.forEach(v => {
+      const opt = document.createElement("option");
+      opt.value = v.vendor_name;
+      opt.textContent = v.vendor_name;
+      opt.dataset.phone = v.phone || "";
+      vendorSelect.appendChild(opt);
+    });
+    if (prevVal) vendorSelect.value = prevVal;
+  }
+
+  const locSelect = document.getElementById("rep-location");
+  if (locSelect) {
+    const prevVal = locSelect.value;
+    locSelect.innerHTML = '<option value="">-- เลือกศูนย์ซ่อม / สถานที่ --</option>';
+    MASTER_DATA.locations.forEach(l => {
+      const opt = document.createElement("option");
+      opt.value = l.location_name;
+      opt.textContent = l.location_name;
+      opt.dataset.address = l.address || "";
+      opt.dataset.phone = l.phone || "";
+      locSelect.appendChild(opt);
+    });
+    if (prevVal) locSelect.value = prevVal;
+  }
+}
+
+function onSenderChange() {
+  const sel = document.getElementById("rep-sender-name");
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.value) {
+    document.getElementById("rep-sender-position").value = opt.dataset.position || "";
+    document.getElementById("rep-sender-mobile").value = opt.dataset.mobile || "";
+    document.getElementById("rep-sender-email").value = opt.dataset.email || "";
+    document.getElementById("rep-sender-dept").value = opt.dataset.department || "";
+  } else {
+    document.getElementById("rep-sender-position").value = "";
+    document.getElementById("rep-sender-mobile").value = "";
+    document.getElementById("rep-sender-email").value = "";
+    document.getElementById("rep-sender-dept").value = "";
+  }
+  validateRepairForm();
+}
+
+function onVendorChange() {
+  const sel = document.getElementById("rep-vendor");
+  const opt = sel.options[sel.selectedIndex];
+  document.getElementById("rep-vendor-phone").value = (opt && opt.dataset.phone) ? opt.dataset.phone : "";
+  validateRepairForm();
+}
+
+function onLocationChange() {
+  const sel = document.getElementById("rep-location");
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.value) {
+    document.getElementById("rep-location-address").value = opt.dataset.address || "";
+    document.getElementById("rep-location-phone").value = opt.dataset.phone || "";
+  } else {
+    document.getElementById("rep-location-address").value = "";
+    document.getElementById("rep-location-phone").value = "";
+  }
+  validateRepairForm();
+}
+
+function getActiveRepairForAsset(assetId) {
+  const targetId = String(assetId || "").trim().toLowerCase();
+  if (!targetId) return null;
+  const activeStatuses = ["รอส่งศูนย์ซ่อม", "กำลังซ่อม", "กำลังส่งซ่อม", "ส่งซ่อม"];
+  return (MASTER_DATA.repairs || []).find(r =>
+    String(r.asset_id || "").trim().toLowerCase() === targetId &&
+    activeStatuses.includes(String(r.status || "").trim())
+  ) || null;
+}
+
+function updateAssetLockBanner(assetId, assetName) {
+  const banner = document.getElementById("asset-lock-alert");
+  const msgEl = document.getElementById("asset-lock-msg");
+  const submitBtn = document.getElementById("btn-submit-repair");
+  if (!banner || !msgEl) return;
+
+  const activeRepair = getActiveRepairForAsset(assetId);
+  if (activeRepair) {
+    msgEl.innerHTML = `ครุภัณฑ์ <b>${assetId}</b> (${assetName || "-"}) อยู่ระหว่างส่งซ่อมแล้ว (เลขที่เอกสาร <b>${activeRepair.doc_no}</b> • สถานะ: <b>${activeRepair.status}</b>) ไม่สามารถสร้างใบส่งซ่อมซ้ำได้จนกว่าจะได้รับคืนหรือตัดจำหน่าย`;
+    banner.classList.add("show");
+    if (submitBtn) submitBtn.dataset.assetLocked = "true";
+  } else {
+    msgEl.textContent = "";
+    banner.classList.remove("show");
+    if (submitBtn) submitBtn.dataset.assetLocked = "false";
+  }
+}
+
+function lookupAsset() {
+  const idInput = document.getElementById("rep-asset-id").value.trim().toLowerCase();
+  if (!idInput) {
+    showToast("กรุณากรอกเลขครุภัณฑ์ก่อนค้นหา", "warning");
+    return;
+  }
+
+  const found = MASTER_DATA.assets.find(a =>
+    (a.asset_id && a.asset_id.toLowerCase() === idInput) ||
+    (a.serial_no && a.serial_no.toLowerCase() === idInput)
+  );
+
+  if (found) {
+    document.getElementById("rep-asset-id").value = found.asset_id;
+    document.getElementById("rep-asset-name").value = found.asset_name || "";
+    document.getElementById("rep-asset-brand").value = found.brand || "";
+    document.getElementById("rep-asset-model").value = found.model || "";
+    document.getElementById("rep-asset-serial").value = found.serial_no || "";
+    document.getElementById("rep-holder-name").value = found.holder_name || "";
+    document.getElementById("rep-holder-dept").value = found.holder_dept || "";
+    document.getElementById("rep-holder-mobile").value = found.holder_mobile || "";
+    updateAssetLockBanner(found.asset_id, found.asset_name);
+    showToast(`พบข้อมูลครุภัณฑ์: ${found.asset_name}`, "success");
+  } else {
+    updateAssetLockBanner("", "");
+    showToast("ไม่พบเลขครุภัณฑ์หรือ S/N ในระบบ", "warning");
+  }
+  validateRepairForm();
+}
+
+function initRemarkAccessoryPresets() {
+  const checkboxes = document.querySelectorAll(".remark-acc-cb");
+  const remarkInput = document.getElementById("rep-remark");
+  if (!checkboxes.length || !remarkInput) return;
+
+  checkboxes.forEach(cb => {
+    cb.addEventListener("change", () => {
+      const checkedItems = Array.from(document.querySelectorAll(".remark-acc-cb:checked"))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+
+      const presetSet = new Set(Array.from(checkboxes).map(el => el.value.trim()));
+      const customParts = remarkInput.value
+        .split(",")
+        .map(s => s.trim())
+        .filter(s => s && !presetSet.has(s));
+
+      const combined = [...checkedItems, ...customParts];
+      remarkInput.value = combined.join(", ");
+    });
+  });
+}
+
+function initRepairFormValidation() {
+  const fieldIds = [
+    "rep-date", "rep-sender-name", "rep-vendor",
+    "rep-asset-id", "rep-asset-name", "rep-symptom", "rep-location"
+  ];
+  fieldIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", validateRepairForm);
+      el.addEventListener("change", validateRepairForm);
+    }
+  });
+  validateRepairForm();
+}
+
+function validateRepairForm() {
+  const requiredFields = [
+    { id: "rep-date", label: "วันที่ส่งซ่อม" },
+    { id: "rep-sender-name", label: "ชื่อผู้ส่ง" },
+    { id: "rep-vendor", label: "ผู้รับจ้าง" },
+    { id: "rep-asset-id", label: "เลขครุภัณฑ์" },
+    { id: "rep-asset-name", label: "ชื่อครุภัณฑ์" },
+    { id: "rep-symptom", label: "อาการเสีย" },
+    { id: "rep-location", label: "ศูนย์ซ่อม/สถานที่" }
+  ];
+
+  const missing = requiredFields.filter(f => {
+    const el = document.getElementById(f.id);
+    return !el || !String(el.value || "").trim();
+  });
+
+  const assetIdVal = (document.getElementById("rep-asset-id")?.value || "").trim();
+  const activeRepair = getActiveRepairForAsset(assetIdVal);
+
+  const btn = document.getElementById("btn-submit-repair");
+  const hint = document.getElementById("repair-validation-hint");
+
+  if (activeRepair) {
+    if (btn) btn.disabled = true;
+    if (hint) {
+      hint.className = "validation-hint";
+      hint.innerHTML = `<i class="bi bi-lock-fill"></i> ครุภัณฑ์นี้กำลังอยู่ในใบส่งซ่อม ${activeRepair.doc_no} (${activeRepair.status})`;
+    }
+    return false;
+  }
+
+  if (missing.length === 0) {
+    if (btn) btn.disabled = false;
+    if (hint) {
+      hint.className = "validation-hint ready";
+      hint.innerHTML = '<i class="bi bi-check-circle-fill"></i> ข้อมูลครบถ้วน พร้อมบันทึกใบส่งซ่อม';
+    }
+    return true;
+  } else {
+    if (btn) btn.disabled = true;
+    if (hint) {
+      hint.className = "validation-hint";
+      hint.innerHTML = `<i class="bi bi-exclamation-circle"></i> กรุณากรอกข้อมูลบังคับให้ครบ: ${missing.map(m => m.label).join(", ")}`;
+    }
+    return false;
+  }
+}
+
+async function submitRepair(e) {
+  e.preventDefault();
+  if (!validateRepairForm()) {
+    showToast("กรุณากรอกข้อมูลที่จำเป็น (*) ให้ครบถ้วน", "warning");
+    return;
+  }
+
+  const assetId = document.getElementById("rep-asset-id").value.trim();
+  const activeRepair = getActiveRepairForAsset(assetId);
+  if (activeRepair) {
+    updateAssetLockBanner(assetId, document.getElementById("rep-asset-name").value.trim());
+    showToast(`ครุภัณฑ์ ${assetId} อยู่ระหว่างส่งซ่อมแล้ว (เอกสาร ${activeRepair.doc_no})`, "warning");
+    return;
+  }
+
+  const assetName = document.getElementById("rep-asset-name").value.trim();
+  const brand = document.getElementById("rep-asset-brand").value.trim();
+  const model = document.getElementById("rep-asset-model").value.trim();
+  const serial = document.getElementById("rep-asset-serial").value.trim();
+  const detailParts = [assetName, brand, model, serial ? `S/N:${serial}` : ""].filter(Boolean);
+
+  const payload = {
+    doc_no: document.getElementById("rep-doc-no").value.trim(),
+    repair_date: document.getElementById("rep-date").value,
+    sender_name: document.getElementById("rep-sender-name").value.trim(),
+    sender_position: document.getElementById("rep-sender-position").value.trim(),
+    sender_mobile: document.getElementById("rep-sender-mobile").value.trim(),
+    sender_email: document.getElementById("rep-sender-email").value.trim(),
+    sender_dept: document.getElementById("rep-sender-dept").value.trim(),
+    vendor: document.getElementById("rep-vendor").value.trim(),
+    vendor_phone: document.getElementById("rep-vendor-phone").value.trim(),
+    asset_id: assetId,
+    asset_name: assetName,
+    brand: brand,
+    model: model,
+    serial_no: serial,
+    asset_detail: detailParts.join(" / "),
+    holder_name: document.getElementById("rep-holder-name").value.trim(),
+    holder_dept: document.getElementById("rep-holder-dept").value.trim(),
+    holder_mobile: document.getElementById("rep-holder-mobile").value.trim(),
+    symptom: document.getElementById("rep-symptom").value.trim(),
+    location: document.getElementById("rep-location").value.trim(),
+    location_address: document.getElementById("rep-location-address").value.trim(),
+    location_phone: document.getElementById("rep-location-phone").value.trim(),
+    remark: document.getElementById("rep-remark").value.trim(),
+    status: "รอส่งศูนย์ซ่อม",
+    created_by: CURRENT_USER ? (CURRENT_USER.full_name || CURRENT_USER.username) : "system"
+  };
+
+  const btn = document.getElementById("btn-submit-repair");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> กำลังบันทึก...';
+
+  try {
+    const res = await callApi("createRepair", payload);
+    if (res.success) {
+      showToast(`บันทึกใบส่งซ่อม ${payload.doc_no} สำเร็จ`, "success");
+      resetRepairForm();
+      await syncData(false);
+      navigateTo("repair-list");
+    } else {
+      showToast(res.message || "บันทึกไม่สำเร็จ", "error");
+    }
+  } catch (err) {
+    showToast("เกิดข้อผิดพลาด: " + err.message, "error");
+  } finally {
+    btn.innerHTML = '<i class="bi bi-save"></i> บันทึกใบส่งซ่อม';
+    validateRepairForm();
+  }
+}
+
+function resetRepairForm() {
+  document.getElementById("repair-form").reset();
+  document.querySelectorAll(".remark-acc-cb").forEach(cb => { cb.checked = false; });
+  updateAssetLockBanner("", "");
+  setTodayDate();
+  generateNextDocNo();
+  validateRepairForm();
+}
+
+/* =====================================================================
+   6. REPAIR LIST, STATUS UPDATE & PRINT A4
+   ===================================================================== */
+function getStatusStyleMeta(status) {
+  const s = String(status || "").trim();
+  if (s === "รอส่งศูนย์ซ่อม") {
+    return {
+      badgeClass: "badge-pending-center",
+      fontClass: "status-font-pending",
+      rowClass: "repair-row-pending"
+    };
+  }
+  if (s === "กำลังซ่อม" || s === "กำลังส่งซ่อม" || s === "ส่งซ่อม") {
+    return {
+      badgeClass: "badge-repairing",
+      fontClass: "status-font-repairing",
+      rowClass: "repair-row-repairing"
+    };
+  }
+  if (s === "ได้รับคืนแล้ว") {
+    return {
+      badgeClass: "badge-returned",
+      fontClass: "status-font-returned",
+      rowClass: "repair-row-returned"
+    };
+  }
+  if (s === "ตัดจำหน่าย") {
+    return {
+      badgeClass: "badge-scrapped",
+      fontClass: "status-font-scrapped",
+      rowClass: "repair-row-scrapped"
+    };
+  }
+  return {
+    badgeClass: "badge-ready",
+    fontClass: "",
+    rowClass: ""
+  };
+}
+
+function getStatusBadge(status) {
+  const meta = getStatusStyleMeta(status);
+  return `<span class="badge ${meta.badgeClass}">${status || "-"}</span>`;
+}
+
+function renderRepairTable() {
+  const tbody = document.getElementById("repair-table-body");
+  if (!tbody) return;
+
+  const q = (document.getElementById("search-repair")?.value || "").trim().toLowerCase();
+  const stFilter = document.getElementById("filter-status")?.value || "";
+
+  const filtered = MASTER_DATA.repairs.filter(r => {
+    const matchStatus = !stFilter || r.status === stFilter;
+    const matchText = !q ||
+      (r.doc_no && r.doc_no.toLowerCase().includes(q)) ||
+      (r.asset_id && r.asset_id.toLowerCase().includes(q)) ||
+      (r.asset_detail && r.asset_detail.toLowerCase().includes(q)) ||
+      (r.holder_name && r.holder_name.toLowerCase().includes(q)) ||
+      (r.symptom && r.symptom.toLowerCase().includes(q));
+    return matchStatus && matchText;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">ไม่พบข้อมูลรายการส่งซ่อม</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => {
+    const stMeta = getStatusStyleMeta(r.status);
+    return `
+    <tr class="${stMeta.rowClass}">
+      <td><strong class="${stMeta.fontClass}">${r.doc_no}</strong></td>
+      <td>${r.repair_date}</td>
+      <td><strong class="${stMeta.fontClass}">${r.asset_id}</strong><br><small style="color:var(--text-muted);">${r.asset_detail}</small></td>
+      <td>${r.holder_name || "-"}<br><small style="color:var(--text-muted);">${r.holder_dept || ""}</small></td>
+      <td>${r.symptom}</td>
+      <td>${getStatusBadge(r.status)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-sm" onclick="openUpdateStatusModal('${r.doc_no}')" title="อัปเดตสถานะ">
+          <i class="bi bi-pencil-square"></i> สถานะ
+        </button>
+        <button class="btn btn-ais btn-sm" onclick="printRepairDoc('${r.doc_no}')" title="พิมพ์ใบส่งซ่อม A4">
+          <i class="bi bi-printer"></i> พิมพ์
+        </button>
+      </td>
+    </tr>
+  `;
+  }).join("");
+}
+
+function openUpdateStatusModal(docNo) {
+  const item = MASTER_DATA.repairs.find(r => r.doc_no === docNo);
+  if (!item) return;
+
+  Swal.fire({
+    title: `อัปเดตสถานะ: ${docNo}`,
+    html: `
+      <div style="text-align:left; font-size:14px;">
+        <p><strong>ครุภัณฑ์:</strong> ${item.asset_id} - ${item.asset_detail}</p>
+        <label style="display:block; margin-top:10px; font-weight:600;">สถานะใหม่</label>
+        <select id="swal-status" class="swal2-select" style="width:100%; margin:6px 0 12px 0;">
+          <option value="รอส่งศูนย์ซ่อม" ${item.status === "รอส่งศูนย์ซ่อม" ? "selected" : ""}>รอส่งศูนย์ซ่อม</option>
+          <option value="กำลังซ่อม" ${item.status === "กำลังซ่อม" ? "selected" : ""}>กำลังซ่อม</option>
+          <option value="ได้รับคืนแล้ว" ${item.status === "ได้รับคืนแล้ว" ? "selected" : ""}>ได้รับคืนแล้ว</option>
+          <option value="ตัดจำหน่าย" ${item.status === "ตัดจำหน่าย" ? "selected" : ""}>ตัดจำหน่าย</option>
+        </select>
+        <label style="display:block; font-weight:600;">หมายเหตุ / รายละเอียดเพิ่มเติม</label>
+        <textarea id="swal-remark" class="swal2-textarea" style="width:100%; height:75px; margin:6px 0 0 0;" placeholder="ระบุเลขที่ใบรับคืน / สาเหตุการตัดจำหน่าย / หมายเหตุ...">${item.remark || ""}</textarea>
+      </div>
+    `,
+    showCancelButton: true,
+    confirmButtonColor: CURRENT_PRIMARY_COLOR,
+    confirmButtonText: "บันทึกสถานะ",
+    cancelButtonText: "ยกเลิก",
+    preConfirm: () => {
       return {
-        badgeClass: 'badge-ready',
-        fontClass: '',
-        rowClass: ''
+        status: document.getElementById("swal-status").value,
+        remark: document.getElementById("swal-remark").value.trim()
       };
     }
-
-    function getStatusBadge(status) {
-      const s = String(status || '').trim();
-      const meta = getStatusStyleMeta(s);
-      return `<span class="badge ${meta.badgeClass}">${s || 'พร้อมใช้งาน'}</span>`;
-    }
-
-    /* =====================================================================
-       5. LOOKUPS & FORMS
-       ===================================================================== */
-    function clearReporterDetails() {
-      ['f-rep-fullname', 'f-rep-pos', 'f-emp-phone', 'f-emp-section', 'f-rep-dept', 'f-emp-loc-id', 'f-emp-loc-name'].forEach(id => {
-        document.getElementById(id).value = '';
-      });
-    }
-
-    function clearHolderDetails() {
-      ['f-holder-id', 'f-holder-name', 'f-holder-pos', 'f-holder-phone', 'f-holder-dept', 'f-holder-loc'].forEach(id => {
-        document.getElementById(id).value = '';
-      });
-    }
-
-    function lookupAsset() {
-      const assetId = document.getElementById('f-asset-id').value.trim().toUpperCase();
-      if (!assetId) { validateRepairForm(); return; }
-
-      const asset = (MASTER_DATA.assets || []).find(a => String(a.asset_id || '').trim().toUpperCase() === assetId);
-
-      if (asset) {
-        SELECTED_ASSET = { category: asset.category || '', brand: asset.brand || '', model: asset.model || '', holder_id: asset.holder_id || '' };
-        document.getElementById('f-asset-id').value = assetId;
-        document.getElementById('f-asset-category').value = asset.category || '';
-        document.getElementById('f-asset-brand').value = asset.brand || '';
-        document.getElementById('f-asset-model').value = asset.model || '';
-        document.getElementById('f-asset-detail').value = `${asset.category || '-'} - ${asset.brand || '-'} - ${asset.model || '-'}`;
-        document.getElementById('f-serial-no').value = asset.serial_no || '';
-
-        if (asset.holder_id) {
-          fillHolderFromAsset(asset.holder_id);
-        } else {
-          clearHolderDetails();
-        }
-
-        const lockInfo = checkAssetUnderRepair(assetId);
-        if (lockInfo.locked) {
-          Swal.fire({ icon: 'warning', title: 'ไม่สามารถส่งซ่อมเครื่องมือนี้ได้', text: lockInfo.reason, confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
-        }
-      } else {
-        SELECTED_ASSET = { category: '', brand: '', model: '', holder_id: '' };
-        ['f-asset-category', 'f-asset-brand', 'f-asset-model', 'f-asset-detail', 'f-serial-no'].forEach(id => { document.getElementById(id).value = ''; });
-        clearHolderDetails();
-        showToast(`ไม่พบรหัสทรัพย์สิน ${assetId}`, 'error');
-      }
-      validateRepairForm();
-    }
-
-    document.getElementById('f-reporter-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookupReporter(); } });
-    document.getElementById('f-asset-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookupAsset(); } });
-
-    function lookupTransferAsset() {
-      const assetId = document.getElementById('t-asset-id').value.trim().toUpperCase();
-      if (!assetId) { showToast('กรุณาระบุรหัสทรัพย์สินก่อนค้นหา', 'warning'); return; }
-      if (!Array.isArray(MASTER_DATA.assets) || MASTER_DATA.assets.length === 0) {
-        showToast('ไม่พบข้อมูลทะเบียนทรัพย์สิน กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'warning');
-        return;
-      }
-
-      const asset = MASTER_DATA.assets.find(a => String(a.asset_id || '').trim().toUpperCase() === assetId);
-      if (asset) {
-        SELECTED_TRANSFER_ASSET = { category: asset.category || '', brand: asset.brand || '', model: asset.model || '', old_holder_id: asset.holder_id || '' };
-        document.getElementById('t-asset-id').value = assetId;
-        document.getElementById('t-asset-detail').value = `${asset.category || '-'} - ${asset.brand || '-'} - ${asset.model || '-'}`;
-        document.getElementById('t-serial-no').value = asset.serial_no || '-';
-        document.getElementById('t-old-holder-id').value = asset.holder_id || '-';
-
-        if (asset.holder_id) {
-          const emp = (MASTER_DATA.employees || []).find(e => String(e.emp_id || '').trim().toUpperCase() === String(asset.holder_id).trim().toUpperCase());
-          document.getElementById('t-old-holder-name').value = emp ? `${emp.fullname} (${emp.department})` : 'ไม่พบข้อมูลพนักงานในฐานข้อมูลพนักงาน';
-        } else {
-          document.getElementById('t-old-holder-name').value = 'ยังไม่ได้ระบุผู้ถือครองเดิม';
-        }
-
-        const lockInfo = checkAssetUnderRepair(assetId);
-        if (lockInfo.locked) {
-          Swal.fire({ icon: 'warning', title: 'ไม่สามารถโอนย้ายเครื่องมือนี้ได้', text: lockInfo.reason, confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
-        }
-      } else {
-        SELECTED_TRANSFER_ASSET = { category: '', brand: '', model: '', old_holder_id: '' };
-        ['t-asset-detail', 't-serial-no', 't-old-holder-id', 't-old-holder-name'].forEach(id => { document.getElementById(id).value = ''; });
-        showToast(`ไม่พบรหัสทรัพย์สิน ${assetId} ในทะเบียน Assets`, 'error');
-      }
-      validateTransferForm();
-    }
-
-    function lookupReporter() {
-      const empId = document.getElementById('f-reporter-id').value.trim().toUpperCase();
-      if (!empId) { clearReporterDetails(); validateRepairForm(); return; }
-      const emp = (MASTER_DATA.employees || []).find(e => String(e.emp_id || '').trim().toUpperCase() === empId);
-      if (emp) {
-        document.getElementById('f-reporter-id').value = empId;
-        document.getElementById('f-rep-fullname').value = emp.fullname || '';
-        document.getElementById('f-rep-pos').value = emp.position || '';
-        document.getElementById('f-emp-phone').value = emp.phone || '';
-        document.getElementById('f-emp-section').value = emp.section || '';
-        document.getElementById('f-rep-dept').value = emp.department || '';
-        document.getElementById('f-emp-loc-id').value = emp.location_id || '';
-        document.getElementById('f-emp-loc-name').value = emp.location_name || '';
-      } else {
-        clearReporterDetails();
-        showToast(`ไม่พบรหัสพนักงาน ${empId} ในฐานข้อมูลพนักงาน`, 'error');
-      }
-      validateRepairForm();
-    }
-
-    function fillHolderFromAsset(holderId) {
-      const cleanId = String(holderId || '').trim().toUpperCase();
-      if (!cleanId) { clearHolderDetails(); return null; }
-      document.getElementById('f-holder-id').value = cleanId;
-      const emp = (MASTER_DATA.employees || []).find(e => String(e.emp_id || '').trim().toUpperCase() === cleanId);
-      if (emp) {
-        document.getElementById('f-holder-name').value = emp.fullname || '';
-        document.getElementById('f-holder-pos').value = emp.position || '';
-        document.getElementById('f-holder-phone').value = emp.phone || '';
-        document.getElementById('f-holder-dept').value = [emp.section, emp.department].filter(Boolean).join(' / ');
-        document.getElementById('f-holder-loc').value = [emp.location_id, emp.location_name].filter(Boolean).join(' - ');
-        return emp;
-      }
-      clearHolderDetails();
-      document.getElementById('f-holder-id').value = cleanId;
-      return null;
-    }
-
-    function resetFormHelper() {
-      SELECTED_ASSET = { category: '', brand: '', model: '', holder_id: '' };
-      clearReporterDetails();
-      clearHolderDetails();
-      clearRemarkPresets();
-      updateAssetLockBanner('repair-asset-lock-alert', null);
-      ['f-asset-category', 'f-asset-brand', 'f-asset-model'].forEach(id => { document.getElementById(id).value = ''; });
-      setTimeout(() => {
-        document.getElementById('f-date').valueAsDate = new Date();
-        document.getElementById('f-vendor-select').value = 'Repair Center';
-        handleVendorChange();
-        validateRepairForm();
-      }, 10);
-    }
-
-    document.getElementById('repair-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      if (!validateRepairForm()) { showToast('กรุณากรอกและค้นหาข้อมูลให้ครบถ้วนก่อนบันทึกและพิมพ์', 'warning'); return; }
-
-      const repFullname = document.getElementById('f-rep-fullname').value.trim();
-      const repDept = document.getElementById('f-rep-dept').value.trim();
-      const holderName = document.getElementById('f-holder-name').value.trim();
-      const holderDept = document.getElementById('f-holder-dept').value.trim();
-      const assetDetail = document.getElementById('f-asset-detail').value.trim();
-
-      const otherEqVal = document.getElementById('f-remark').value.trim();
-      const updatedAtTh = getThailandTimestamp();
-      const payload = {
-        repair_date: document.getElementById('f-date').value,
-        vendor: getSelectedVendor(),
-        reporter_id: document.getElementById('f-reporter-id').value.trim().toUpperCase(),
-        reporter_name: repDept ? `${repFullname} (${repDept})` : repFullname,
-        reporter_position: document.getElementById('f-rep-pos').value.trim(),
-        reporter_phone: document.getElementById('f-emp-phone').value.trim(),
-        reporter_section: document.getElementById('f-emp-section').value.trim(),
-        reporter_department: repDept,
-        reporter_location_id: document.getElementById('f-emp-loc-id').value.trim(),
-        reporter_location_name: document.getElementById('f-emp-loc-name').value.trim(),
-        holder_id: document.getElementById('f-holder-id').value.trim().toUpperCase(),
-        holder_name: holderDept ? `${holderName} (${holderDept})` : holderName,
-        asset_id: document.getElementById('f-asset-id').value.trim().toUpperCase(),
-        asset_detail: assetDetail,
-        category: SELECTED_ASSET.category,
-        brand: SELECTED_ASSET.brand,
-        model: SELECTED_ASSET.model,
-        serial_no: document.getElementById('f-serial-no').value,
-        symptom: document.getElementById('f-symptom').value.trim(),
-        other_eq: otherEqVal,
-        status: 'รอส่งศูนย์ซ่อม',
-        remark: '',
-        aam_doc: '',
-        updated_at: updatedAtTh
-      };
-
-      Swal.fire({ title: 'กำลังบันทึกข้อมูลส่งซ่อม...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  }).then(async (result) => {
+    if (result.isConfirmed && result.value) {
       try {
-        const res = await GasClient.saveRepairTransaction(payload);
-        Swal.close();
-        if (res && res.success) {
-          const printedDoc = normalizeRepairRow(Object.assign({}, payload, { doc_no: res.doc_no, status: 'รอส่งศูนย์ซ่อม' }));
-          MASTER_DATA.repairs.unshift(normalizeRepairRow(res.record || printedDoc));
-          const targetAsset = (MASTER_DATA.assets || []).find(a => String(a.asset_id).trim().toUpperCase() === payload.asset_id);
-          if (targetAsset) targetAsset.status = 'ส่งซ่อม';
-
-          updateDashboard(); renderRepairTable(); renderAssetTable(); refreshNextDocNo();
-          document.getElementById('repair-form').reset();
-          resetFormHelper();
-          showToast(`บันทึกใบส่งซ่อมเลขที่ ${res.doc_no} สำเร็จ`);
-          printRepairDoc(printedDoc);
+        const res = await callApi("updateRepairStatus", {
+          doc_no: docNo,
+          asset_id: item.asset_id,
+          status: result.value.status,
+          remark: result.value.remark,
+          updated_by: CURRENT_USER ? (CURRENT_USER.full_name || CURRENT_USER.username) : "system"
+        });
+        if (res.success) {
+          showToast(`อัปเดตสถานะ ${docNo} เป็น "${result.value.status}" แล้ว`, "success");
+          await syncData(false);
         } else {
-          Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: (res && res.message) || 'ไม่สามารถบันทึกข้อมูลได้', confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
+          showToast(res.message || "อัปเดตไม่สำเร็จ", "error");
         }
       } catch (err) {
-        Swal.close();
-        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message, confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
+        showToast("เกิดข้อผิดพลาด: " + err.message, "error");
       }
-    });
-
-    function lookupNewHolder() {
-      const empId = document.getElementById('t-new-holder-id').value.trim().toUpperCase();
-      if (!empId) { document.getElementById('t-new-holder-name').value = ''; validateTransferForm(); return; }
-      if (!Array.isArray(MASTER_DATA.employees) || MASTER_DATA.employees.length === 0) {
-        showToast('ไม่พบข้อมูลพนักงาน กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'warning');
-        return;
-      }
-      const emp = (MASTER_DATA.employees || []).find(e => String(e.emp_id || '').trim().toUpperCase() === empId);
-      if (emp) {
-        document.getElementById('t-new-holder-id').value = empId;
-        document.getElementById('t-new-holder-name').value = `${emp.fullname} (${emp.department})`;
-      } else {
-        document.getElementById('t-new-holder-name').value = '';
-        showToast(`ไม่พบรหัสพนักงาน ${empId} ในฐานข้อมูลพนักงาน`, 'error');
-      }
-      validateTransferForm();
     }
+  });
+}
 
-    document.getElementById('t-asset-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookupTransferAsset(); } });
-    document.getElementById('t-new-holder-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookupNewHolder(); } });
+function formatThaiPrintDate(dateStr) {
+  if (!dateStr) return "-";
+  const d = new Date(dateStr);
+  if (!isNaN(d.getTime())) {
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear() + 543;
+    return `${day}/${month}/${year}`;
+  }
+  return dateStr;
+}
 
-    function resetTransferFormHelper() {
-      SELECTED_TRANSFER_ASSET = { category: '', brand: '', model: '', old_holder_id: '' };
-      updateAssetLockBanner('transfer-asset-lock-alert', null);
-      setTimeout(() => { document.getElementById('t-date').valueAsDate = new Date(); validateTransferForm(); }, 10);
-    }
-
-    document.getElementById('transfer-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      if (!validateTransferForm()) { showToast('กรุณากรอกและค้นหาข้อมูลให้ครบถ้วนก่อนบันทึก', 'warning'); return; }
-
-      const payload = {
-        transfer_date: document.getElementById('t-date').value,
-        asset_id: document.getElementById('t-asset-id').value.trim().toUpperCase(),
-        asset_detail: document.getElementById('t-asset-detail').value.trim(),
-        category: SELECTED_TRANSFER_ASSET.category,
-        brand: SELECTED_TRANSFER_ASSET.brand,
-        model: SELECTED_TRANSFER_ASSET.model,
-        serial_no: document.getElementById('t-serial-no').value.trim(),
-        old_holder_id: document.getElementById('t-old-holder-id').value.trim() || '-',
-        old_holder_name: document.getElementById('t-old-holder-name').value.trim() || '-',
-        new_holder_id: document.getElementById('t-new-holder-id').value.trim().toUpperCase(),
-        new_holder_name: document.getElementById('t-new-holder-name').value.trim(),
-        reason: document.getElementById('t-reason').value.trim(),
-        remark: document.getElementById('t-remark').value.trim(),
-        created_by: CURRENT_USER ? `${CURRENT_USER.fullname} (${CURRENT_USER.emp_id})` : ''
-      };
-
-      Swal.fire({ title: 'กำลังบันทึกการเปลี่ยนแปลงผู้ถือครอง...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      try {
-        const res = await GasClient.saveHolderTransfer(payload);
-        Swal.close();
-        if (res && res.success) {
-          const printedDoc = Object.assign({}, payload, { doc_no: res.doc_no });
-          MASTER_DATA.transfers.unshift(res.record || printedDoc);
-          const targetAsset = (MASTER_DATA.assets || []).find(a => String(a.asset_id).trim().toUpperCase() === payload.asset_id);
-          if (targetAsset) targetAsset.holder_id = payload.new_holder_id;
-
-          renderTransferHistoryTable(); renderAssetTable(); refreshNextTransferDocNo();
-          document.getElementById('transfer-form').reset();
-          resetTransferFormHelper();
-          showToast(`บันทึกเอกสารเปลี่ยนผู้ถือครองเลขที่ ${res.doc_no} สำเร็จ`);
-          printTransferDoc(printedDoc);
-        } else {
-          Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: (res && res.message) || 'ไม่สามารถบันทึกข้อมูลได้', confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
-        }
-      } catch (err) {
-        Swal.close();
-        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message, confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
-      }
-    });
-
-    /* =====================================================================
-       6. TABLES & STATUS UPDATES
-       ===================================================================== */
-    function renderTransferHistoryTable() {
-      const tbody = document.getElementById('transfer-history-table');
-      if (!tbody) return;
-      const list = MASTER_DATA.transfers || [];
-      if (transferDataTable) { transferDataTable.destroy(); transferDataTable = null; }
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">ยังไม่มีประวัติการเปลี่ยนแปลงผู้ถือครอง</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = list.map(t => `
-        <tr>
-          <td><strong style="color:var(--hope-primary);">${t.doc_no}</strong></td>
-          <td>${t.transfer_date}</td>
-          <td>${t.asset_id}</td>
-          <td>${t.asset_detail}<br><small style="color:var(--text-muted)">S/N: ${t.serial_no}</small></td>
-          <td><small>[${t.old_holder_id}] ${t.old_holder_name}</small></td>
-          <td><small><strong>[${t.new_holder_id}] ${t.new_holder_name}</strong></small></td>
-          <td>${t.reason}</td>
-          <td><button class="btn btn-outline btn-sm" onclick='printTransferDoc(${JSON.stringify(t)})' title="พิมพ์เอกสาร A4"><i class="bi bi-printer"></i></button></td>
-        </tr>
-      `).join('');
-
-      transferDataTable = new DataTable('#transfer-history-datatable', {
-        responsive: {
-          details: {
-            display: DataTable.Responsive.display.modal({
-              header: function(row) {
-                const data = row.data();
-                return 'รายละเอียดโอนย้าย ' + $('<div>').html(data[0]).text().trim();
-              }
-            }),
-            renderer: DataTable.Responsive.renderer.tableAll({
-              tableClass: 'table is-fullwidth is-striped'
-            })
-          }
-        },
-        columnDefs: [
-          { responsivePriority: 1, targets: 0 },
-          { responsivePriority: 2, targets: -1 }
-        ],
-        pageLength: 5,
-        lengthMenu: [5, 20, 50, 100],
-        autoWidth: false,
-        order: [[0, 'desc']],
-        deferRender: true,
-        language: {
-          search: 'ค้นหา:',
-          lengthMenu: 'แสดง _MENU_ รายการต่อหน้า',
-          info: 'แสดง _START_ ถึง _END_ จากทั้งหมด _TOTAL_ รายการ',
-          infoEmpty: 'ไม่พบข้อมูล',
-          infoFiltered: '(กรองจากทั้งหมด _MAX_ รายการ)',
-          zeroRecords: 'ไม่พบรายการที่ตรงกับคำค้นหา',
-          paginate: { first: 'หน้าแรก', last: 'หน้าสุดท้าย', next: 'ถัดไป', previous: 'ก่อนหน้า' }
-        }
-      });
-      adjustAssetDataTable(80);
-    }
-
-    function renderRepairTable() {
-      const keyword = document.getElementById('search-repair').value.toLowerCase();
-      const statusFilter = document.getElementById('filter-status').value;
-
-      MASTER_DATA.repairs = (MASTER_DATA.repairs || []).map(normalizeRepairRow);
-      const filtered = MASTER_DATA.repairs.filter(r => {
-        const matchStatus = statusFilter === 'ALL' || r.status === statusFilter;
-        const matchText = [r.doc_no, r.asset_id, r.asset_detail, r.reporter_name, r.holder_name, r.symptom, r.other_eq, r.remark, r.aam_doc, r.updated_at].join(' ').toLowerCase().includes(keyword);
-        return matchStatus && matchText;
-      });
-
-      if (manageRepairDataTable) { manageRepairDataTable.destroy(); manageRepairDataTable = null; }
-      const tbody = document.getElementById('manage-repair-table');
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">ไม่พบรายการส่งซ่อม</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(r => {
-        const canUpdate = ['รอส่งศูนย์ซ่อม', 'กำลังซ่อม', 'กำลังส่งซ่อม'].includes(String(r.status || '').trim());
-        const metaSub = [
-          r.other_eq ? `อุปกรณ์ติดเครื่อง: ${r.other_eq}` : '',
-          r.aam_doc ? `AAM: ${r.aam_doc}` : '',
-          r.remark ? `หมายเหตุ: ${r.remark}` : '',
-          r.updated_at ? `อัปเดต: ${r.updated_at}` : ''
-        ].filter(Boolean).join(' • ');
-        const stMeta = getStatusStyleMeta(r.status);
-        return `
-        <tr class="${stMeta.rowClass}">
-          <td><strong class="${stMeta.fontClass}">${r.doc_no}</strong></td>
-          <td>${r.repair_date}</td>
-          <td>${r.asset_id}</td>
-          <td>${r.asset_detail}<br><small class="${stMeta.fontClass}" style="opacity:0.85;">S/N: ${r.serial_no}</small></td>
-          <td><small>แจ้ง: ${r.reporter_name}<br>ถือครอง: ${r.holder_name}</small></td>
-          <td><span class="${stMeta.fontClass}">${r.symptom}</span>${metaSub ? `<br><small class="${stMeta.fontClass}" style="opacity:0.85;">${metaSub}</small>` : ''}</td>
-          <td>${getStatusBadge(r.status)}</td>
-          <td style="white-space:nowrap;">
-            <button class="btn btn-outline btn-sm" onclick='printRepairDoc(${JSON.stringify(r)})' title="พิมพ์เอกสารส่งซ่อม"><i class="bi bi-printer"></i></button>
-            ${canUpdate ? `<button class="btn btn-ais btn-sm" onclick="openStatusModal('${r.doc_no}', '${r.asset_id}')" title="อัปเดตสถานะ"><i class="bi bi-pencil-square"></i> อัปเดต</button>` : ''}
-          </td>
-        </tr>
-      `;
-      }).join('');
-
-      manageRepairDataTable = new DataTable('#manage-repair-datatable', {
-        responsive: {
-          details: {
-            display: DataTable.Responsive.display.modal({
-              header: function(row) {
-                const data = row.data();
-                return 'รายละเอียดงานซ่อม ' + $('<div>').html(data[0]).text().trim();
-              }
-            }),
-            renderer: DataTable.Responsive.renderer.tableAll({
-              tableClass: 'table is-fullwidth is-striped'
-            })
-          }
-        },
-        columnDefs: [
-          { responsivePriority: 1, targets: 0 },
-          { responsivePriority: 2, targets: -1 },
-          { responsivePriority: 3, targets: -2 }
-        ],
-        searching: false,
-        pageLength: 10,
-        lengthMenu: [10, 25, 50, 100],
-        autoWidth: false,
-        order: [[0, 'desc']],
-        deferRender: true,
-        language: {
-          lengthMenu: 'แสดง _MENU_ รายการต่อหน้า',
-          info: 'แสดง _START_ ถึง _END_ จากทั้งหมด _TOTAL_ รายการ',
-          infoEmpty: 'ไม่พบข้อมูล',
-          zeroRecords: 'ไม่พบรายการที่ตรงกับคำค้นหา',
-          paginate: { first: 'หน้าแรก', last: 'หน้าสุดท้าย', next: 'ถัดไป', previous: 'ก่อนหน้า' }
-        }
-      });
-      adjustAssetDataTable(80);
-    }
-
-    function openStatusModal(docNo, assetId) {
-      const primaryColor = (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary;
-      const existing = (MASTER_DATA.repairs || []).find(r => String(r.doc_no).trim() === String(docNo).trim()) || {};
-      Swal.fire({
-        title: `อัปเดตสถานะเอกสาร<br><span style="display:inline-block; margin-top:4px; font-size:16px; font-weight:700; color:${primaryColor}; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">${docNo}</span>`,
-        html: `
-          <div style="text-align:left; margin-top:10px;">
-            <label style="font-weight:600;">เลือกสถานะใหม่:</label>
-            <select id="swal-new-status" class="swal2-input" style="width:100%; margin:8px 0;">
-              <option value="กำลังซ่อม">กำลังซ่อม (ส่งศูนย์ซ่อมภายนอก)</option>
-              <option value="ได้รับคืนแล้ว">ได้รับคืนแล้ว (พร้อมใช้งาน)</option>
-              <option value="ตัดจำหน่าย">ตัดจำหน่าย (ซ่อมไม่ได้)</option>
-            </select>
-            <div id="swal-aam-wrap" style="display:none; margin-top:8px;">
-              <label style="font-weight:600;">เลขเอกสารส่งซ่อมภายนอก (aam_doc) <span style="color:#C03221;">*</span>:</label>
-              <input id="swal-aam-doc" class="swal2-input" placeholder="ระบุเลขเอกสารส่งซ่อมภายนอก (aam_doc)" value="${String(existing.aam_doc || '').replace(/"/g, '&quot;')}" style="width:100%; margin:6px 0;">
-            </div>
-            <div id="swal-remark-wrap" style="display:none; margin-top:8px;">
-              <label style="font-weight:600;">หมายเหตุการรับคืน / ตัดจำหน่าย (remark):</label>
-              <input id="swal-remark" class="swal2-input" placeholder="ระบุหมายเหตุเมื่อได้รับสินค้าแล้วหรือตัดจำหน่าย" value="${String(existing.remark || '').replace(/"/g, '&quot;')}" style="width:100%; margin:6px 0;">
-            </div>
+function buildHalfSheetHtml(r, copyLabel) {
+  const formattedDate = formatThaiPrintDate(r.repair_date);
+  return `
+    <div class="a4-half">
+      <div class="doc-header">
+        <div class="doc-title-wrap">
+          <div class="ais-logo-badge">AIS<br><span style="font-size:9px; font-weight:500;">ASSET</span></div>
+          <div>
+            <div style="font-size:15px; font-weight:700; color:#111;">ใบส่งซ่อมครุภัณฑ์ / อุปกรณ์ (${copyLabel})</div>
+            <div style="font-size:11.5px; color:#555;">ผู้ส่ง: ${r.sender_name || "-"} (${r.sender_dept || "-"}) • ผู้รับจ้าง: ${r.vendor || "-"}</div>
           </div>
-        `,
-        didOpen: () => {
-          const sel = document.getElementById('swal-new-status');
-          const aamWrap = document.getElementById('swal-aam-wrap');
-          const remWrap = document.getElementById('swal-remark-wrap');
-          const fontClasses = ['status-font-pending', 'status-font-repairing', 'status-font-returned', 'status-font-scrapped'];
-          const toggleFields = () => {
-            const val = sel.value;
-            aamWrap.style.display = val === 'กำลังซ่อม' ? 'block' : 'none';
-            remWrap.style.display = (val === 'ได้รับคืนแล้ว' || val === 'ตัดจำหน่าย') ? 'block' : 'none';
-            sel.classList.remove(...fontClasses);
-            const meta = getStatusStyleMeta(val);
-            if (meta.fontClass) sel.classList.add(meta.fontClass);
-            sel.style.fontWeight = '700';
-          };
-          sel.addEventListener('change', toggleFields);
-          toggleFields();
-        },
-        showCancelButton: true,
-        confirmButtonColor: primaryColor,
-        confirmButtonText: 'บันทึกสถานะ',
-        cancelButtonText: 'ยกเลิก',
-        preConfirm: () => {
-          const status = document.getElementById('swal-new-status').value;
-          const aamDoc = (document.getElementById('swal-aam-doc')?.value || '').trim();
-          const remark = (document.getElementById('swal-remark')?.value || '').trim();
-          if (status === 'กำลังซ่อม' && !aamDoc) {
-            Swal.showValidationMessage('กรุณากรอกเลขเอกสารส่งซ่อมภายนอก (aam_doc)');
-            return false;
-          }
-          return { status, aam_doc: aamDoc, remark };
-        }
-      }).then(async result => {
-        if (result.isConfirmed) {
-          const updatedAtTh = getThailandTimestamp();
-          Swal.fire({ title: 'กำลังอัปเดต...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-          try {
-            const res = await GasClient.updateRepairStatus(docNo, assetId, result.value.status, result.value.remark, result.value.aam_doc, updatedAtTh);
-            Swal.close();
-            if (res && res.success) {
-              const targetRepair = (MASTER_DATA.repairs || []).find(r => String(r.doc_no).trim() === String(docNo).trim());
-              if (targetRepair) {
-                targetRepair.status = result.value.status;
-                if (result.value.status === 'กำลังซ่อม') {
-                  targetRepair.aam_doc = result.value.aam_doc;
-                } else {
-                  targetRepair.remark = result.value.remark;
-                }
-                targetRepair.updated_at = updatedAtTh;
-              }
-              const targetAsset = (MASTER_DATA.assets || []).find(a => String(a.asset_id).trim().toUpperCase() === String(assetId).trim().toUpperCase());
-              if (targetAsset) {
-                if (result.value.status === 'ได้รับคืนแล้ว') targetAsset.status = 'พร้อมใช้งาน';
-                else if (result.value.status === 'ตัดจำหน่าย') targetAsset.status = 'ตัดจำหน่าย';
-                else if (result.value.status === 'กำลังซ่อม') targetAsset.status = 'ส่งซ่อม';
-              }
-              updateDashboard(); renderRepairTable(); renderAssetTable();
-              showToast(`อัปเดตสถานะ ${docNo} เป็น "${result.value.status}" เรียบร้อย`);
-            } else {
-              Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: (res && res.message) || 'ไม่สามารถอัปเดตสถานะได้', confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
+        </div>
+        <div style="text-align:right;">
+          <div class="doc-badge">เลขที่: ${r.doc_no}</div>
+          <div style="font-size:11.5px; margin-top:3px; color:#333;">วันที่ส่งซ่อม: <strong>${formattedDate}</strong></div>
+        </div>
+      </div>
+
+      <table class="doc-table">
+        <tr>
+          <th style="width:16%;">เลขครุภัณฑ์</th>
+          <td style="width:34%;"><strong>${r.asset_id || "-"}</strong></td>
+          <th style="width:16%;">ผู้ถือครอง</th>
+          <td style="width:34%;">${r.holder_name || "-"} (${r.holder_dept || "-"})</td>
+        </tr>
+        <tr>
+          <th>รายละเอียด</th>
+          <td colspan="3">${r.asset_detail || "-"}</td>
+        </tr>
+        <tr>
+          <th>อาการเสีย</th>
+          <td>${r.symptom || "-"}</td>
+          <th>ศูนย์ซ่อม/สถานที่</th>
+          <td>${r.location || "-"}</td>
+        </tr>
+        <tr>
+          <th>หมายเหตุ</th>
+          <td colspan="3">${r.remark || "-"}</td>
+        </tr>
+      </table>
+
+      <div class="sign-grid">
+        <div>
+          <div class="sign-line"></div>
+          <div>ผู้ส่งมอบครุภัณฑ์</div>
+          <div class="sign-date">วันที่ ...../...../........</div>
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          <div>ผู้รับมอบ / ศูนย์ซ่อม</div>
+          <div class="sign-date">วันที่ ...../...../........</div>
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          <div>ผู้รับคืนครุภัณฑ์</div>
+          <div class="sign-date">วันที่ ...../...../........</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function printRepairDoc(docNo) {
+  const r = MASTER_DATA.repairs.find(item => item.doc_no === docNo);
+  if (!r) {
+    showToast("ไม่พบข้อมูลใบส่งซ่อม", "error");
+    return;
+  }
+
+  const printArea = document.getElementById("print-area");
+  printArea.innerHTML = `
+    ${buildHalfSheetHtml(r, "ต้นฉบับ")}
+    <div class="cut-line"><span>✂ ตัดตามรอยปะ ✂</span></div>
+    ${buildHalfSheetHtml(r, "สำเนา")}
+  `;
+
+  window.print();
+}
+
+function buildTransferHalfSheetHtml(t, copyLabel) {
+  const formattedDate = formatThaiPrintDate(t.transfer_date);
+  return `
+    <div class="a4-half">
+      <div class="doc-header">
+        <div class="doc-title-wrap">
+          <div class="ais-logo-badge">AIS<br><span style="font-size:9px; font-weight:500;">ASSET</span></div>
+          <div>
+            <div style="font-size:15px; font-weight:700; color:#111;">ใบโอนย้ายผู้ถือครองครุภัณฑ์ (${copyLabel})</div>
+            <div style="font-size:11.5px; color:#555;">ผู้ดำเนินการ: ${t.transferred_by || "-"} • อ้างอิง: ${t.transfer_id || "-"}</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div class="doc-badge">รหัสโอน: ${t.transfer_id || "-"}</div>
+          <div style="font-size:11.5px; margin-top:3px; color:#333;">วันที่โอนย้าย: <strong>${formattedDate}</strong></div>
+        </div>
+      </div>
+
+      <div class="transfer-party-grid">
+        <div class="transfer-party-card">
+          <div class="transfer-party-label">ผู้ถือครองเดิม</div>
+          <div><strong>${t.old_holder_name || "-"}</strong></div>
+          <div style="color:#475569;">หน่วยงาน: ${t.old_holder_dept || "-"} • โทร: ${t.old_holder_mobile || "-"}</div>
+        </div>
+        <div class="transfer-arrow-badge">➜</div>
+        <div class="transfer-party-card new-holder">
+          <div class="transfer-party-label">ผู้ถือครองใหม่</div>
+          <div><strong>${t.new_holder_name || "-"}</strong></div>
+          <div style="color:#1E2E8A;">หน่วยงาน: ${t.new_holder_dept || "-"} • โทร: ${t.new_holder_mobile || "-"}</div>
+        </div>
+      </div>
+
+      <table class="pretty-doc-table">
+        <tr>
+          <th>เลขครุภัณฑ์</th>
+          <td><span class="code-mono">${t.asset_id || "-"}</span></td>
+          <th>ชื่อครุภัณฑ์</th>
+          <td><strong>${t.asset_name || "-"}</strong></td>
+        </tr>
+        <tr>
+          <th>ยี่ห้อ / รุ่น</th>
+          <td>${[t.brand, t.model].filter(Boolean).join(" / ") || "-"}</td>
+          <th>Serial No.</th>
+          <td><span class="code-mono">${t.serial_no || "-"}</span></td>
+        </tr>
+      </table>
+
+      <div class="doc-remark-box">
+        <strong>เหตุผล / หมายเหตุการโอนย้าย:</strong> ${t.reason || "-"}
+      </div>
+
+      <div class="sign-grid">
+        <div>
+          <div class="sign-line"></div>
+          <div>ผู้ส่งมอบ / ผู้ถือครองเดิม</div>
+          <div class="sign-date">วันที่ ...../...../........</div>
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          <div>ผู้รับมอบ / ผู้ถือครองใหม่</div>
+          <div class="sign-date">วันที่ ...../...../........</div>
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          <div>ผู้ตรวจสอบ / ผู้อนุมัติ</div>
+          <div class="sign-date">วันที่ ...../...../........</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function printTransferDoc(transferId) {
+  const t = (MASTER_DATA.transfers || []).find(item => item.transfer_id === transferId);
+  if (!t) {
+    showToast("ไม่พบข้อมูลการโอนย้ายผู้ถือครอง", "error");
+    return;
+  }
+
+  const printArea = document.getElementById("print-area");
+  printArea.innerHTML = `
+    ${buildTransferHalfSheetHtml(t, "ต้นฉบับ")}
+    <div class="cut-line"><span>✂ ตัดตามรอยปะ ✂</span></div>
+    ${buildTransferHalfSheetHtml(t, "สำเนา")}
+  `;
+
+  window.print();
+}
+
+/* =====================================================================
+   7. ASSET REGISTRY & CHANGE HOLDER
+   ===================================================================== */
+function getAssetStatusBadge(status) {
+  const s = (status || "พร้อมใช้งาน").trim();
+  if (s.includes("ซ่อม")) return `<span class="badge badge-repair">${s}</span>`;
+  if (s.includes("จำหน่าย")) return `<span class="badge badge-scrap">${s}</span>`;
+  return `<span class="badge badge-ready">${s}</span>`;
+}
+
+function renderAssetTable() {
+  const tableEl = document.getElementById("asset-datatable");
+  const tbody = document.getElementById("asset-table-body");
+  if (!tableEl || !tbody) return;
+
+  if (assetDataTable) {
+    assetDataTable.destroy();
+    assetDataTable = null;
+  }
+
+  const assets = MASTER_DATA.assets || [];
+  if (assets.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">ไม่พบข้อมูลครุภัณฑ์</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = assets.map(a => `
+    <tr>
+      <td></td>
+      <td><strong>${a.asset_id || "-"}</strong></td>
+      <td>${a.asset_name || "-"}</td>
+      <td>${a.brand || "-"}</td>
+      <td>${a.model || "-"}</td>
+      <td>${a.serial_no || "-"}</td>
+      <td>${a.holder_name || "-"}</td>
+      <td>${a.holder_dept || "-"}</td>
+      <td>${getAssetStatusBadge(a.status)}</td>
+    </tr>
+  `).join("");
+
+  if (window.DataTable) {
+    assetDataTable = new DataTable("#asset-datatable", {
+      responsive: {
+        details: {
+          type: "column",
+          target: 0,
+          display: DataTable.Responsive.display.modal({
+            header: function(row) {
+              const data = row.data();
+              return "รายละเอียดครุภัณฑ์ " + $("<div>").html(data[1]).text().trim();
             }
-          } catch (err) {
-            Swal.close();
-            Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: err.message, confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
-          }
+          }),
+          renderer: DataTable.Responsive.renderer.tableAll({
+            tableClass: "table is-fullwidth is-striped"
+          })
         }
-      });
-    }
-
-    function renderAssetTable() {
-      const tbody = document.getElementById('asset-master-tbody');
-      const list = MASTER_DATA.assets || [];
-      if (assetDataTable) { assetDataTable.destroy(); assetDataTable = null; }
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">ไม่พบข้อมูลในทะเบียนเครื่องมือ</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = list.map(a => {
-        const emp = (MASTER_DATA.employees || []).find(e => String(e.emp_id).trim().toUpperCase() === String(a.holder_id || '').trim().toUpperCase());
-        const holderText = a.holder_id ? (emp ? `${a.holder_id} - ${emp.fullname}` : a.holder_id) : '-';
-        return `
-          <tr>
-            <td><strong style="color:var(--hope-primary);">${a.asset_id}</strong></td>
-            <td>${a.category}</td>
-            <td>${a.brand}</td>
-            <td>${a.model}</td>
-            <td>${a.serial_no}</td>
-            <td>${holderText}</td>
-            <td>${getStatusBadge(a.status)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      assetDataTable = new DataTable('#asset-master-table', {
-        responsive: {
-          details: {
-            display: DataTable.Responsive.display.modal({
-              header: function(row) {
-                const data = row.data();
-                return 'รายละเอียดเครื่องมือ ' + $('<div>').html(data[0]).text().trim();
-              }
-            }),
-            renderer: DataTable.Responsive.renderer.tableAll({
-              tableClass: 'table is-fullwidth is-striped'
-            })
-          }
-        },
-        columnDefs: [
-          { responsivePriority: 1, targets: 0 },
-          { responsivePriority: 2, targets: -1 }
-        ],
-        pageLength: 10,
-        lengthMenu: [10, 25, 50, 100],
-        autoWidth: false,
-        order: [[0, 'asc']],
-        deferRender: true,
-        language: {
-          search: 'ค้นหา:',
-          lengthMenu: 'แสดง _MENU_ รายการต่อหน้า',
-          info: 'แสดง _START_ ถึง _END_ จากทั้งหมด _TOTAL_ รายการ',
-          infoEmpty: 'ไม่พบข้อมูล',
-          infoFiltered: '(กรองจากทั้งหมด _MAX_ รายการ)',
-          zeroRecords: 'ไม่พบรายการที่ตรงกับคำค้นหา',
-          paginate: { first: 'หน้าแรก', last: 'หน้าสุดท้าย', next: 'ถัดไป', previous: 'ก่อนหน้า' }
+      },
+      columnDefs: [
+        { className: "dtr-control", orderable: false, targets: 0 },
+        { targets: [0, 1, 2, 3, 4, 5, 6, 7, 8], responsivePriority: 1 }
+      ],
+      order: [[1, "asc"]],
+      pageLength: 10,
+      lengthMenu: [10, 25, 50, 100],
+      autoWidth: false,
+      language: {
+        search: "ค้นหา:",
+        lengthMenu: "แสดง _MENU_ รายการ",
+        info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ",
+        infoEmpty: "ไม่มีข้อมูลครุภัณฑ์",
+        infoFiltered: "(กรองจากทั้งหมด _MAX_ รายการ)",
+        zeroRecords: "ไม่พบข้อมูลครุภัณฑ์ที่ค้นหา",
+        paginate: {
+          first: "หน้าแรก",
+          last: "หน้าสุดท้าย",
+          next: "ถัดไป",
+          previous: "ก่อนหน้า"
         }
-      });
-      adjustAssetDataTable(80);
-    }
-
-    /* =====================================================================
-       7. A4 DOCUMENT PRINT BUILDERS
-       ===================================================================== */
-    function parseAssetFields(doc) {
-      let cat = doc.category || '', brand = doc.brand || '', model = doc.model || '';
-      if (!cat && !brand && !model && doc.asset_detail) {
-        const parts = String(doc.asset_detail).split(' - ');
-        cat = parts[0] || ''; brand = parts[1] || ''; model = parts.slice(2).join(' - ') || '';
       }
-      return { cat, brand, model };
+    });
+  }
+}
+
+function populateHolderDropdowns() {
+  const assetSel = document.getElementById("ch-asset-select");
+  if (assetSel) {
+    const prev = assetSel.value;
+    assetSel.innerHTML = '<option value="">-- เลือกครุภัณฑ์จากทะเบียน --</option>';
+    MASTER_DATA.assets.forEach(a => {
+      const opt = document.createElement("option");
+      opt.value = a.asset_id;
+      opt.textContent = `${a.asset_id} - ${a.asset_name} (${a.holder_name || "ไม่มีผู้ถือครอง"})`;
+      assetSel.appendChild(opt);
+    });
+    if (prev) assetSel.value = prev;
+  }
+
+  const newHolderSel = document.getElementById("ch-new-holder-select");
+  if (newHolderSel) {
+    const prev = newHolderSel.value;
+    newHolderSel.innerHTML = '<option value="">-- เลือกผู้ถือครองใหม่ --</option>';
+    MASTER_DATA.users.forEach(u => {
+      const name = u.full_name || u.username;
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = u.department ? `${name} (${u.department})` : name;
+      opt.dataset.dept = u.department || "";
+      opt.dataset.mobile = u.mobile || "";
+      newHolderSel.appendChild(opt);
+    });
+    if (prev) newHolderSel.value = prev;
+  }
+}
+
+function onSelectAssetForHolderChange() {
+  const assetId = document.getElementById("ch-asset-select").value;
+  const found = MASTER_DATA.assets.find(a => a.asset_id === assetId);
+  if (found) {
+    document.getElementById("ch-old-holder").value = found.holder_name || "-";
+    document.getElementById("ch-old-dept").value = found.holder_dept || "-";
+    document.getElementById("ch-old-mobile").value = found.holder_mobile || "-";
+    document.getElementById("ch-asset-name").value = found.asset_name || "-";
+    document.getElementById("ch-asset-brand-model").value = [found.brand, found.model].filter(Boolean).join(" / ") || "-";
+    document.getElementById("ch-asset-serial").value = found.serial_no || "-";
+  } else {
+    document.getElementById("ch-old-holder").value = "";
+    document.getElementById("ch-old-dept").value = "";
+    document.getElementById("ch-old-mobile").value = "";
+    document.getElementById("ch-asset-name").value = "";
+    document.getElementById("ch-asset-brand-model").value = "";
+    document.getElementById("ch-asset-serial").value = "";
+  }
+}
+
+function onSelectNewHolder() {
+  const sel = document.getElementById("ch-new-holder-select");
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.value) {
+    document.getElementById("ch-new-dept").value = opt.dataset.dept || "";
+    document.getElementById("ch-new-mobile").value = opt.dataset.mobile || "";
+  }
+}
+
+async function submitChangeHolder(e) {
+  e.preventDefault();
+  const assetId = document.getElementById("ch-asset-select").value;
+  const newHolder = document.getElementById("ch-new-holder-select").value.trim();
+  const newDept = document.getElementById("ch-new-dept").value.trim();
+  const newMobile = document.getElementById("ch-new-mobile").value.trim();
+  const reason = document.getElementById("ch-reason").value.trim();
+
+  if (!assetId || !newHolder) {
+    showToast("กรุณาเลือกครุภัณฑ์และผู้ถือครองใหม่", "warning");
+    return;
+  }
+
+  const assetObj = MASTER_DATA.assets.find(a => a.asset_id === assetId) || {};
+  const oldHolder = document.getElementById("ch-old-holder").value.trim();
+  const oldDept = document.getElementById("ch-old-dept").value.trim();
+  const oldMobile = document.getElementById("ch-old-mobile").value.trim();
+  const actor = CURRENT_USER ? (CURRENT_USER.full_name || CURRENT_USER.username) : "system";
+
+  const payload = {
+    asset_id: assetId,
+    asset_name: assetObj.asset_name || "",
+    brand: assetObj.brand || "",
+    model: assetObj.model || "",
+    serial_no: assetObj.serial_no || "",
+    old_holder_name: oldHolder,
+    old_holder_dept: oldDept,
+    old_holder_mobile: oldMobile,
+    holder_name: newHolder,
+    new_holder_name: newHolder,
+    holder_dept: newDept,
+    new_holder_dept: newDept,
+    holder_mobile: newMobile,
+    new_holder_mobile: newMobile,
+    reason: reason,
+    transferred_by: actor,
+    updated_by: actor
+  };
+
+  try {
+    const res = await callApi("changeAssetHolder", payload);
+    if (res.success) {
+      showToast(`เปลี่ยนผู้ถือครองครุภัณฑ์ ${assetId} เป็น ${newHolder} เรียบร้อยแล้ว`, "success");
+      document.getElementById("change-holder-form").reset();
+      onSelectAssetForHolderChange();
+      await syncData(false);
+      populateHolderDropdowns();
+    } else {
+      showToast(res.message || "เปลี่ยนผู้ถือครองไม่สำเร็จ", "error");
     }
+  } catch (err) {
+    showToast("เกิดข้อผิดพลาด: " + err.message, "error");
+  }
+}
 
-    function buildHalfForm(doc, copyType) {
-      const { cat, brand, model } = parseAssetFields(doc);
-      const reporterShortName = String(doc.reporter_name || '').split('(')[0].trim();
-      return `
-        <div class="a4-half">
-          <div class="doc-header">
-            <div class="doc-title-wrap">
-              <div class="ais-logo-badge">BBFNM</div>
-              <div>
-                <div style="font-size:16px; font-weight:700; color:#1E2E8A;">ใบส่งซ่อมเครื่องมือและอุปกรณ์</div>
-                <div style="font-size:14px; font-weight:700; color:#3A57E8;">TOOL REPAIR ORDER</div>
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <div class="doc-badge">${copyType}</div>
-              <div style="font-size:12.5px; margin-top:4px;">เลขที่เอกสาร: <strong>${doc.doc_no}</strong></div>
-              <div style="font-size:11.5px;">วันที่แจ้ง: ${doc.repair_date}</div>
-            </div>
-          </div>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; font-size:12px; margin-bottom:6px;">
-            <div><strong>ผู้แจ้งส่งซ่อม:</strong> [${doc.reporter_id}] ${doc.reporter_name}</div>
-            <div><strong>ผู้ถือครองเครื่องมือ:</strong> [${doc.holder_id}] ${doc.holder_name}</div>
-          </div>
-          <table class="doc-table">
-            <tbody>
-              <tr>
-                <th style="width:20%;">รหัสเครื่องมือ</th>
-                <td style="width:25%;"><strong>${doc.asset_id}</strong></td>
-                <th style="width:15%;">ประเภท</th>
-                <td style="width:40%;">${cat || doc.asset_detail}</td>
-              </tr>
-              <tr>
-                <th style="width:15%;">ยี่ห้อ</th>
-                <td style="width:35%;">${brand || '-'}</td>
-                <th style="width:12%;">รุ่น</th>
-                <td style="width:38%;">${model || '-'}</td>
-              </tr>
-              <tr>
-                <th>หมายเลขประจำเครื่อง</th>
-                <td colspan="3"><strong>${doc.serial_no || '-'}</strong></td>
-              </tr>
+function renderTransferHistoryTable() {
+  const tableEl = document.getElementById("transfer-history-datatable");
+  const tbody = document.getElementById("transfer-history-body");
+  if (!tableEl || !tbody) return;
 
-              <tr>
-                <th>อาการชำรุด</th>
-                <td colspan="3">${doc.symptom}</td>
-              </tr>
-            </tbody>
-          </table>
-          <div style="font-size:11.5px; margin-top:6px;"><strong>หมายเหตุ / อุปกรณ์ติดเครื่อง: </strong> ${doc.remark || '-'}</div>
-          <div class="sign-grid">
-            <div><div class="sign-line"></div><div>(${reporterShortName})</div><div>ผู้แจ้งส่งซ่อม</div><div class="sign-date">วันที่ ____/____/____</div></div>
-            <div><div class="sign-line"></div><div>(....................................................)</div><div>ผู้อนุมัติส่งซ่อม</div><div class="sign-date">วันที่ ____/____/____</div></div>
-            <div><div class="sign-line"></div><div>(....................................................)</div><div>ผู้รับซ่อม</div><div class="sign-date">วันที่ ____/____/____</div></div>
-          </div>
+  if (transferHistoryDataTable) {
+    transferHistoryDataTable.destroy();
+    transferHistoryDataTable = null;
+  }
+
+  const transfers = MASTER_DATA.transfers || [];
+  if (transfers.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">ยังไม่มีประวัติการเปลี่ยนผู้ถือครอง</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = transfers.map(t => {
+    const dateText = formatThaiPrintDate(t.transfer_date);
+    return `
+      <tr>
+        <td>${dateText}</td>
+        <td><strong>${t.asset_id || "-"}</strong><br><small style="color:var(--text-muted);">${t.asset_name || ""}</small></td>
+        <td>${t.old_holder_name || "-"}<br><small style="color:var(--text-muted);">${t.old_holder_dept || ""}</small></td>
+        <td><strong>${t.new_holder_name || "-"}</strong><br><small style="color:var(--text-muted);">${t.new_holder_dept || ""}</small></td>
+        <td>${t.reason || "-"}</td>
+        <td>${t.transferred_by || "-"}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-ais btn-sm" onclick="printTransferDoc('${t.transfer_id}')" title="พิมพ์ใบโอนย้ายผู้ถือครอง A4">
+            <i class="bi bi-printer"></i> พิมพ์
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  if (window.DataTable) {
+    transferHistoryDataTable = new DataTable("#transfer-history-datatable", {
+      responsive: {
+        details: {
+          display: DataTable.Responsive.display.modal({
+            header: function(row) {
+              const data = row.data();
+              return "รายละเอียดการโอนย้าย " + $("<div>").html(data[1]).text().trim();
+            }
+          }),
+          renderer: DataTable.Responsive.renderer.tableAll({
+            tableClass: "table is-fullwidth is-striped"
+          })
+        }
+      },
+      paging: true,
+      pageLength: 5,
+      lengthMenu: [5, 10, 25],
+      searching: true,
+      ordering: false,
+      autoWidth: false,
+      language: {
+        search: "ค้นหาประวัติ:",
+        lengthMenu: "แสดง _MENU_ รายการ",
+        info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ",
+        infoEmpty: "ไม่มีประวัติการเปลี่ยนผู้ถือครอง",
+        infoFiltered: "(กรองจากทั้งหมด _MAX_ รายการ)",
+        zeroRecords: "ไม่พบประวัติการเปลี่ยนผู้ถือครอง",
+        paginate: {
+          first: "หน้าแรก",
+          last: "หน้าสุดท้าย",
+          next: "ถัดไป",
+          previous: "ก่อนหน้า"
+        }
+      }
+    });
+  }
+}
+
+/* =====================================================================
+   8. MASTER DATA MANAGEMENT
+   ===================================================================== */
+function renderMasterLists() {
+  const uBody = document.getElementById("master-users-table");
+  if (uBody) {
+    uBody.innerHTML = (MASTER_DATA.users || []).map(u => `
+      <tr>
+        <td><strong>${u.username}</strong></td>
+        <td>${u.full_name || "-"}</td>
+        <td>${u.position || "-"}</td>
+        <td>${u.department || "-"}</td>
+        <td>${u.role || "user"}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">ไม่มีข้อมูล</td></tr>`;
+  }
+
+  const lBody = document.getElementById("master-locations-table");
+  if (lBody) {
+    lBody.innerHTML = (MASTER_DATA.locations || []).map(l => `
+      <tr>
+        <td><strong>${l.location_name}</strong></td>
+        <td>${l.address || "-"}</td>
+        <td>${l.phone || "-"}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">ไม่มีข้อมูล</td></tr>`;
+  }
+
+  const vBody = document.getElementById("master-vendors-table");
+  if (vBody) {
+    vBody.innerHTML = (MASTER_DATA.vendors || []).map(v => `
+      <tr>
+        <td><strong>${v.vendor_name}</strong></td>
+        <td>${v.phone || "-"}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">ไม่มีข้อมูล</td></tr>`;
+  }
+}
+
+function openAddMasterModal(type) {
+  if (type === "user") {
+    Swal.fire({
+      title: "เพิ่มผู้ใช้งานใหม่",
+      html: `
+        <div style="text-align:left; font-size:13.5px;">
+          <label>Username *</label>
+          <input id="m-u-user" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="เช่น somchai.k">
+          <label>Password *</label>
+          <input id="m-u-pass" type="password" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="รหัสผ่าน">
+          <label>ชื่อ-นามสกุล *</label>
+          <input id="m-u-name" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="สมชาย ใจดี">
+          <label>ตำแหน่ง</label>
+          <input id="m-u-pos" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="เจ้าหน้าที่ปฏิบัติการ">
+          <label>เบอร์มือถือ</label>
+          <input id="m-u-mob" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="08x-xxx-xxxx">
+          <label>อีเมล</label>
+          <input id="m-u-email" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="name@ais.co.th">
+          <label>สังกัด / หน่วยงาน</label>
+          <input id="m-u-dept" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="ฝ่ายปฏิบัติการเครือข่าย">
+          <label>สิทธิ์ (Role)</label>
+          <select id="m-u-role" class="swal2-select" style="margin:4px 0 0 0; width:100%;">
+            <option value="user">user</option>
+            <option value="admin">admin</option>
+          </select>
         </div>
-      `;
-    }
-
-    function buildTransferHalfForm(doc, copyType) {
-      const { cat, brand, model } = parseAssetFields(doc);
-      const newHolderShortName = String(doc.new_holder_name || '').split('(')[0].trim();
-      const oldHolderShortName = String(doc.old_holder_name || '').split('(')[0].trim();
-      return `
-        <div class="a4-half">
-          <div class="doc-header">
-            <div class="doc-title-wrap">
-              <div class="ais-logo-badge">BBFNM</div>
-              <div>
-                <div style="font-size:15.5px; font-weight:700; color:#1E2E8A;">ใบเปลี่ยนแปลงผู้ถือครองทรัพย์สิน</div>
-                <div style="font-size:12.5px; font-weight:700; color:#3A57E8;">ASSET HOLDER TRANSFER</div>
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <div class="doc-badge">${copyType}</div>
-              <div style="font-size:12px; margin-top:4px;">เลขที่เอกสาร: <span class="code-mono">${doc.doc_no}</span></div>
-              <div style="font-size:11.5px; color:#334155;">วันที่เปลี่ยน: <strong>${doc.transfer_date}</strong></div>
-            </div>
-          </div>
-          <div class="transfer-party-grid">
-            <div class="transfer-party-card">
-              <div class="transfer-party-label">ผู้ถือครองเดิม</div>
-              <div><span class="code-mono">[${doc.old_holder_id || '-'}]</span> ${doc.old_holder_name || '-'}</div>
-            </div>
-            <div class="transfer-arrow-badge"><i class="bi bi-chevron-double-right"></i></div>
-            <div class="transfer-party-card new-holder">
-              <div class="transfer-party-label">ผู้ถือครองใหม่</div>
-              <div><span class="code-mono">[${doc.new_holder_id || '-'}]</span> <strong>${doc.new_holder_name || '-'}</strong></div>
-            </div>
-          </div>
-          <table class="pretty-doc-table">
-            <tbody>
-              <tr>
-                <th>รหัสทรัพย์สิน</th>
-                <td><span class="code-mono">${doc.asset_id || '-'}</span></td>
-                <th>ประเภท</th>
-                <td>${cat || doc.asset_detail || '-'}</td>
-              </tr>
-              <tr>
-                <th>ยี่ห้อ</th>
-                <td>${brand || '-'}</td>
-                <th>รุ่น / Serial No.</th>
-                <td>${model || '-'} <span style="color:#64748b;">/</span> <span class="code-mono">${doc.serial_no || '-'}</span></td>
-              </tr>
-              <tr>
-                <th>เหตุผลในการเปลี่ยน</th>
-                <td><strong>${doc.reason || '-'}</strong></td>
-                <th>สถานะการโอน</th>
-                <td>โอนสิทธิ์ผู้ถือครองเรียบร้อย</td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="doc-remark-box"><strong>หมายเหตุ:</strong> ${doc.remark || '-'}</div>
-          <div class="sign-grid">
-            <div><div class="sign-line"></div><div>(${oldHolderShortName || '............................................'})</div><div>ผู้ส่งมอบ / ผู้ถือครองเดิม</div><div class="sign-date">วันที่ ____/____/____</div></div>
-            <div><div class="sign-line"></div><div>(${newHolderShortName || '............................................'})</div><div>ผู้รับมอบ / ผู้ถือครองใหม่</div><div class="sign-date">วันที่ ____/____/____</div></div>
-            <div><div class="sign-line"></div><div>(....................................................)</div><div>ผู้อนุมัติ / ผู้ดูแลทรัพย์สิน</div><div class="sign-date">วันที่ ____/____/____</div></div>
-          </div>
+      `,
+      showCancelButton: true,
+      confirmButtonColor: CURRENT_PRIMARY_COLOR,
+      confirmButtonText: "บันทึก",
+      cancelButtonText: "ยกเลิก",
+      preConfirm: () => {
+        const username = document.getElementById("m-u-user").value.trim();
+        const password = document.getElementById("m-u-pass").value.trim();
+        const full_name = document.getElementById("m-u-name").value.trim();
+        if (!username || !password || !full_name) {
+          Swal.showValidationMessage("กรุณากรอก Username, Password และชื่อ-นามสกุล");
+          return false;
+        }
+        return {
+          username,
+          password,
+          full_name,
+          position: document.getElementById("m-u-pos").value.trim(),
+          mobile: document.getElementById("m-u-mob").value.trim(),
+          email: document.getElementById("m-u-email").value.trim(),
+          department: document.getElementById("m-u-dept").value.trim(),
+          role: document.getElementById("m-u-role").value
+        };
+      }
+    }).then(async (res) => {
+      if (res.isConfirmed && res.value) {
+        await saveMasterItem("addUser", res.value, "เพิ่มผู้ใช้งานสำเร็จ");
+      }
+    });
+  } else if (type === "location") {
+    Swal.fire({
+      title: "เพิ่มศูนย์ซ่อม / สถานที่",
+      html: `
+        <div style="text-align:left; font-size:13.5px;">
+          <label>ชื่อศูนย์ซ่อม / สถานที่ *</label>
+          <input id="m-l-name" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="เช่น ศูนย์บริการ AIS พระราม 4">
+          <label>ที่อยู่</label>
+          <textarea id="m-l-addr" class="swal2-textarea" style="margin:4px 0 10px 0; width:100%; height:70px;" placeholder="รายละเอียดที่อยู่"></textarea>
+          <label>เบอร์โทร</label>
+          <input id="m-l-phone" class="swal2-input" style="margin:4px 0 0 0; width:100%;" placeholder="02-xxx-xxxx">
         </div>
-      `;
-    }
-
-    function printRepairDoc(doc) {
-      document.getElementById('print-area').innerHTML = `
-        ${buildHalfForm(doc, 'ต้นฉบับ (ORIGINAL)')}
-        <div class="cut-line"><span>ตัดตามรอยปรุ</span></div>
-        ${buildHalfForm(doc, 'สำเนา (COPY)')}
-      `;
-      setTimeout(() => window.print(), 250);
-    }
-
-    function printTransferDoc(doc) {
-      document.getElementById('print-area').innerHTML = `
-        ${buildTransferHalfForm(doc, 'ต้นฉบับ (ORIGINAL)')}
-        <div class="cut-line"><span>ตัดตามรอยปรุ</span></div>
-        ${buildTransferHalfForm(doc, 'สำเนา (COPY)')}
-      `;
-      setTimeout(() => window.print(), 250);
-    }
-
-    /* =====================================================================
-       8. DISMANTLE / REMOVAL LOG (WORKBOOK: 1t8GOOyo3Bo7charARubv2TkykSnv_WGumAOQK1bR6MM)
-       ===================================================================== */
-    function normalizeDismantleRow(r) {
-      return {
-        date: r.date || r.Date || '',
-        job_id: r.job_id || r.Job_ID || '',
-        location_code: r.location_code || r.Location_Code || '',
-        location_name: r.location_name || r.Location_name || r.Location_Name || '',
-        location_zone: r.location_zone || r.Location_Zone || '',
-        article_no: r.article_no || r.Article_No || '',
-        article_desc: r.article_desc || r.Article_Desc || '',
-        asset_tag: r.asset_tag || r.Asset_Tag || '',
-        serial_no: r.serial_no || r.Serial_No || '',
-        aam_doc: r.aam_doc || r.AAM_Doc || '',
-        remark: r.remark || r.Remark || ''
-      };
-    }
-
-    async function loadDismantleWorkbookData(silent = false) {
-      if (!CURRENT_USER) return;
-      try {
-        const res = await GasClient.getDismantleData();
-        if (res && res.success) {
-          MASTER_DATA.locations = res.locations || res.Location || MASTER_DATA.locations || [];
-          MASTER_DATA.articles = res.articles || res.Article || MASTER_DATA.articles || [];
-          const rawList = res.dismantles || res.Dismantle || res.records || [];
-          MASTER_DATA.dismantles = Array.isArray(rawList) ? rawList.map(normalizeDismantleRow) : [];
-          renderDismantleTable();
-        } else if (!silent) {
-          renderDismantleTable();
+      `,
+      showCancelButton: true,
+      confirmButtonColor: CURRENT_PRIMARY_COLOR,
+      confirmButtonText: "บันทึก",
+      cancelButtonText: "ยกเลิก",
+      preConfirm: () => {
+        const location_name = document.getElementById("m-l-name").value.trim();
+        if (!location_name) {
+          Swal.showValidationMessage("กรุณากรอกชื่อศูนย์ซ่อม / สถานที่");
+          return false;
         }
-      } catch (err) {
-        if (!silent) showToast('ไม่สามารถโหลดฐานข้อมูลการรื้อถอนได้: ' + err.message, 'warning');
-        renderDismantleTable();
+        return {
+          location_name,
+          address: document.getElementById("m-l-addr").value.trim(),
+          phone: document.getElementById("m-l-phone").value.trim()
+        };
       }
-    }
-
-    function lookupDismantleLocation() {
-      const codeInput = document.getElementById('d-location-code').value.trim().toUpperCase();
-      if (!codeInput) { validateDismantleForm(); return; }
-      const locs = MASTER_DATA.locations || [];
-      const loc = locs.find(item =>
-        String(item.location_code || item.Location_Code || '').trim().toUpperCase() === codeInput ||
-        String(item.location_id || item.Location_ID || '').trim().toUpperCase() === codeInput
-      );
-      if (loc) {
-        const resolvedCode = loc.location_code || loc.Location_Code || codeInput;
-        const resolvedName = loc.location_name || loc.Location_name || loc.Location_Name || '';
-        const resolvedZone = loc.location_zone || loc.Location_Zone || '';
-        document.getElementById('d-location-code').value = resolvedCode;
-        document.getElementById('d-location-name').value = resolvedName;
-        document.getElementById('d-location-zone').value = resolvedZone;
-      } else {
-        showToast(`ไม่พบรหัสสถานที่ ${codeInput} ในฐานข้อมูล Location`, 'warning');
-      }
-      validateDismantleForm();
-    }
-
-    function lookupDismantleArticle() {
-      const artInput = document.getElementById('d-article-no').value.trim().toUpperCase();
-      if (!artInput) { validateDismantleForm(); return; }
-      const arts = MASTER_DATA.articles || [];
-      const art = arts.find(item =>
-        String(item.article_no || item.Article_No || '').trim().toUpperCase() === artInput ||
-        String(item.article_id || item.Article_ID || '').trim().toUpperCase() === artInput
-      );
-      if (art) {
-        const resolvedNo = art.article_no || art.Article_No || artInput;
-        const fallbackDesc = [art.article_desc || art.Article_Desc, art.brand, art.model].filter(Boolean).join(' ');
-        document.getElementById('d-article-no').value = resolvedNo;
-        document.getElementById('d-article-desc').value = fallbackDesc || '';
-      } else {
-        showToast(`ไม่พบรหัสอุปกรณ์ ${artInput} ในฐานข้อมูลทะเบียนพัสดุ`, 'warning');
-      }
-      validateDismantleForm();
-    }
-
-    document.getElementById('d-location-code').addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); lookupDismantleLocation(); }
-    });
-    document.getElementById('d-article-no').addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); lookupDismantleArticle(); }
-    });
-
-    function validateDismantleForm() {
-      const btn = document.getElementById('btn-save-dismantle');
-      const hint = document.getElementById('dismantle-validation-msg');
-      if (!btn || !hint) return false;
-
-      const missing = [];
-      if (!document.getElementById('d-date').value.trim()) missing.push('date');
-      if (!document.getElementById('d-job-id').value.trim()) missing.push('job_id');
-      if (!document.getElementById('d-location-code').value.trim()) missing.push('location_code');
-      if (!document.getElementById('d-location-name').value.trim()) missing.push('location_name');
-      if (!document.getElementById('d-location-zone').value.trim()) missing.push('location_zone');
-      if (!document.getElementById('d-article-no').value.trim()) missing.push('article_no');
-      if (!document.getElementById('d-article-desc').value.trim()) missing.push('article_desc');
-
-      const isComplete = missing.length === 0;
-      btn.disabled = !isComplete;
-      if (isComplete) {
-        hint.className = 'validation-hint ready';
-        hint.innerHTML = `<i class="bi bi-check-circle"></i><span>ข้อมูลครบถ้วน พร้อมบันทึก</span>`;
-      } else {
-        hint.className = 'validation-hint';
-        hint.innerHTML = `<i class="bi bi-exclamation-circle"></i><span>รอข้อมูล: ${missing.join(' • ')}</span>`;
-      }
-      return isComplete;
-    }
-
-    function resetDismantleFormHelper() {
-      setTimeout(() => {
-        document.getElementById('d-date').valueAsDate = new Date();
-        validateDismantleForm();
-      }, 10);
-    }
-
-    function renderDismantleTable() {
-      const tbody = document.getElementById('dismantle-log-tbody');
-      if (!tbody) return;
-      const list = (MASTER_DATA.dismantles || []).map(normalizeDismantleRow);
-      if (dismantleDataTable) { dismantleDataTable.destroy(); dismantleDataTable = null; }
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--text-muted);">ยังไม่มีรายการบันทึกการรื้อถอนอุปกรณ์</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = list.map(row => `
-        <tr>
-          <td>${row.date}</td>
-          <td><strong style="color:var(--hope-primary);">${row.job_id}</strong></td>
-          <td>${row.location_code}</td>
-          <td>${row.location_name}</td>
-          <td>${row.location_zone}</td>
-          <td>${row.article_no}</td>
-          <td>${row.article_desc}</td>
-          <td>${row.asset_tag || '-'}</td>
-          <td>${row.serial_no || '-'}</td>
-          <td>${row.aam_doc || '-'}</td>
-          <td>${row.remark || '-'}</td>
-        </tr>
-      `).join('');
-
-      dismantleDataTable = new DataTable('#dismantle-datatable', {
-        responsive: {
-          details: {
-            display: DataTable.Responsive.display.modal({
-              header: function(row) {
-                const data = row.data();
-                return 'รายละเอียดรื้อถอน ' + $('<div>').html(data[1]).text().trim();
-              }
-            }),
-            renderer: DataTable.Responsive.renderer.tableAll({
-              tableClass: 'table is-fullwidth is-striped'
-            })
-          }
-        },
-        columnDefs: [
-          { responsivePriority: 1, targets: 0 },
-          { responsivePriority: 2, targets: 1 }
-        ],
-        pageLength: 5,
-        lengthMenu: [5, 20, 50, 100],
-        autoWidth: false,
-        order: [[0, 'desc']],
-        deferRender: true,
-        language: {
-          search: 'ค้นหา:',
-          lengthMenu: 'แสดง _MENU_ รายการต่อหน้า',
-          info: 'แสดง _START_ ถึง _END_ จากทั้งหมด _TOTAL_ รายการ',
-          infoEmpty: 'ไม่พบข้อมูล',
-          infoFiltered: '(กรองจากทั้งหมด _MAX_ รายการ)',
-          zeroRecords: 'ไม่พบรายการที่ตรงกับคำค้นหา',
-          paginate: { first: 'หน้าแรก', last: 'หน้าสุดท้าย', next: 'ถัดไป', previous: 'ก่อนหน้า' }
-        }
-      });
-      adjustAssetDataTable(80);
-    }
-
-    document.getElementById('dismantle-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      if (!validateDismantleForm()) {
-        showToast('กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วนก่อนบันทึก', 'warning');
-        return;
-      }
-
-      const payload = {
-        workbook_id: DISMANTLE_WB_ID,
-        date: document.getElementById('d-date').value.trim(),
-        job_id: document.getElementById('d-job-id').value.trim(),
-        location_code: document.getElementById('d-location-code').value.trim(),
-        location_name: document.getElementById('d-location-name').value.trim(),
-        location_zone: document.getElementById('d-location-zone').value.trim(),
-        article_no: document.getElementById('d-article-no').value.trim(),
-        article_desc: document.getElementById('d-article-desc').value.trim(),
-        asset_tag: document.getElementById('d-asset-tag').value.trim(),
-        serial_no: document.getElementById('d-serial-no').value.trim(),
-        aam_doc: document.getElementById('d-aam-doc').value.trim(),
-        remark: document.getElementById('d-remark').value.trim(),
-        created_by: CURRENT_USER ? `${CURRENT_USER.fullname} (${CURRENT_USER.emp_id})` : ''
-      };
-
-      Swal.fire({ title: 'กำลังบันทึกการรื้อถอนอุปกรณ์...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      try {
-        const res = await GasClient.saveDismantleRecord(payload);
-        Swal.close();
-        if (res && res.success) {
-          MASTER_DATA.dismantles = MASTER_DATA.dismantles || [];
-          MASTER_DATA.dismantles.unshift(normalizeDismantleRow(res.record || payload));
-          renderDismantleTable();
-          document.getElementById('dismantle-form').reset();
-          resetDismantleFormHelper();
-          showToast(`บันทึกการรื้อถอนงาน ${payload.job_id} สำเร็จ`);
-        } else {
-          Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: (res && res.message) || 'ไม่สามารถบันทึกข้อมูลการรื้อถอนได้', confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
-        }
-      } catch (err) {
-        Swal.close();
-        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message, confirmButtonColor: (COLOR_THEMES[CURRENT_COLOR_KEY] || COLOR_THEMES.blue).primary });
+    }).then(async (res) => {
+      if (res.isConfirmed && res.value) {
+        await saveMasterItem("addLocation", res.value, "เพิ่มสถานที่/ศูนย์ซ่อมสำเร็จ");
       }
     });
-
-    let apiHealthTimer = null;
-
-    function setApiIndicator(isConnected, detailText = '') {
-      const box = document.getElementById('sidebar-api-status');
-      const textEl = document.getElementById('sidebar-api-status-text');
-      if (!box || !textEl) return;
-
-      const label = isConnected ? 'API Connected' : 'API Disconnected';
-      box.classList.remove('connected', 'disconnected');
-      box.classList.add(isConnected ? 'connected' : 'disconnected');
-      box.setAttribute('data-tooltip', detailText ? `${label} (${detailText})` : label);
-      textEl.textContent = label;
-    }
-
-    async function checkApiHealthStatus() {
-      if (typeof GAS_API_URL !== 'string' || !GAS_API_URL.trim()) {
-        setApiIndicator(false, 'Missing API URL');
-        return false;
-      }
-
-      try {
-        let data = null;
-        try {
-          const getRes = await fetch(GAS_API_URL, { method: 'GET', cache: 'no-store' });
-          if (getRes.ok) {
-            data = await getRes.json();
-          }
-        } catch (_) {}
-
-        if (!data || String(data.status || '').toLowerCase() !== 'ok') {
-          const postRes = await fetch(GAS_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'ping' })
-          });
-          if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
-          data = await postRes.json();
+  } else if (type === "vendor") {
+    Swal.fire({
+      title: "เพิ่มผู้รับจ้าง / ซัพพลายเออร์",
+      html: `
+        <div style="text-align:left; font-size:13.5px;">
+          <label>ชื่อบริษัทผู้รับจ้าง *</label>
+          <input id="m-v-name" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="เช่น บจก. เอไอเอส เซอร์วิส">
+          <label>เบอร์โทร</label>
+          <input id="m-v-phone" class="swal2-input" style="margin:4px 0 0 0; width:100%;" placeholder="02-xxx-xxxx">
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonColor: CURRENT_PRIMARY_COLOR,
+      confirmButtonText: "บันทึก",
+      cancelButtonText: "ยกเลิก",
+      preConfirm: () => {
+        const vendor_name = document.getElementById("m-v-name").value.trim();
+        if (!vendor_name) {
+          Swal.showValidationMessage("กรุณากรอกชื่อผู้รับจ้าง");
+          return false;
         }
-
-        const ok = Boolean(data && String(data.status || '').toLowerCase() === 'ok');
-        setApiIndicator(ok, data?.timestamp || data?.message || '');
-        return ok;
-      } catch (err) {
-        setApiIndicator(false, err.message || 'Offline');
-        return false;
+        return {
+          vendor_name,
+          phone: document.getElementById("m-v-phone").value.trim()
+        };
       }
-    }
-
-    function startApiHealthMonitor(intervalMs = 30000) {
-      checkApiHealthStatus();
-      if (apiHealthTimer) clearInterval(apiHealthTimer);
-      apiHealthTimer = setInterval(checkApiHealthStatus, intervalMs);
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      startApiHealthMonitor(30000);
+    }).then(async (res) => {
+      if (res.isConfirmed && res.value) {
+        await saveMasterItem("addVendor", res.value, "เพิ่มผู้รับจ้างสำเร็จ");
+      }
     });
+  }
+}
+
+async function saveMasterItem(action, payload, successMsg) {
+  try {
+    const res = await callApi(action, payload);
+    if (res.success) {
+      showToast(successMsg, "success");
+      await syncData(false);
+    } else {
+      showToast(res.message || "บันทึกไม่สำเร็จ", "error");
+    }
+  } catch (err) {
+    showToast("เกิดข้อผิดพลาด: " + err.message, "error");
+  }
+}
+
+/* =====================================================================
+   9. TOAST HELPER (ONLY FOR IMPORTANT EVENTS)
+   ===================================================================== */
+function showToast(message, type = "success") {
+  const container = document.getElementById("toast-container");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = `toast-item ${type}`;
+
+  let icon = '<i class="bi bi-check-circle-fill" style="color:var(--hope-primary); font-size:18px;"></i>';
+  if (type === "error") icon = '<i class="bi bi-x-circle-fill" style="color:var(--hope-danger); font-size:18px;"></i>';
+  if (type === "warning") icon = '<i class="bi bi-exclamation-triangle-fill" style="color:var(--hope-warning); font-size:18px;"></i>';
+
+  toast.innerHTML = `${icon}<span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(100%)";
+    toast.style.transition = "all 0.3s ease";
+    setTimeout(() => toast.remove(), 300);
+  }, 3400);
+}
