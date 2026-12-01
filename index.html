@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BBFMN Portal V.1.0</title>
+  <title>BBFMN Portal V.1.0 — by P.Thapwarit</title>
 
-  <!-- Google Fonts -->
+  <!-- Google Fonts: Inter & IBM Plex Sans Thai -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Kanit:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
 
@@ -25,24 +25,24 @@
 </head>
 <body>
   <!-- Toast Container -->
-  <div id="toast-container"></div>
+  <div id="toast-container" aria-live="polite"></div>
 
   <!-- ================= LOGIN SCREEN ================= -->
-  <section id="login-screen" class="hope-auth-wrapper">
-    <div class="hope-auth-left">
-      <div class="hope-auth-card">
-        <div class="hope-auth-brand">
-          <div class="hope-brand-icon">
-            <i class="bi bi-shield-check"></i>
+  <section id="login-screen" class="ais-auth-wrapper">
+    <div class="ais-auth-left">
+      <div class="ais-auth-card">
+        <div class="ais-auth-brand">
+          <div class="ais-brand-icon">
+            <i class="bi bi-shield-lock-fill"></i>
           </div>
           <div>
-            <div class="hope-brand-name">BBFMN Portal V.1.0</div>
-            <div class="hope-brand-sub">by P.Thapwarit</div>
+            <div class="ais-brand-name">BBFMN Portal V.1.0</div>
+            <div class="ais-brand-sub">by P.Thapwarit</div>
           </div>
         </div>
 
-        <h1 class="hope-auth-heading">เข้าสู่ระบบ</h1>
-        <p class="hope-auth-subtitle">ระบบบริหารจัดการทะเบียนทรัพย์สินและใบส่งซ่อมทรัพย์สิน</p>
+        <h1 class="ais-auth-heading">เข้าสู่ระบบ</h1>
+        <p class="ais-auth-subtitle">ระบบบริหารจัดการทรัพย์สิน ใบส่งซ่อม และการโอนย้ายผู้ถือครอง</p>
 
         <form id="login-form" onsubmit="handleLogin(event)">
           <div class="form-group" style="margin-bottom: 14px;">
@@ -59,7 +59,7 @@
 
           <div class="form-group" style="margin-bottom: 14px;">
             <label for="login-password">รหัสผ่าน (Password)</label>
-            <div style="position: relative; display: flex; align-items: center;">
+            <div class="password-input-wrap">
               <input
                 type="password"
                 id="login-password"
@@ -72,24 +72,20 @@
               <button
                 type="button"
                 id="toggle-password-btn"
+                class="password-toggle-btn"
                 aria-label="แสดงหรือซ่อนรหัสผ่าน"
-                style="position: absolute; right: 10px; background: transparent; border: none; color: #6B7280; cursor: pointer; font-size: 16px;"
               >
                 <i class="bi bi-eye"></i>
               </button>
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; font-size: 13px;">
-            <label style="display: inline-flex; align-items: center; gap: 6px; color: #4B5563; cursor: pointer;">
+          <div class="login-meta-row">
+            <label class="login-remember-label">
               <input type="checkbox" id="remember-login-check" />
-              <span>จดจำการเข้าสู่ระบบ</span>
+              <span>จดจำชื่อผู้ใช้งาน</span>
             </label>
-            <a
-              href="javascript:void(0)"
-              onclick="handleForgotPassword()"
-              style="color: var(--ais-green-dark); font-weight: 600; text-decoration: none;"
-            >
+            <a href="javascript:void(0)" onclick="handleForgotPassword()" class="login-forgot-link">
               ลืมรหัสผ่าน?
             </a>
           </div>
@@ -101,26 +97,26 @@
       </div>
     </div>
 
-    <div class="hope-auth-right">
-      <svg class="hope-auth-right-svg" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <circle cx="680" cy="140" r="220" fill="rgba(255,255,255,0.08)" />
-        <circle cx="130" cy="760" r="260" fill="rgba(255,255,255,0.06)" />
+    <div class="ais-auth-right">
+      <svg class="ais-auth-right-svg" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <circle cx="670" cy="150" r="230" fill="rgba(255,255,255,0.08)" />
+        <circle cx="140" cy="760" r="270" fill="rgba(255,255,255,0.06)" />
         <path d="M0 540 Q 400 420 800 580 L 800 900 L 0 900 Z" fill="rgba(255,255,255,0.05)" />
       </svg>
 
-      <div class="hope-auth-showcase">
-        <div class="hope-showcase-emblem">
-          <i class="bi bi-tools" style="font-size: 32px;"></i>
+      <div class="ais-auth-showcase">
+        <div class="ais-showcase-emblem">
+          <i class="bi bi-cpu-fill" style="font-size: 32px;"></i>
         </div>
-        <h2 class="hope-showcase-title">BBFMN Portal V.1.0</h2>
-        <p class="hope-showcase-desc">
-          ศูนย์กลางติดตามสถานะการส่งซ่อม ตรวจสอบทะเบียนทรัพย์สิน และโอนย้ายผู้ถือครองแบบเรียลไทม์ ใช้งานง่ายและพิมพ์เอกสารได้ทันที
+        <h2 class="ais-showcase-title">BBFMN Portal V.1.0</h2>
+        <p class="ais-showcase-desc">
+          บริหารทะเบียนทรัพย์สิน ติดตามสถานะการส่งซ่อม บันทึกประวัติ ณ เวลาทำรายการ และพิมพ์เอกสารรับรองมาตรฐาน A4 ครึ่งแผ่น
         </p>
-        <div class="hope-showcase-pills">
-          <span class="hope-showcase-pill"><i class="bi bi-speedometer2"></i> แดชบอร์ดภาพรวม</span>
-          <span class="hope-showcase-pill"><i class="bi bi-clock-history"></i> ประวัติการส่งซ่อม</span>
-          <span class="hope-showcase-pill"><i class="bi bi-pc-display"></i> ทะเบียนทรัพย์สิน</span>
-          <span class="hope-showcase-pill"><i class="bi bi-person-check"></i> เปลี่ยนผู้ถือครอง</span>
+        <div class="ais-showcase-pills">
+          <span class="ais-showcase-pill"><i class="bi bi-speedometer2"></i> แดชบอร์ด</span>
+          <span class="ais-showcase-pill"><i class="bi bi-clock-history"></i> ประวัติการส่งซ่อม</span>
+          <span class="ais-showcase-pill"><i class="bi bi-person-check"></i> เปลี่ยนผู้ถือครอง</span>
+          <span class="ais-showcase-pill"><i class="bi bi-file-earmark-bar-graph"></i> รายงาน</span>
         </div>
       </div>
     </div>
@@ -164,13 +160,17 @@
           <i class="bi bi-person-check"></i>
           <span class="nav-label">เปลี่ยนผู้ถือครอง</span>
         </li>
-        <li class="nav-item" data-page="master-data" data-tooltip="ตั้งค่าข้อมูลหลัก" onclick="navigateTo('master-data', this)">
+        <li class="nav-item" data-page="reports" data-tooltip="รายงานและส่งออกข้อมูล" onclick="navigateTo('reports', this)">
+          <i class="bi bi-file-earmark-bar-graph"></i>
+          <span class="nav-label">รายงาน</span>
+        </li>
+        <li id="nav-admin-master" class="nav-item admin-only-nav" data-page="master-data" data-tooltip="จัดการข้อมูลหลัก (Admin)" onclick="navigateTo('master-data', this)">
           <i class="bi bi-database-gear"></i>
-          <span class="nav-label">ตั้งค่าข้อมูลหลัก</span>
+          <span class="nav-label">จัดการข้อมูลหลัก</span>
         </li>
       </ul>
 
-      <div id="api-status-indicator" class="api-status-box disconnected" onclick="syncData(true)" data-tooltip="API ไม่เชื่อมต่อ (คลิกเพื่อลองใหม่)">
+      <div id="api-status-indicator" class="api-status-box disconnected" onclick="syncData(true)" data-tooltip="API ไม่เชื่อมต่อ (คลิกเพื่อซิงค์)">
         <span class="api-status-dot"></span>
         <span id="api-status-label" class="api-status-label">API ไม่เชื่อมต่อ</span>
       </div>
@@ -214,75 +214,19 @@
             <i class="bi bi-arrows-fullscreen"></i>
           </button>
 
-          <!-- Theme & Font Customizer -->
-          <div class="customizer-wrap">
-            <button
-              type="button"
-              id="btn-customizer"
-              class="icon-btn"
-              onclick="toggleCustomizerPanel(event)"
-              title="ปรับแต่งสีและฟอนต์"
-              aria-label="ปรับแต่งสีและฟอนต์"
-            >
-              <i class="bi bi-palette"></i>
-            </button>
-
-            <div id="customizer-panel" class="customizer-panel" onclick="event.stopPropagation()">
-              <div class="customizer-section-title">
-                <span>โทนสีหลัก</span>
-                <button
-                  type="button"
-                  onclick="resetAppearanceSettings()"
-                  style="background: transparent; border: none; color: var(--hope-primary); font-size: 11.5px; font-weight: 700; cursor: pointer;"
-                >
-                  รีเซ็ต
-                </button>
-              </div>
-              <div class="color-swatch-grid">
-                <button type="button" class="color-swatch-btn active" data-color="#3A57E8" style="--swatch-color: #3A57E8;" onclick="applyPrimaryColor('#3A57E8')">
-                  <span class="swatch-dot"><i class="bi bi-check"></i></span>
-                  <span>Blue</span>
-                </button>
-                <button type="button" class="color-swatch-btn" data-color="#59B800" style="--swatch-color: #59B800;" onclick="applyPrimaryColor('#59B800')">
-                  <span class="swatch-dot"><i class="bi bi-check"></i></span>
-                  <span>Green</span>
-                </button>
-                <button type="button" class="color-swatch-btn" data-color="#0D9488" style="--swatch-color: #0D9488;" onclick="applyPrimaryColor('#0D9488')">
-                  <span class="swatch-dot"><i class="bi bi-check"></i></span>
-                  <span>Teal</span>
-                </button>
-                <button type="button" class="color-swatch-btn" data-color="#7C3AED" style="--swatch-color: #7C3AED;" onclick="applyPrimaryColor('#7C3AED')">
-                  <span class="swatch-dot"><i class="bi bi-check"></i></span>
-                  <span>Violet</span>
-                </button>
-              </div>
-
-              <div class="customizer-section-title">
-                <span>ฟอนต์ระบบ</span>
-              </div>
-              <div class="font-option-grid">
-                <button type="button" class="font-option-btn active" data-font="IBM Plex Sans Thai" onclick="applyFontFamily('IBM Plex Sans Thai')">IBM Plex Thai</button>
-                <button type="button" class="font-option-btn" data-font="Sarabun" onclick="applyFontFamily('Sarabun')">Sarabun</button>
-                <button type="button" class="font-option-btn" data-font="Prompt" onclick="applyFontFamily('Prompt')">Prompt</button>
-                <button type="button" class="font-option-btn" data-font="Kanit" onclick="applyFontFamily('Kanit')">Kanit</button>
-                <button type="button" class="font-option-btn" data-font="Noto Sans Thai" onclick="applyFontFamily('Noto Sans Thai')">Noto Sans Thai</button>
-                <button type="button" class="font-option-btn" data-font="Inter" onclick="applyFontFamily('Inter')">Inter</button>
-              </div>
-            </div>
-          </div>
-
           <div class="user-pill">
             <i class="bi bi-person-circle"></i>
             <span id="display-username">ผู้ใช้งาน</span>
+            <span id="display-user-role" class="role-chip">STAFF</span>
           </div>
         </div>
       </header>
 
       <!-- Hero Banner -->
-      <div class="hope-hero-banner">
+      <div class="ais-hero-banner">
         <div>
-          <h2 class="hope-hero-title">BBFMN Portal V.1.0</h2>
-          <div id="hero-subtitle" class="hope-hero-sub">สรุปสถานะการส่งซ่อมทรัพย์สินและรายการอัปเดตล่าสุด</div>
+          <h2 class="ais-hero-title">BBFMN Portal V.1.0</h2>
+          <div id="hero-subtitle" class="ais-hero-sub">สรุปสถานะการส่งซ่อมทรัพย์สินและรายการอัปเดตล่าสุด</div>
         </div>
         <button type="button" class="btn-hero-glass" onclick="navigateTo('create-repair')">
           <i class="bi bi-plus-circle"></i> สร้างใบส่งซ่อมใหม่
@@ -412,13 +356,13 @@
                     แบบฟอร์มบันทึกใบส่งซ่อมทรัพย์สิน
                   </h3>
                   <div style="font-size: 13px; color: var(--text-muted); margin-left: 38px;">
-                    ระบุรหัสพนักงานผู้ส่งและค้นหาเลขทรัพย์สินเพื่อดึงข้อมูลเข้าระบบอัตโนมัติ
+                    ค้นหารหัสพนักงานผู้ส่งจากฐานข้อมูลพนักงาน และค้นหาเลขทรัพย์สินเพื่อแสดงข้อมูลพร้อมผู้ถือครอง
                   </div>
                 </div>
 
                 <div class="doc-meta-box">
                   <div class="doc-no-line">
-                    เลขที่เอกสาร: <input type="text" id="rep-doc-no" readonly style="border:none; background:transparent; font-weight:700; color:inherit; width:130px; text-align:right;" />
+                    เลขที่เอกสาร: <input type="text" id="rep-doc-no" readonly />
                   </div>
                   <div class="doc-date-line">
                     <span>วันที่ส่งซ่อม <span class="req-star">*</span>:</span>
@@ -432,11 +376,11 @@
                 <span id="asset-lock-msg"></span>
               </div>
 
-              <!-- ข้อมูลผู้ส่ง (ค้นหาจากรหัสพนักงาน) -->
+              <!-- ข้อมูลผู้ส่ง (ค้นหาจากชีต Employees ด้วยรหัสพนักงาน) -->
               <div class="form-section-box">
                 <div class="form-section-header">
                   <div class="form-section-title"><i class="bi bi-person-badge"></i> ข้อมูลผู้ส่งมอบทรัพย์สิน</div>
-                  <span class="auto-badge">ค้นหาจากรหัสพนักงาน</span>
+                  <span class="auto-badge">ค้นหาจากรายชื่อพนักงาน</span>
                 </div>
                 <div class="sender-row-1">
                   <div class="form-group">
@@ -446,7 +390,7 @@
                         type="text"
                         id="rep-sender-empid"
                         class="form-control"
-                        placeholder="กรอกรหัสพนักงาน หรือ Username แล้วกดค้นหา"
+                        placeholder="กรอกรหัสพนักงาน (emp_id) แล้วกดค้นหา"
                         onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupSenderByEmpId();}"
                       />
                       <button type="button" class="btn btn-ais" onclick="lookupSenderByEmpId()">
@@ -459,22 +403,22 @@
                     <input type="text" id="rep-sender-name" class="form-control" placeholder="แสดงชื่อผู้ส่งอัตโนมัติ" readonly required />
                   </div>
                 </div>
-                <div class="sender-row-2" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+                <div class="sender-row-4">
                   <div class="form-group">
                     <label for="rep-sender-position">ตำแหน่ง</label>
                     <input type="text" id="rep-sender-position" class="form-control" readonly />
                   </div>
                   <div class="form-group">
-                    <label for="rep-sender-mobile">เบอร์โทรศัพท์มือถือ</label>
+                    <label for="rep-sender-mobile">เบอร์โทรศัพท์</label>
                     <input type="text" id="rep-sender-mobile" class="form-control" readonly />
                   </div>
                   <div class="form-group">
-                    <label for="rep-sender-email">อีเมล</label>
-                    <input type="text" id="rep-sender-email" class="form-control" readonly />
+                    <label for="rep-sender-dept">สังกัด / แผนก / ส่วนงาน</label>
+                    <input type="text" id="rep-sender-dept" class="form-control" readonly />
                   </div>
                   <div class="form-group">
-                    <label for="rep-sender-dept">สังกัด / หน่วยงาน</label>
-                    <input type="text" id="rep-sender-dept" class="form-control" readonly />
+                    <label for="rep-sender-location">สถานที่ปฏิบัติงาน</label>
+                    <input type="text" id="rep-sender-location" class="form-control" readonly />
                   </div>
                 </div>
               </div>
@@ -495,7 +439,7 @@
                             type="text"
                             id="rep-asset-id"
                             class="form-control"
-                            placeholder="กรอกเลขทรัพย์สิน หรือ S/N"
+                            placeholder="กรอกเลขทรัพย์สิน หรือ Serial No."
                             onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupAsset();}"
                             required
                           />
@@ -539,7 +483,7 @@
                 <div class="side-table-panel">
                   <div class="side-table-header">
                     <span><i class="bi bi-person-lines-fill"></i> ข้อมูลผู้ถือครองทรัพย์สิน</span>
-                    <span class="auto-badge">แสดงอัตโนมัติ</span>
+                    <span class="auto-badge">Snapshot ณ วันทำรายการ</span>
                   </div>
                   <table class="side-kv-table">
                     <tr>
@@ -563,8 +507,8 @@
                       <td><input type="text" id="rep-holder-mobile" class="form-control" readonly /></td>
                     </tr>
                     <tr>
-                      <th>อีเมลผู้ถือครอง</th>
-                      <td><input type="text" id="rep-holder-email" class="form-control" readonly /></td>
+                      <th>สถานที่ปฏิบัติงาน</th>
+                      <td><input type="text" id="rep-holder-location" class="form-control" readonly /></td>
                     </tr>
                   </table>
                 </div>
@@ -585,7 +529,7 @@
                     <select id="rep-location" class="form-control" onchange="onLocationChange()" required>
                       <option value="">-- เลือกศูนย์ซ่อม / สถานที่ --</option>
                     </select>
-                    <div style="display: grid; grid-template-columns: 1fr 140px; gap: 6px; margin-top: 6px;">
+                    <div class="location-sub-grid">
                       <input type="text" id="rep-location-address" class="form-control" placeholder="ที่อยู่ศูนย์ซ่อม" readonly />
                       <input type="text" id="rep-location-phone" class="form-control" placeholder="เบอร์โทร" readonly />
                     </div>
@@ -629,7 +573,7 @@
                 <span class="card-title-icon"><i class="bi bi-clock-history"></i></span>
                 ประวัติการส่งซ่อมทั้งหมด
               </h3>
-              <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <div class="filter-bar-inline">
                 <input
                   type="text"
                   id="search-repair"
@@ -655,7 +599,7 @@
                     <th>เลขที่เอกสาร</th>
                     <th>วันที่ส่งซ่อม</th>
                     <th>ทรัพย์สิน</th>
-                    <th>ผู้ถือครอง</th>
+                    <th>ผู้ถือครอง (ณ วันซ่อม)</th>
                     <th>อาการเสีย</th>
                     <th>สถานะ</th>
                     <th>จัดการ</th>
@@ -688,7 +632,7 @@
                     <th>ยี่ห้อ</th>
                     <th>รุ่น</th>
                     <th>Serial No.</th>
-                    <th>ผู้ถือครอง</th>
+                    <th>ผู้ถือครองปัจจุบัน</th>
                     <th>หน่วยงาน</th>
                     <th>สถานะ</th>
                   </tr>
@@ -747,7 +691,7 @@
                 <div class="form-group">
                   <label for="ch-new-holder-select">ผู้ถือครองใหม่ <span class="req-star">*</span></label>
                   <select id="ch-new-holder-select" class="form-control" onchange="onSelectNewHolder()" required>
-                    <option value="">-- เลือกผู้ถือครองใหม่ --</option>
+                    <option value="">-- เลือกผู้ถือครองใหม่จากรายชื่อพนักงาน --</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -800,27 +744,85 @@
           </div>
         </section>
 
-        <!-- ================= 6. MASTER DATA SECTION ================= -->
-        <section id="sec-master-data" class="page-section">
+        <!-- ================= 6. REPORTS SECTION ================= -->
+        <section id="sec-reports" class="page-section">
+          <div class="card-box">
+            <div class="card-header-flex">
+              <div>
+                <h3 class="card-title" style="margin-bottom: 2px;">
+                  <span class="card-title-icon"><i class="bi bi-file-earmark-bar-graph"></i></span>
+                  รายงานสรุปการส่งซ่อมและโอนย้ายทรัพย์สิน
+                </h3>
+                <div class="card-subtitle">กรองช่วงวันที่ สถานะ หรือประเภทรายงาน และส่งออกไฟล์ CSV สำหรับเปิดใน Excel</div>
+              </div>
+              <button type="button" class="btn btn-ais" onclick="exportReportCsv()">
+                <i class="bi bi-download"></i> ส่งออก CSV (Excel)
+              </button>
+            </div>
+
+            <div class="report-filter-grid">
+              <div class="form-group">
+                <label for="rep-filter-type">ประเภทรายงาน</label>
+                <select id="rep-filter-type" class="form-control" onchange="renderReportTable()">
+                  <option value="repairs">รายงานการส่งซ่อมทรัพย์สิน</option>
+                  <option value="transfers">รายงานการโอนย้ายผู้ถือครอง</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="rep-filter-from">ตั้งแต่วันที่</label>
+                <input type="date" id="rep-filter-from" class="form-control" onchange="renderReportTable()" />
+              </div>
+              <div class="form-group">
+                <label for="rep-filter-to">ถึงวันที่</label>
+                <input type="date" id="rep-filter-to" class="form-control" onchange="renderReportTable()" />
+              </div>
+              <div class="form-group">
+                <label for="rep-filter-status">สถานะ (เฉพาะใบส่งซ่อม)</label>
+                <select id="rep-filter-status" class="form-control" onchange="renderReportTable()">
+                  <option value="">ทุกสถานะ</option>
+                  <option value="รอส่งศูนย์ซ่อม">รอส่งศูนย์ซ่อม</option>
+                  <option value="กำลังซ่อม">กำลังซ่อม</option>
+                  <option value="ได้รับคืนแล้ว">ได้รับคืนแล้ว</option>
+                  <option value="ตัดจำหน่าย">ตัดจำหน่าย</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead id="report-table-head"></thead>
+                <tbody id="report-table-body">
+                  <tr>
+                    <td colspan="6" style="text-align:center; color:var(--text-muted);">กำลังโหลดข้อมูลรายงาน...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 7. MASTER DATA SECTION (ADMIN ONLY) ================= -->
+        <section id="sec-master-data" class="page-section admin-only-section">
           <div class="card-box">
             <div class="card-header-flex">
               <h3 class="card-title" style="margin-bottom: 0;">
-                <span class="card-title-icon"><i class="bi bi-people"></i></span>
-                ผู้ใช้งานระบบ (Users)
+                <span class="card-title-icon"><i class="bi bi-shield-check"></i></span>
+                ผู้ใช้งานระบบ (Users &amp; RBAC)
               </h3>
               <button type="button" class="btn btn-ais btn-sm" onclick="openAddMasterModal('user')">
-                <i class="bi bi-plus-lg"></i> เพิ่มผู้ใช้งาน
+                <i class="bi bi-plus-lg"></i> เพิ่มผู้ใช้งานระบบ
               </button>
             </div>
             <div class="table-responsive">
               <table>
                 <thead>
                   <tr>
-                    <th>Username / รหัสพนักงาน</th>
+                    <th>Username</th>
+                    <th>รหัสพนักงาน</th>
                     <th>ชื่อ-นามสกุล</th>
-                    <th>ตำแหน่ง</th>
-                    <th>สังกัด / หน่วยงาน</th>
+                    <th>สังกัด / แผนก</th>
                     <th>สิทธิ์</th>
+                    <th>สถานะ</th>
                   </tr>
                 </thead>
                 <tbody id="master-users-table"></tbody>
@@ -856,22 +858,22 @@
             <div class="card-box" style="margin-bottom: 0;">
               <div class="card-header-flex">
                 <h3 class="card-title" style="margin-bottom: 0;">
-                  <span class="card-title-icon"><i class="bi bi-building"></i></span>
-                  ผู้รับจ้าง / ซัพพลายเออร์
+                  <span class="card-title-icon"><i class="bi bi-people"></i></span>
+                  รายชื่อพนักงาน (ชีต Employees)
                 </h3>
-                <button type="button" class="btn btn-ais btn-sm" onclick="openAddMasterModal('vendor')">
-                  <i class="bi bi-plus-lg"></i> เพิ่มผู้รับจ้าง
-                </button>
               </div>
               <div class="table-responsive">
                 <table>
                   <thead>
                     <tr>
-                      <th>ชื่อผู้รับจ้าง</th>
+                      <th>รหัสพนักงาน</th>
+                      <th>ชื่อ-นามสกุล</th>
+                      <th>ตำแหน่ง</th>
+                      <th>แผนก / ส่วนงาน</th>
                       <th>เบอร์โทร</th>
                     </tr>
                   </thead>
-                  <tbody id="master-vendors-table"></tbody>
+                  <tbody id="master-employees-table"></tbody>
                 </table>
               </div>
             </div>
@@ -881,7 +883,7 @@
     </div>
   </div>
 
-  <!-- Print Area (A4 Half-Sheet) -->
+  <!-- Print Area (A4 Portrait Half-Sheet: ต้นฉบับ + สำเนา) -->
   <div id="print-area"></div>
 
   <!-- Scripts -->
