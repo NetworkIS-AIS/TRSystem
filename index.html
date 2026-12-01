@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.3/css/responsive.dataTables.min.css" />
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <!-- Toast Container -->
@@ -42,7 +42,7 @@
         </div>
 
         <h1 class="hope-auth-heading">เข้าสู่ระบบ</h1>
-        <p class="hope-auth-subtitle">ระบบบริหารจัดการทะเบียนทรัพย์สินและใบส่งซ่อมครุภัณฑ์</p>
+        <p class="hope-auth-subtitle">ระบบบริหารจัดการทะเบียนทรัพย์สินและใบส่งซ่อมทรัพย์สิน</p>
 
         <form id="login-form" onsubmit="handleLogin(event)">
           <div class="form-group" style="margin-bottom: 14px;">
@@ -118,7 +118,7 @@
         </p>
         <div class="hope-showcase-pills">
           <span class="hope-showcase-pill"><i class="bi bi-speedometer2"></i> แดชบอร์ดภาพรวม</span>
-          <span class="hope-showcase-pill"><i class="bi bi-tools"></i> ระบบส่งซ่อม</span>
+          <span class="hope-showcase-pill"><i class="bi bi-clock-history"></i> ประวัติการส่งซ่อม</span>
           <span class="hope-showcase-pill"><i class="bi bi-pc-display"></i> ทะเบียนทรัพย์สิน</span>
           <span class="hope-showcase-pill"><i class="bi bi-person-check"></i> เปลี่ยนผู้ถือครอง</span>
         </div>
@@ -152,15 +152,15 @@
           <i class="bi bi-file-earmark-plus"></i>
           <span class="nav-label">สร้างใบส่งซ่อม</span>
         </li>
-        <li class="nav-item" data-page="repair-list" data-tooltip="ระบบส่งซ่อม (Repair)" onclick="navigateTo('repair-list', this)">
-          <i class="bi bi-tools"></i>
-          <span class="nav-label">ระบบส่งซ่อม (Repair)</span>
+        <li class="nav-item" data-page="repair-list" data-tooltip="ประวัติการส่งซ่อม" onclick="navigateTo('repair-list', this)">
+          <i class="bi bi-clock-history"></i>
+          <span class="nav-label">ประวัติการส่งซ่อม</span>
         </li>
         <li class="nav-item" data-page="asset-list" data-tooltip="ทะเบียนทรัพย์สิน" onclick="navigateTo('asset-list', this)">
           <i class="bi bi-pc-display"></i>
           <span class="nav-label">ทะเบียนทรัพย์สิน</span>
         </li>
-        <li class="nav-item" data-page="change-holder" data-tooltip="เปลี่ยนผู้ถือครองครุภัณฑ์" onclick="navigateTo('change-holder', this)">
+        <li class="nav-item" data-page="change-holder" data-tooltip="เปลี่ยนผู้ถือครองทรัพย์สิน" onclick="navigateTo('change-holder', this)">
           <i class="bi bi-person-check"></i>
           <span class="nav-label">เปลี่ยนผู้ถือครอง</span>
         </li>
@@ -282,7 +282,7 @@
       <div class="hope-hero-banner">
         <div>
           <h2 class="hope-hero-title">BBFMN Portal V.1.0</h2>
-          <div id="hero-subtitle" class="hope-hero-sub">สรุปสถานะการส่งซ่อมครุภัณฑ์และรายการอัปเดตล่าสุด</div>
+          <div id="hero-subtitle" class="hope-hero-sub">สรุปสถานะการส่งซ่อมทรัพย์สินและรายการอัปเดตล่าสุด</div>
         </div>
         <button type="button" class="btn-hero-glass" onclick="navigateTo('create-repair')">
           <i class="bi bi-plus-circle"></i> สร้างใบส่งซ่อมใหม่
@@ -386,8 +386,8 @@
                   <tr>
                     <th>เลขที่เอกสาร</th>
                     <th>วันที่ส่งซ่อม</th>
-                    <th>เลขครุภัณฑ์</th>
-                    <th>รายละเอียดครุภัณฑ์</th>
+                    <th>เลขทรัพย์สิน</th>
+                    <th>รายละเอียดทรัพย์สิน</th>
                     <th>สถานะ</th>
                   </tr>
                 </thead>
@@ -409,14 +409,10 @@
                 <div>
                   <h3 class="card-title" style="margin-bottom: 4px;">
                     <span class="card-title-icon"><i class="bi bi-file-earmark-plus"></i></span>
-                    แบบฟอร์มบันทึกใบส่งซ่อมครุภัณฑ์
+                    แบบฟอร์มบันทึกใบส่งซ่อมทรัพย์สิน
                   </h3>
-                  <div class="vendor-sub-row">
-                    <label for="rep-vendor">ผู้รับจ้าง / ซัพพลายเออร์ <span class="req-star">*</span>:</label>
-                    <select id="rep-vendor" class="form-control" style="width: 240px;" onchange="onVendorChange()" required>
-                      <option value="">-- เลือกบริษัทผู้รับจ้าง --</option>
-                    </select>
-                    <input type="text" id="rep-vendor-phone" class="form-control" style="width: 165px;" placeholder="เบอร์โทรผู้รับจ้าง" readonly />
+                  <div style="font-size: 13px; color: var(--text-muted); margin-left: 38px;">
+                    ระบุรหัสพนักงานผู้ส่งและค้นหาเลขทรัพย์สินเพื่อดึงข้อมูลเข้าระบบอัตโนมัติ
                   </div>
                 </div>
 
@@ -436,25 +432,38 @@
                 <span id="asset-lock-msg"></span>
               </div>
 
-              <!-- ข้อมูลผู้ส่ง -->
+              <!-- ข้อมูลผู้ส่ง (ค้นหาจากรหัสพนักงาน) -->
               <div class="form-section-box">
                 <div class="form-section-header">
-                  <div class="form-section-title"><i class="bi bi-person-badge"></i> ข้อมูลผู้ส่งมอบครุภัณฑ์</div>
-                  <span class="auto-badge">ดึงข้อมูลอัตโนมัติ</span>
+                  <div class="form-section-title"><i class="bi bi-person-badge"></i> ข้อมูลผู้ส่งมอบทรัพย์สิน</div>
+                  <span class="auto-badge">ค้นหาจากรหัสพนักงาน</span>
                 </div>
                 <div class="sender-row-1">
                   <div class="form-group">
-                    <label for="rep-sender-name">ชื่อผู้ส่ง <span class="req-star">*</span></label>
-                    <select id="rep-sender-name" class="form-control" onchange="onSenderChange()" required>
-                      <option value="">-- เลือกผู้ส่ง --</option>
-                    </select>
+                    <label for="rep-sender-empid">รหัสพนักงานผู้ส่ง <span class="req-star">*</span></label>
+                    <div class="input-group">
+                      <input
+                        type="text"
+                        id="rep-sender-empid"
+                        class="form-control"
+                        placeholder="กรอกรหัสพนักงาน หรือ Username แล้วกดค้นหา"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupSenderByEmpId();}"
+                      />
+                      <button type="button" class="btn btn-ais" onclick="lookupSenderByEmpId()">
+                        <i class="bi bi-search"></i> ค้นหา
+                      </button>
+                    </div>
                   </div>
+                  <div class="form-group">
+                    <label for="rep-sender-name">ชื่อ-นามสกุลผู้ส่ง <span class="req-star">*</span></label>
+                    <input type="text" id="rep-sender-name" class="form-control" placeholder="แสดงชื่อผู้ส่งอัตโนมัติ" readonly required />
+                  </div>
+                </div>
+                <div class="sender-row-2" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
                   <div class="form-group">
                     <label for="rep-sender-position">ตำแหน่ง</label>
                     <input type="text" id="rep-sender-position" class="form-control" readonly />
                   </div>
-                </div>
-                <div class="sender-row-2">
                   <div class="form-group">
                     <label for="rep-sender-mobile">เบอร์โทรศัพท์มือถือ</label>
                     <input type="text" id="rep-sender-mobile" class="form-control" readonly />
@@ -470,19 +479,26 @@
                 </div>
               </div>
 
-              <!-- ข้อมูลครุภัณฑ์ & ผู้ถือครอง -->
+              <!-- ข้อมูลทรัพย์สินทั้งหมด & ผู้ถือครอง -->
               <div class="split-info-grid">
                 <div class="side-table-panel">
                   <div class="side-table-header">
-                    <span><i class="bi bi-pc-display"></i> ข้อมูลครุภัณฑ์</span>
-                    <span class="auto-badge">ค้นหาจากทะเบียน</span>
+                    <span><i class="bi bi-pc-display"></i> ข้อมูลทรัพย์สิน</span>
+                    <span class="auto-badge">ค้นหาจากทะเบียนทรัพย์สิน</span>
                   </div>
                   <table class="side-kv-table">
                     <tr>
-                      <th>เลขครุภัณฑ์ <span class="req-star">*</span></th>
+                      <th>เลขทรัพย์สิน <span class="req-star">*</span></th>
                       <td>
                         <div class="input-group">
-                          <input type="text" id="rep-asset-id" class="form-control" placeholder="เลขครุภัณฑ์ หรือ S/N" required />
+                          <input
+                            type="text"
+                            id="rep-asset-id"
+                            class="form-control"
+                            placeholder="กรอกเลขทรัพย์สิน หรือ S/N"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupAsset();}"
+                            required
+                          />
                           <button type="button" class="btn btn-ais" onclick="lookupAsset()">
                             <i class="bi bi-search"></i> ค้นหา
                           </button>
@@ -490,40 +506,65 @@
                       </td>
                     </tr>
                     <tr>
-                      <th>ชื่อครุภัณฑ์ <span class="req-star">*</span></th>
+                      <th>ชื่อทรัพย์สิน <span class="req-star">*</span></th>
                       <td><input type="text" id="rep-asset-name" class="form-control" required /></td>
                     </tr>
                     <tr>
+                      <th>ประเภท / หมวดหมู่</th>
+                      <td><input type="text" id="rep-asset-category" class="form-control" readonly /></td>
+                    </tr>
+                    <tr>
                       <th>ยี่ห้อ (Brand)</th>
-                      <td><input type="text" id="rep-asset-brand" class="form-control" /></td>
+                      <td><input type="text" id="rep-asset-brand" class="form-control" readonly /></td>
                     </tr>
                     <tr>
                       <th>รุ่น (Model)</th>
-                      <td><input type="text" id="rep-asset-model" class="form-control" /></td>
+                      <td><input type="text" id="rep-asset-model" class="form-control" readonly /></td>
                     </tr>
                     <tr>
                       <th>Serial No.</th>
-                      <td><input type="text" id="rep-asset-serial" class="form-control" /></td>
+                      <td><input type="text" id="rep-asset-serial" class="form-control" readonly /></td>
+                    </tr>
+                    <tr>
+                      <th>สถานที่ตั้งทรัพย์สิน</th>
+                      <td><input type="text" id="rep-asset-location" class="form-control" readonly /></td>
+                    </tr>
+                    <tr>
+                      <th>สถานะทรัพย์สิน</th>
+                      <td><input type="text" id="rep-asset-status" class="form-control" readonly /></td>
                     </tr>
                   </table>
                 </div>
 
                 <div class="side-table-panel">
                   <div class="side-table-header">
-                    <span><i class="bi bi-person-lines-fill"></i> ข้อมูลผู้ถือครองครุภัณฑ์</span>
+                    <span><i class="bi bi-person-lines-fill"></i> ข้อมูลผู้ถือครองทรัพย์สิน</span>
+                    <span class="auto-badge">แสดงอัตโนมัติ</span>
                   </div>
                   <table class="side-kv-table">
                     <tr>
-                      <th>ผู้ถือครองปัจจุบัน</th>
-                      <td><input type="text" id="rep-holder-name" class="form-control" /></td>
+                      <th>รหัสผู้ถือครอง</th>
+                      <td><input type="text" id="rep-holder-id" class="form-control" readonly /></td>
+                    </tr>
+                    <tr>
+                      <th>ชื่อผู้ถือครองปัจจุบัน</th>
+                      <td><input type="text" id="rep-holder-name" class="form-control" readonly /></td>
+                    </tr>
+                    <tr>
+                      <th>ตำแหน่งผู้ถือครอง</th>
+                      <td><input type="text" id="rep-holder-position" class="form-control" readonly /></td>
                     </tr>
                     <tr>
                       <th>หน่วยงาน / สังกัด</th>
-                      <td><input type="text" id="rep-holder-dept" class="form-control" /></td>
+                      <td><input type="text" id="rep-holder-dept" class="form-control" readonly /></td>
                     </tr>
                     <tr>
                       <th>เบอร์ติดต่อผู้ถือครอง</th>
-                      <td><input type="text" id="rep-holder-mobile" class="form-control" /></td>
+                      <td><input type="text" id="rep-holder-mobile" class="form-control" readonly /></td>
+                    </tr>
+                    <tr>
+                      <th>อีเมลผู้ถือครอง</th>
+                      <td><input type="text" id="rep-holder-email" class="form-control" readonly /></td>
                     </tr>
                   </table>
                 </div>
@@ -580,21 +621,21 @@
           </div>
         </section>
 
-        <!-- ================= 3. REPAIR LIST SECTION ================= -->
+        <!-- ================= 3. REPAIR HISTORY SECTION ================= -->
         <section id="sec-repair-list" class="page-section">
           <div class="card-box">
             <div class="card-header-flex">
               <h3 class="card-title" style="margin-bottom: 0;">
-                <span class="card-title-icon"><i class="bi bi-tools"></i></span>
-                รายการใบส่งซ่อมทั้งหมด
+                <span class="card-title-icon"><i class="bi bi-clock-history"></i></span>
+                ประวัติการส่งซ่อมทั้งหมด
               </h3>
               <div style="display: flex; flex-wrap: wrap; gap: 8px;">
                 <input
                   type="text"
                   id="search-repair"
                   class="form-control"
-                  style="width: 220px;"
-                  placeholder="ค้นหาเลขที่ / ครุภัณฑ์ / อาการ..."
+                  style="width: 230px;"
+                  placeholder="ค้นหาเลขที่ / ทรัพย์สิน / อาการ..."
                   oninput="renderRepairTable()"
                 />
                 <select id="filter-status" class="form-control" style="width: 175px;" onchange="renderRepairTable()">
@@ -613,7 +654,7 @@
                   <tr>
                     <th>เลขที่เอกสาร</th>
                     <th>วันที่ส่งซ่อม</th>
-                    <th>ครุภัณฑ์</th>
+                    <th>ทรัพย์สิน</th>
                     <th>ผู้ถือครอง</th>
                     <th>อาการเสีย</th>
                     <th>สถานะ</th>
@@ -635,15 +676,15 @@
           <div class="card-box">
             <h3 class="card-title">
               <span class="card-title-icon"><i class="bi bi-pc-display"></i></span>
-              ทะเบียนทรัพย์สิน / ครุภัณฑ์
+              ทะเบียนทรัพย์สิน
             </h3>
             <div class="table-responsive">
               <table id="asset-datatable" class="table is-striped is-hoverable">
                 <thead>
                   <tr>
                     <th></th>
-                    <th>เลขครุภัณฑ์</th>
-                    <th>ชื่อครุภัณฑ์</th>
+                    <th>เลขทรัพย์สิน</th>
+                    <th>ชื่อทรัพย์สิน</th>
                     <th>ยี่ห้อ</th>
                     <th>รุ่น</th>
                     <th>Serial No.</th>
@@ -667,19 +708,19 @@
           <div class="card-box">
             <h3 class="card-title">
               <span class="card-title-icon"><i class="bi bi-person-check"></i></span>
-              แบบฟอร์มเปลี่ยนผู้ถือครองครุภัณฑ์
+              แบบฟอร์มเปลี่ยนผู้ถือครองทรัพย์สิน
             </h3>
             <form id="change-holder-form" onsubmit="submitChangeHolder(event)">
               <div class="form-grid" style="margin-bottom: 14px;">
                 <div class="form-group span-2">
-                  <label for="ch-asset-select">เลือกครุภัณฑ์ <span class="req-star">*</span></label>
+                  <label for="ch-asset-select">เลือกทรัพย์สิน <span class="req-star">*</span></label>
                   <select id="ch-asset-select" class="form-control" onchange="onSelectAssetForHolderChange()" required>
-                    <option value="">-- เลือกครุภัณฑ์จากทะเบียน --</option>
+                    <option value="">-- เลือกทรัพย์สินจากทะเบียน --</option>
                   </select>
                 </div>
 
                 <div class="form-group">
-                  <label for="ch-asset-name">ชื่อครุภัณฑ์</label>
+                  <label for="ch-asset-name">ชื่อทรัพย์สิน</label>
                   <input type="text" id="ch-asset-name" class="form-control" readonly />
                 </div>
                 <div class="form-group">
@@ -734,14 +775,14 @@
           <div class="card-box">
             <h3 class="card-title">
               <span class="card-title-icon"><i class="bi bi-clock-history"></i></span>
-              ประวัติการเปลี่ยนผู้ถือครองครุภัณฑ์
+              ประวัติการเปลี่ยนผู้ถือครองทรัพย์สิน
             </h3>
             <div class="table-responsive">
               <table>
                 <thead>
                   <tr>
                     <th>วันที่โอนย้าย</th>
-                    <th>ครุภัณฑ์</th>
+                    <th>ทรัพย์สิน</th>
                     <th>ผู้ถือครองเดิม</th>
                     <th>ผู้ถือครองใหม่</th>
                     <th>เหตุผล</th>
@@ -775,7 +816,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Username / รหัส</th>
+                    <th>Username / รหัสพนักงาน</th>
                     <th>ชื่อ-นามสกุล</th>
                     <th>ตำแหน่ง</th>
                     <th>สังกัด / หน่วยงาน</th>
