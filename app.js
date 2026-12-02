@@ -455,8 +455,9 @@
     } else {
       homeView.style.display = 'none';
       otherView.style.display = 'flex';
-      $('#otherViewTitle').textContent = `กำลังแสดงหน้า: ${title}`;
-      $('#otherViewDesc').textContent = sub || `เนื้อหาสำหรับ ${title}`;
+      $('#otherViewModule').textContent = `เมนู: ${title}`;
+      $('#otherViewTitle').textContent = `${title} — Coming Soon`;
+      $('#otherViewDesc').textContent = sub || `โมดูล ${title} อยู่ระหว่างเตรียมฐานข้อมูลและหน้าจอการทำงาน`;
     }
   }
 
@@ -583,7 +584,12 @@
   $('#toggleSidebarBtn').addEventListener('click', () => setExpanded(isCollapsed()));
   $('#search').addEventListener('click', e => { if (isCollapsed()) setExpanded(true, true); else sinput.focus(); });
   sinput.addEventListener('input', filterProjects);
-
+  
+  $('#csBackHomeBtn').addEventListener('click', () => {
+    const homeBtn = $('.nav[data-page="Home"]');
+    if (homeBtn) activate(homeBtn);
+  });
+  
   $('#navs').addEventListener('click', e => {
     const sub = e.target.closest('[data-sub]');
     if (sub) {
