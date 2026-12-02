@@ -573,6 +573,7 @@
 
   /* ---------- dashboard events ---------- */
   $('#fullscreenBtn').addEventListener('click', toggleFullscreen);
+  $('#logoutTopBtn').addEventListener('click', openLogoutModal);
   $('#logo').addEventListener('click', () => { if (isCollapsed()) setExpanded(true); });
   $('#collapse').addEventListener('click', () => setExpanded(false));
   $('#toggleSidebarBtn').addEventListener('click', () => setExpanded(isCollapsed()));
