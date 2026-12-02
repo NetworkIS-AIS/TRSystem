@@ -261,10 +261,54 @@
         </div>
 
         <!-- OTHER PAGES PLACEHOLDER -->
-        <div id="otherView" style="display:none;flex-direction:column;gap:10px;">
-          <div id="otherViewTitle" style="font-size:15px;font-weight:700;color:#fff;">พร้อมสำหรับใส่เนื้อหาของหน้า</div>
-          <div id="otherViewDesc" style="font-size:13px;color:#bdd2f2;line-height:1.6;">
-            คลิกเมนู Home ทางซ้ายเพื่อกลับมายังหน้าการ์ดสรุป, 3D Donut Chart และ Bar Graph
+        <!-- OTHER PAGES (UNDER CONSTRUCTION / COMING SOON) -->
+        <div id="otherView" class="coming-soon-view" style="display:none;">
+          <div class="cs-card">
+            <div class="cs-badge-row">
+              <span class="cs-pill">UNDER CONSTRUCTION · COMING SOON</span>
+              <span class="cs-module" id="otherViewModule">โมดูลรอกำหนดฐานข้อมูล</span>
+            </div>
+
+            <div class="cs-graphic" aria-hidden="true">
+              <svg viewBox="0 0 120 84">
+                <defs>
+                  <linearGradient id="csGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#7dd3fc"/>
+                    <stop offset="55%" stop-color="#4a90f0"/>
+                    <stop offset="100%" stop-color="#34d399"/>
+                  </linearGradient>
+                </defs>
+                <polygon points="60,8 96,28 96,56 60,76 24,56 24,28" fill="rgba(74,144,240,.10)" stroke="url(#csGrad)" stroke-width="2"/>
+                <polygon points="60,22 82,34 82,50 60,62 38,50 38,34" fill="rgba(52,211,153,.10)" stroke="rgba(176,206,255,.45)" stroke-width="1.4"/>
+                <line x1="60" y1="8" x2="60" y2="22" stroke="#7dd3fc" stroke-width="1.6"/>
+                <line x1="96" y1="28" x2="82" y2="34" stroke="#7dd3fc" stroke-width="1.6"/>
+                <line x1="24" y1="28" x2="38" y2="34" stroke="#7dd3fc" stroke-width="1.6"/>
+                <circle cx="60" cy="42" r="6" fill="#34d399"/>
+              </svg>
+            </div>
+
+            <h2 class="cs-title" id="otherViewTitle">กำลังพัฒนาโมดูล</h2>
+            <p class="cs-desc" id="otherViewDesc">
+              หน้านี้กำลังเตรียมเชื่อมต่อฐานข้อมูลและแบบฟอร์มการทำงาน จะทยอยเปิดใช้งานทีละเมนู
+            </p>
+
+            <div class="cs-progress-wrap">
+              <div class="cs-progress-meta">
+                <span>สถานะการเตรียมระบบ</span>
+                <strong>รอเชื่อมต่อฐานข้อมูล</strong>
+              </div>
+              <div class="cs-progress-track">
+                <div class="cs-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="cs-tags">
+              <span class="cs-tag">Database Schema</span>
+              <span class="cs-tag">Form &amp; Workflow</span>
+              <span class="cs-tag">History &amp; Logs</span>
+            </div>
+
+            <button type="button" class="cs-back-btn" id="csBackHomeBtn">กลับหน้า Home</button>
           </div>
         </div>
       </div>
