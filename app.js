@@ -464,9 +464,6 @@
     if (on === !isCollapsed()) { if (on && focusSearch) sinput.focus(); return; }
     sidebar.classList.add('morph');
     sidebar.classList.toggle('expanded', on); sidebar.classList.toggle('collapsed', !on);
-    $('#contentBadge').textContent = on
-      ? 'โหมดเมนูขยาย (300px + พื้นที่ที่เหลือ)'
-      : 'โหมดเมนูย่อ (100px + พื้นที่ที่เหลือ)';
     dock.forEach(d => { d.s = d.t = 1; d.el.style.setProperty('--s', 1); });
     hideTip(); closePop(); if (!on) sinput.blur();
     clearTimeout(morphT); morphT = setTimeout(() => sidebar.classList.remove('morph'), 1000);
