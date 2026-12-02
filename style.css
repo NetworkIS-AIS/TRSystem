@@ -630,3 +630,78 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 .panel .empty {
   display: none !important;
 }
+
+/* ---------- Under Construction / Coming Soon View ---------- */
+.coming-soon-view{
+  flex:1 1 auto;min-height:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:8px 0;
+}
+.cs-card{
+  width:100%;max-width:540px;
+  border-radius:24px;
+  border:1px solid rgba(176,206,255,.22);
+  background:linear-gradient(180deg,rgba(32,56,98,.36),rgba(10,17,34,.72));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 16px 36px rgba(0,0,0,.32);
+  padding:22px 24px;
+  text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.cs-badge-row{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+}
+.cs-pill{
+  padding:4px 10px;border-radius:999px;
+  font-size:10.5px;font-weight:800;letter-spacing:.06em;
+  color:#fde68a;
+  background:rgba(245,158,11,.14);
+  border:1px solid rgba(251,191,36,.32);
+}
+.cs-module{
+  padding:4px 10px;border-radius:999px;
+  font-size:11px;font-weight:700;color:#bae6fd;
+  background:rgba(56,189,248,.12);
+  border:1px solid rgba(125,211,252,.26);
+}
+.cs-graphic{
+  width:110px;height:76px;
+  display:grid;place-items:center;
+  margin:2px 0;
+}
+.cs-graphic svg{width:100%;height:100%;overflow:visible}
+.cs-title{margin:0;font-size:18px;font-weight:800;color:#fff}
+.cs-desc{margin:0;max-width:440px;font-size:12.5px;line-height:1.6;color:#bdd2f2}
+.cs-progress-wrap{width:100%;max-width:380px;margin-top:4px}
+.cs-progress-meta{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;color:#bdd2f2;margin-bottom:6px;
+}
+.cs-progress-meta strong{color:#6ee7b7;font-weight:700}
+.cs-progress-track{
+  width:100%;height:7px;border-radius:999px;
+  background:rgba(255,255,255,.10);
+  overflow:hidden;
+}
+.cs-progress-fill{
+  width:35%;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#4a90f0,#34d399);
+}
+.cs-tags{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  margin-top:2px;
+}
+.cs-tag{
+  padding:4px 10px;border-radius:10px;
+  font-size:11px;font-weight:600;color:#dce8f8;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(176,206,255,.14);
+}
+.cs-back-btn{
+  margin-top:6px;height:36px;padding:0 16px;border-radius:13px;border:0;
+  background:linear-gradient(150deg,#4a90f0,#1d56b8);
+  color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;
+  box-shadow:0 8px 20px rgba(29,86,184,.35),inset 0 1px 0 rgba(255,255,255,.32);
+  transition:filter .2s,transform .2s;
+}
+.cs-back-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+
