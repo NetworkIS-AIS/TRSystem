@@ -425,11 +425,13 @@
 
   /* ---------- rail ---------- */
   const RAIL = {
-    Home:               [['plus','Create'], ['refresh','Refresh'], ['share','Share']],
-    ระบบส่งซ่อม:         [['plus','สร้างใบส่งซ่อม'], ['upload','Import'], ['filter','Filter']],
-    เปลี่ยนแปลงผู้ถือครอง: [['plus','สร้างใบถือครองทรัพย์สิน'], ['bars','Insights'], ['download','Export']],
-    รื้อถอนอุปกรณ์:     [['plus','สร้างใบรื้อถอนอุปกรณ์'], ['bars','ประวัติการรื้อถอน'], ['download','Export']],
-    Report:             [['plus','Create'], ['download','Export'], ['print','Print']]
+    Home:             [['plus','Create'], ['refresh','Refresh'], ['share','Share']],
+    คลังอุปกรณ์:      [['plus','เบิก-ยืม-คืน'], ['upload','เพิ่มอุปกรณ์ในคลัง'], ['filter','อุปกรณ์คงเหลือ']],
+    ระบบส่งซ่อม:       [['plus','สร้างใบส่งซ่อม'], ['upload','Import'], ['filter','Filter']],
+    ทรัพย์สินถือครอง: [['plus','สร้างใบถือครองทรัพย์สิน'], ['bars','Insights'], ['download','Export']],
+    รื้อถอนอุปกรณ์:   [['plus','สร้างใบรื้อถอนอุปกรณ์'], ['bars','ประวัติการรื้อถอน'], ['download','Export']],
+    การบำรุงรักษา:    [['plus','บันทึกการบำรุงรักษา'], ['bars','Insights'], ['download','Export']],
+    Report:           [['plus','Create'], ['download','Export'], ['print','Print']]
   };
   function renderRail(page) {
     const box = $('#railBtns');
@@ -479,9 +481,11 @@
   }
   function closeOtherSubmenus(exceptBtnId) {
     const groups = [
+      ['#inventoryBtn', '#inventorySub'],
       ['#repairBtn', '#repairSub'],
       ['#holderBtn', '#holderSub'],
-      ['#dismantleBtn', '#dismantleSub']
+      ['#dismantleBtn', '#dismantleSub'],
+      ['#maintenanceBtn', '#maintenanceSub']
     ];
     groups.forEach(([bId, sId]) => {
       if (bId !== exceptBtnId) {
@@ -515,13 +519,16 @@
     setActive(btn); renderRail(page);
     renderView(page, page === 'Home' ? 'ภาพรวมระบบและสถานะการทำงานล่าสุด' : `กำลังแสดงหน้า ${page}`, page === 'Home');
 
-    if (btn.id === 'repairBtn' || btn.id === 'holderBtn' || btn.id === 'dismantleBtn') {
+    const subMap = {
+      inventoryBtn: '#inventorySub',
+      repairBtn: '#repairSub',
+      holderBtn: '#holderSub',
+      dismantleBtn: '#dismantleSub',
+      maintenanceBtn: '#maintenanceSub'
+    };
+
+    if (subMap[btn.id]) {
       closeOtherSubmenus('#' + btn.id);
-      const subMap = {
-        repairBtn: '#repairSub',
-        holderBtn: '#holderSub',
-        dismantleBtn: '#dismantleSub'
-      };
       toggleSubmenu('#' + btn.id, subMap[btn.id]);
     } else {
       closeOtherSubmenus(null);
