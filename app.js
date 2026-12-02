@@ -455,9 +455,7 @@
     } else {
       homeView.style.display = 'none';
       otherView.style.display = 'flex';
-      $('#otherViewModule').textContent = `เมนู: ${title}`;
-      $('#otherViewTitle').textContent = `${title} — Coming Soon`;
-      $('#otherViewDesc').textContent = sub || `โมดูล ${title} อยู่ระหว่างเตรียมฐานข้อมูลและหน้าจอการทำงาน`;
+      $('#otherViewTitle').textContent = title;
     }
   }
 
