@@ -5,6 +5,20 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---------- Supabase Auth Config & State ---------- */
+  const SUPABASE_URL = 'https://fsxyvpcamnskexkrflpi.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzeHl2cGNhbW5za2V4a3JmbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjA2MTAsImV4cCI6MjExMTc5NjYxMH0.gLqkBY4C1WmhszzhZTUvOU6hXK5tx4b4vhml2Pw0XaM';
+
+  const supabaseClient = window.supabase
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  const authState = {
+    session: null,
+    employee: null, // ข้อมูลจาก public.employees: { emp_id, fullname_th, role, ... }
+    isTransitioning: false
+  };
+
   /* ---------- icons ---------- */
   const ICON = {
     leaf:'<path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/>',
@@ -37,7 +51,8 @@
 
   /* ---------- sky ---------- */
   (() => {
-    const box = $('#stars'); let h = '';
+    const box = $('#stars'); if (!box) return;
+    let h = '';
     for (let i = 0; i < 90; i++) {
       const s = Math.random() < .12 ? 2 : 1;
       h += `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;--d:${3+Math.random()*6}s;animation-delay:-${Math.random()*6}s"></i>`;
@@ -243,9 +258,6 @@
   const W_COL = 100, W_EXP = 300, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
-  const TEST_USER = 'admin';
-  const TEST_PASS = 'Admin@560827';
-
   const projects = [
     { n:'Solar rollout', c:'#f6b94c', k:12 },
     { n:'Fleet electrification', c:'#34d399', k:8 },
@@ -266,6 +278,141 @@
       plist.appendChild(b);
     });
     buildDock(); filterProjects();
+  }
+
+  /* ---------- Supabase Auth & Employee Profile Helpers ---------- */
+  function setLoginError(message = '') {
+    const errEl = $('#loginError');
+    if (!errEl) return;
+    if (message) {
+      errEl.textContent = message;
+      errEl.classList.add('show');
+    } else {
+      errEl.classList.remove('show');
+    }
+  }
+
+  async function fetchAndLinkEmployeeProfile() {
+    if (!supabaseClient) {
+      throw new Error('ไม่พบ Supabase SDK กรุณาตรวจสอบการโหลดสคริปต์');
+    }
+
+    const { data, error } = await supabaseClient.rpc('link_my_employee_profile');
+    if (error) {
+      console.error('link_my_employee_profile error:', error);
+      throw new Error('ไม่สามารถดึงข้อมูลพนักงานจากฐานข้อมูลได้');
+    }
+
+    if (!data) {
+      throw new Error('ไม่พบข้อมูลพนักงานที่เปิดใช้งานในระบบ กรุณาติดต่อผู้ดูแลระบบ');
+    }
+
+    authState.employee = data;
+    return data;
+  }
+
+  function applyRolePermissions(role) {
+    const isAdmin = role === 'admin';
+
+    $$('[data-admin-only="true"]').forEach(el => {
+      el.classList.toggle('hidden', !isAdmin);
+      if (el.style) el.style.display = isAdmin ? '' : 'none';
+    });
+
+    $$('[data-action="delete"]').forEach(btn => {
+      btn.disabled = !isAdmin;
+      btn.classList.toggle('hidden', !isAdmin);
+      if (btn.style) btn.style.display = isAdmin ? '' : 'none';
+    });
+  }
+
+  function renderEmployeeInfo(employee) {
+    const displayName = employee.fullname_th || employee.fullname_en || employee.email;
+    const roleUpper = String(employee.role || 'staff').toUpperCase();
+
+    const nameEl = $('#currentUserName');
+    const roleEl = $('#currentUserRole');
+    const empIdEl = $('#currentEmpId');
+
+    if (nameEl) nameEl.textContent = displayName;
+    if (roleEl) roleEl.textContent = roleUpper;
+    if (empIdEl) empIdEl.textContent = employee.emp_id || '';
+
+    // อัปเดตชื่อ/รายละเอียดใน popover ของ #me ถ้ามีองค์ประกอบที่ตรงกัน
+    const popName = $('#popUserName, .pop-name');
+    const popSub = $('#popUserSub, .pop-sub, .pop-role');
+    if (popName) popName.textContent = displayName;
+    if (popSub) popSub.textContent = `${employee.emp_id || ''} · ${roleUpper}${employee.section ? ` · ${employee.section}` : ''}`;
+
+    applyRolePermissions(employee.role);
+  }
+
+  function enterAppShell(employee, showToast = false) {
+    setLoginError('');
+    loginScreen?.classList.add('hidden');
+    appShell?.classList.remove('locked');
+    renderEmployeeInfo(employee);
+    render3DDonut();
+    initHomeBarChart();
+    buildDock();
+    kick(1000);
+    if (showToast) {
+      notify(`เข้าสู่ระบบสำเร็จ (${employee.fullname_th} · ${employee.role})`);
+    }
+  }
+
+  function exitToLoginScreen(clearPassword = true) {
+    authState.session = null;
+    authState.employee = null;
+    applyRolePermissions(null);
+    const passInput = $('#loginPass');
+    if (passInput && clearPassword) passInput.value = '';
+    appShell?.classList.add('locked');
+    loginScreen?.classList.remove('hidden');
+    $('#loginUser')?.focus();
+  }
+
+  async function signInEmployee(email, password) {
+    if (!supabaseClient) {
+      throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
+    }
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      throw new Error('กรุณากรอกอีเมลและรหัสผ่าน');
+    }
+
+    authState.isTransitioning = true;
+    try {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: cleanEmail,
+        password
+      });
+
+      if (error) {
+        throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+      }
+
+      authState.session = data.session;
+      const employee = await fetchAndLinkEmployeeProfile();
+      enterAppShell(employee, true);
+      return employee;
+    } finally {
+      authState.isTransitioning = false;
+    }
+  }
+
+  async function signOutEmployee() {
+    authState.isTransitioning = true;
+    try {
+      if (supabaseClient) {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) console.error('signOut error:', error);
+      }
+      exitToLoginScreen(true);
+      notify('ออกจากระบบแล้ว');
+    } finally {
+      authState.isTransitioning = false;
+    }
   }
 
   /* ---------- dock ---------- */
@@ -397,6 +544,7 @@
     const btn = $('#fullscreenBtn');
     const lbl = $('#fullscreenLabel');
     const ico = $('#fullscreenIcon');
+    if (!btn || !lbl || !ico) return;
     btn.setAttribute('aria-pressed', String(active));
     lbl.textContent = active ? 'Exit full screen' : 'Full screen';
     ico.innerHTML = active
@@ -545,32 +693,36 @@
     empty.style.display = vis || isCollapsed() ? 'none' : 'block';
   }
 
-  /* ---------- login events ---------- */
-  $('#fillDemoBtn').addEventListener('click', () => {
-    $('#loginUser').value = TEST_USER;
-    $('#loginPass').value = TEST_PASS;
-    $('#loginError').classList.remove('show');
+  /* ---------- login & auth events ---------- */
+  $('#fillDemoBtn')?.addEventListener('click', () => {
+    const emailInput = $('#loginUser');
+    if (emailInput && authState.employee?.email) {
+      emailInput.value = authState.employee.email;
+    }
+    setLoginError('');
   });
-  $('#togglePassBtn').addEventListener('click', () => {
+
+  $('#togglePassBtn')?.addEventListener('click', () => {
     const passInput = $('#loginPass');
-    const isPass = passInput.type === 'password';
-    passInput.type = isPass ? 'text' : 'password';
+    if (!passInput) return;
+    passInput.type = passInput.type === 'password' ? 'text' : 'password';
   });
-  $('#loginForm').addEventListener('submit', e => {
+
+  $('#loginForm')?.addEventListener('submit', async e => {
     e.preventDefault();
-    const u = $('#loginUser').value.trim();
-    const p = $('#loginPass').value;
-    if (u === TEST_USER && p === TEST_PASS) {
-      $('#loginError').classList.remove('show');
-      loginScreen.classList.add('hidden');
-      appShell.classList.remove('locked');
-      render3DDonut();
-      initHomeBarChart();
-      buildDock();
-      kick(1000);
-      notify('เข้าสู่ระบบสำเร็จ (admin)');
-    } else {
-      $('#loginError').classList.add('show');
+    setLoginError('');
+
+    const emailVal = $('#loginUser')?.value || '';
+    const passVal = $('#loginPass')?.value || '';
+    const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+
+    try {
+      if (submitBtn) submitBtn.disabled = true;
+      await signInEmployee(emailVal, passVal);
+    } catch (err) {
+      setLoginError(err.message || 'ไม่สามารถเข้าสู่ระบบได้');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 
@@ -582,12 +734,12 @@
   $('#toggleSidebarBtn').addEventListener('click', () => setExpanded(isCollapsed()));
   $('#search').addEventListener('click', e => { if (isCollapsed()) setExpanded(true, true); else sinput.focus(); });
   sinput.addEventListener('input', filterProjects);
-  
+
   $('#csBackHomeBtn').addEventListener('click', () => {
     const homeBtn = $('.nav[data-page="Home"]');
     if (homeBtn) activate(homeBtn);
   });
-  
+
   $('#navs').addEventListener('click', e => {
     const sub = e.target.closest('[data-sub]');
     if (sub) {
@@ -621,13 +773,9 @@
     closePop();
   });
   $('#cancelLogoutBtn').addEventListener('click', closeLogoutModal);
-  $('#confirmLogoutBtn').addEventListener('click', () => {
+  $('#confirmLogoutBtn').addEventListener('click', async () => {
     closeLogoutModal();
-    $('#loginPass').value = '';
-    appShell.classList.add('locked');
-    loginScreen.classList.remove('hidden');
-    $('#loginUser').focus();
-    notify('ออกจากระบบแล้ว');
+    await signOutEmployee();
   });
   logoutModal.addEventListener('click', e => {
     if (e.target === logoutModal) closeLogoutModal();
@@ -664,10 +812,53 @@
     kick(400);
   });
 
-  /* ---------- init ---------- */
+  /* ---------- init & session restore ---------- */
+  async function restoreSessionOnLoad() {
+    if (!supabaseClient) {
+      exitToLoginScreen(false);
+      return;
+    }
+
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error || !data?.session) {
+      exitToLoginScreen(false);
+      return;
+    }
+
+    authState.session = data.session;
+    try {
+      const employee = await fetchAndLinkEmployeeProfile();
+      enterAppShell(employee, false);
+    } catch (err) {
+      console.error('Session profile restore error:', err);
+      await supabaseClient.auth.signOut();
+      exitToLoginScreen(false);
+    }
+  }
+
+  supabaseClient?.auth.onAuthStateChange(async (event, session) => {
+    if (authState.isTransitioning) return;
+    authState.session = session;
+
+    if (event === 'SIGNED_OUT' || !session) {
+      exitToLoginScreen(false);
+      return;
+    }
+
+    if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && !authState.employee) {
+      try {
+        const employee = await fetchAndLinkEmployeeProfile();
+        enterAppShell(employee, false);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  });
+
   renderProjects(); renderRail('Home'); render3DDonut();
   const init = () => { buildDock(); kick(800); };
   init();
+  restoreSessionOnLoad();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(500));
   addEventListener('load', init);
 })();
