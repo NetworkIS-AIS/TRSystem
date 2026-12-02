@@ -1,4 +1,4 @@
-(() => {
+  (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -9,13 +9,18 @@
   const SUPABASE_URL = 'https://fsxyvpcamnskexkrflpi.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzeHl2cGNhbW5za2V4a3JmbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjA2MTAsImV4cCI6MjExMTc5NjYxMH0.gLqkBY4C1WmhszzhZTUvOU6hXK5tx4b4vhml2Pw0XaM';
 
-  const supabaseClient = window.supabase
+  const hasValidConfig =
+    Boolean(window.supabase) &&
+    !SUPABASE_URL.includes('YOUR-PROJECT-REF') &&
+    !SUPABASE_ANON_KEY.includes('YOUR-SUPABASE-ANON-KEY');
+
+  const supabaseClient = hasValidConfig
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
   const authState = {
     session: null,
-    employee: null, // ข้อมูลจาก public.employees: { emp_id, fullname_th, role, ... }
+    employee: null,
     isTransitioning: false
   };
 
@@ -294,7 +299,7 @@
 
   async function fetchAndLinkEmployeeProfile() {
     if (!supabaseClient) {
-      throw new Error('ไม่พบ Supabase SDK กรุณาตรวจสอบการโหลดสคริปต์');
+      throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
     }
 
     const { data, error } = await supabaseClient.rpc('link_my_employee_profile');
@@ -338,7 +343,6 @@
     if (roleEl) roleEl.textContent = roleUpper;
     if (empIdEl) empIdEl.textContent = employee.emp_id || '';
 
-    // อัปเดตชื่อ/รายละเอียดใน popover ของ #me ถ้ามีองค์ประกอบที่ตรงกัน
     const popName = $('#popUserName, .pop-name');
     const popSub = $('#popUserSub, .pop-sub, .pop-role');
     if (popName) popName.textContent = displayName;
@@ -694,14 +698,6 @@
   }
 
   /* ---------- login & auth events ---------- */
-  $('#fillDemoBtn')?.addEventListener('click', () => {
-    const emailInput = $('#loginUser');
-    if (emailInput && authState.employee?.email) {
-      emailInput.value = authState.employee.email;
-    }
-    setLoginError('');
-  });
-
   $('#togglePassBtn')?.addEventListener('click', () => {
     const passInput = $('#loginPass');
     if (!passInput) return;
