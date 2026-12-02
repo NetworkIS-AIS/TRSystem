@@ -92,19 +92,27 @@
         <kbd class="kbd">⌘K</kbd>
       </div>
 
-      <nav class="navs" id="navs" aria-label="Main menu">
+<nav class="navs" id="navs" aria-label="Main menu">
         <button class="dock nav on" data-page="Home" data-tip="Home" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">Home</span></button>
+        <div>
+          <button class="dock nav" id="inventoryBtn" data-page="คลังอุปกรณ์" data-tip="คลังอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">คลังอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="inventorySub"><div><button data-sub="เบิก-ยืม-คืน">เบิก-ยืม-คืน</button><button data-sub="ประวัติเบิก-ยืม-คืน">ประวัติเบิก-ยืม-คืน</button><button data-sub="เพิ่มอุปกรณ์ในคลัง">เพิ่มอุปกรณ์ในคลัง</button><button data-sub="อุปกรณ์คงเหลือ">อุปกรณ์คงเหลือ</button></div></div>
+        </div>
         <div>
           <button class="dock nav" id="repairBtn" data-page="ระบบส่งซ่อม" data-tip="ระบบส่งซ่อม" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">ระบบส่งซ่อม</span><span class="caret" data-i="chevD"></span></button>
           <div class="sub" id="repairSub"><div><button data-sub="สร้างใบส่งซ่อม">สร้างใบส่งซ่อม</button><button data-sub="ประวัติซ่อม">ประวัติซ่อม</button></div></div>
         </div>
         <div>
-          <button class="dock nav" id="holderBtn" data-page="เปลี่ยนแปลงผู้ถือครอง" data-tip="เปลี่ยนแปลงผู้ถือครอง" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="analyze"></span><span class="lbl">เปลี่ยนแปลงผู้ถือครอง</span><span class="caret" data-i="chevD"></span></button>
+          <button class="dock nav" id="holderBtn" data-page="ทรัพย์สินถือครอง" data-tip="ทรัพย์สินถือครอง" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="analyze"></span><span class="lbl">ทรัพย์สินถือครอง</span><span class="caret" data-i="chevD"></span></button>
           <div class="sub" id="holderSub"><div><button data-sub="สร้างใบถือครองทรัพย์สิน">สร้างใบถือครองทรัพย์สิน</button><button data-sub="ประวัติการถือครอง">ประวัติการถือครอง</button></div></div>
         </div>
         <div>
           <button class="dock nav" id="dismantleBtn" data-page="รื้อถอนอุปกรณ์" data-tip="รื้อถอนอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">รื้อถอนอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
           <div class="sub" id="dismantleSub"><div><button data-sub="สร้างใบรื้อถอนอุปกรณ์">สร้างใบรื้อถอนอุปกรณ์</button><button data-sub="ประวัติการรื้อถอน">ประวัติการรื้อถอน</button></div></div>
+        </div>
+        <div>
+          <button class="dock nav" id="maintenanceBtn" data-page="การบำรุงรักษา" data-tip="การบำรุงรักษา" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">การบำรุงรักษา</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="maintenanceSub"><div><button data-sub="เครื่องปรับอากาศ">เครื่องปรับอากาศ</button><button data-sub="สารทำความเย็น">สารทำความเย็น</button><button data-sub="เครื่องปั่นไฟ">เครื่องปั่นไฟ</button><button data-sub="ถังดับเพลิง">ถังดับเพลิง</button></div></div>
         </div>
         <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">Report</span><span class="bdot"></span><span class="count">3</span></button>
       </nav>
