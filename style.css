@@ -615,3 +615,12 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   filter:drop-shadow(0 0 5px rgba(251,113,133,.55));
 }
 
+.content-badge.db-badge{
+  display:inline-flex;align-items:center;gap:7px;
+}
+.db-dot{
+  width:8px;height:8px;flex:0 0 8px;border-radius:50%;
+  background:#34d399;
+  box-shadow:0 0 10px #34d399,0 0 4px rgba(52,211,153,.85);
+}
+
