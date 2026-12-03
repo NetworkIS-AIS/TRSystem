@@ -1,4 +1,4 @@
-  (() => {
+(() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -8,6 +8,9 @@
   /* ---------- Supabase Auth Config & State ---------- */
   const SUPABASE_URL = 'https://fsxyvpcamnskexkrflpi.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzeHl2cGNhbW5za2V4a3JmbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjA2MTAsImV4cCI6MjExMTc5NjYxMH0.gLqkBY4C1WmhszzhZTUvOU6hXK5tx4b4vhml2Pw0XaM';
+
+  const FREE_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024; // 1 GB (Free plan)
+  const STORAGE_RING_CIRCUMFERENCE = 2 * Math.PI * 19; // r = 19 -> ~119.38
 
   const hasValidConfig =
     Boolean(window.supabase) &&
@@ -285,6 +288,45 @@
     buildDock(); filterProjects();
   }
 
+  /* ---------- Supabase Storage Usage ---------- */
+  async function refreshStorageUsage(showToastOnClick = false) {
+    if (!supabaseClient) return;
+
+    const { data, error } = await supabaseClient.rpc('get_storage_usage');
+    if (error || !data) {
+      console.warn('get_storage_usage error:', error);
+      return;
+    }
+
+    const usedBytes = Number(data.used_bytes || 0);
+    const freeBytes = Math.max(0, FREE_STORAGE_QUOTA_BYTES - usedBytes);
+    const freeGb = (freeBytes / (1024 ** 3)).toFixed(2);
+    const usedPct = Math.min(100, (usedBytes / FREE_STORAGE_QUOTA_BYTES) * 100);
+    const freePct = Math.max(0, 100 - usedPct);
+    const usedPctLabel = usedPct > 0 && usedPct < 0.1 ? '<0.1%' : `${usedPct.toFixed(1)}%`;
+
+    const titleEl = $('#storageTitle');
+    const metaEl = $('#storageMeta');
+    const proBox = $('#pro');
+    const ringProgress = $('#pro svg.r circle:last-of-type');
+
+    if (titleEl) titleEl.textContent = 'File storage on SupaBase';
+    if (metaEl) metaEl.textContent = `เหลือ ${freeGb} GB · ${usedPctLabel} used (เหลือ ${freePct.toFixed(1)}%)`;
+    if (proBox) proBox.dataset.tip = `File storage on SupaBase · เหลือ ${freeGb} GB (${usedPctLabel} used)`;
+
+    if (ringProgress) {
+      const dashLen = (usedPct / 100) * STORAGE_RING_CIRCUMFERENCE;
+      ringProgress.setAttribute(
+        'stroke-dasharray',
+        `${dashLen.toFixed(1)} ${STORAGE_RING_CIRCUMFERENCE.toFixed(1)}`
+      );
+    }
+
+    if (showToastOnClick) {
+      notify(`Storage เหลือ ${freeGb} GB (${usedPctLabel} used)`);
+    }
+  }
+
   /* ---------- Supabase Auth & Employee Profile Helpers ---------- */
   function setLoginError(message = '') {
     const errEl = $('#loginError');
@@ -334,19 +376,24 @@
   function renderEmployeeInfo(employee) {
     const displayName = employee.fullname_th || employee.fullname_en || employee.email;
     const roleUpper = String(employee.role || 'staff').toUpperCase();
+    const initials = (displayName || 'US')
+      .replace(/[^A-Za-zก-๙]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || 'US';
 
     const nameEl = $('#currentUserName');
     const roleEl = $('#currentUserRole');
-    const empIdEl = $('#currentEmpId');
+    const popName = $('#popUserName');
+    const popSub = $('#popUserSub');
+    const meAvatar = $('#me .avatar');
+    const popAvatar = $('#pop .av');
 
     if (nameEl) nameEl.textContent = displayName;
-    if (roleEl) roleEl.textContent = roleUpper;
-    if (empIdEl) empIdEl.textContent = employee.emp_id || '';
-
-    const popName = $('#popUserName, .pop-name');
-    const popSub = $('#popUserSub, .pop-sub, .pop-role');
+    if (roleEl) roleEl.textContent = `${roleUpper}${employee.section ? ` · ${employee.section}` : ''}`;
     if (popName) popName.textContent = displayName;
-    if (popSub) popSub.textContent = `${employee.emp_id || ''} · ${roleUpper}${employee.section ? ` · ${employee.section}` : ''}`;
+    if (popSub) popSub.textContent = `${employee.emp_id || ''} · ${roleUpper} · Online`;
+    if (meAvatar) meAvatar.innerHTML = `${initials}<i></i>`;
+    if (popAvatar) popAvatar.textContent = initials;
 
     applyRolePermissions(employee.role);
   }
@@ -356,6 +403,7 @@
     loginScreen?.classList.add('hidden');
     appShell?.classList.remove('locked');
     renderEmployeeInfo(employee);
+    refreshStorageUsage(false);
     render3DDonut();
     initHomeBarChart();
     buildDock();
@@ -755,8 +803,9 @@
     kick(600);
   });
   $('#railBtns').addEventListener('click', e => { const b = e.target.closest('.rbtn'); if (b) notify(`${b.dataset.act} quick action`); });
-  $('#upgrade').addEventListener('click', e => { e.stopPropagation(); notify('SITHUB Pro preview coming soon'); });
-  $('#pro').addEventListener('click', () => { if (isCollapsed()) notify('Go Pro · 72% used'); });
+  $('#pro')?.addEventListener('click', () => {
+    refreshStorageUsage(isCollapsed());
+  });
   $('#me').addEventListener('click', e => { e.stopPropagation(); togglePop(); });
   pop.addEventListener('click', e => {
     const b = e.target.closest('[data-pop]');
@@ -791,7 +840,7 @@
   });
 
   document.addEventListener('keydown', e => {
-    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    const mod = e.metaKey || e.ctrlKey, k = (e.key || '').toLowerCase();
     if (mod && k === 'b') { e.preventDefault(); setExpanded(isCollapsed()); }
     else if (mod && k === 'k') { e.preventDefault(); setExpanded(true, true); }
     else if (e.key === 'Escape') {
@@ -858,40 +907,3 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(500));
   addEventListener('load', init);
 })();
-
-const FREE_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024; // 1 GB (Free plan)
-const STORAGE_RING_CIRCUMFERENCE = 2 * Math.PI * 19; // r = 19 -> ~119.38
-
-async function refreshStorageUsage() {
-  if (!supabaseClient) return;
-
-  const { data, error } = await supabaseClient.rpc('get_storage_usage');
-  if (error || !data) {
-    console.warn('get_storage_usage error:', error);
-    return;
-  }
-
-  const usedBytes = Number(data.used_bytes || 0);
-  const freeBytes = Math.max(0, FREE_STORAGE_QUOTA_BYTES - usedBytes);
-  const freeGb = (freeBytes / (1024 ** 3)).toFixed(2);
-  const usedPct = Math.min(100, (usedBytes / FREE_STORAGE_QUOTA_BYTES) * 100);
-  const freePct = Math.max(0, 100 - usedPct);
-  const usedPctLabel = usedPct > 0 && usedPct < 0.1 ? '<0.1%' : `${usedPct.toFixed(1)}%`;
-
-  const titleEl = $('#storageTitle');
-  const metaEl = $('#storageMeta');
-  const proBox = $('#pro');
-  const ringProgress = $('#pro svg.r circle:last-of-type');
-
-  if (titleEl) titleEl.textContent = 'File storage on SupaBase';
-  if (metaEl) metaEl.textContent = `เหลือ ${freeGb} GB · ${usedPctLabel} used (เหลือ ${freePct.toFixed(1)}%)`;
-  if (proBox) proBox.dataset.tip = `File storage on SupaBase · เหลือ ${freeGb} GB (${usedPctLabel} used)`;
-
-  if (ringProgress) {
-    const dashLen = (usedPct / 100) * STORAGE_RING_CIRCUMFERENCE;
-    ringProgress.setAttribute(
-      'stroke-dasharray',
-      `${dashLen.toFixed(1)} ${STORAGE_RING_CIRCUMFERENCE.toFixed(1)}`
-    );
-  }
-}
