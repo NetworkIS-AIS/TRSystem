@@ -9,7 +9,8 @@
   const SUPABASE_URL = 'https://fsxyvpcamnskexkrflpi.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzeHl2cGNhbW5za2V4a3JmbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjA2MTAsImV4cCI6MjExMTc5NjYxMH0.gLqkBY4C1WmhszzhZTUvOU6hXK5tx4b4vhml2Pw0XaM';
 
-  const FREE_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024; // 1 GB (Free plan)
+  const STORAGE_QUOTA_GB = 1.0;
+  const STORAGE_QUOTA_BYTES = STORAGE_QUOTA_GB * 1024 * 1024 * 1024;
   const STORAGE_RING_CIRCUMFERENCE = 2 * Math.PI * 19; // r = 19 -> ~119.38
 
   const hasValidConfig =
@@ -298,21 +299,21 @@
       return;
     }
 
-    const usedBytes = Number(data.used_bytes || 0);
-    const freeBytes = Math.max(0, FREE_STORAGE_QUOTA_BYTES - usedBytes);
-    const freeGb = (freeBytes / (1024 ** 3)).toFixed(2);
-    const usedPct = Math.min(100, (usedBytes / FREE_STORAGE_QUOTA_BYTES) * 100);
-    const freePct = Math.max(0, 100 - usedPct);
-    const usedPctLabel = usedPct > 0 && usedPct < 0.1 ? '<0.1%' : `${usedPct.toFixed(1)}%`;
+    const payload = Array.isArray(data) ? data[0] : data;
+    const usedBytes = Number(payload?.used_bytes || 0);
+    const usedGb = (usedBytes / (1024 ** 3)).toFixed(2);
+    const usedPct = Math.min(100, (usedBytes / STORAGE_QUOTA_BYTES) * 100);
+    const pctText = usedPct > 0 && usedPct < 0.1 ? '<0.1%' : `${usedPct.toFixed(1)}%`;
+    const metaLabel = `${usedGb} / ${STORAGE_QUOTA_GB.toFixed(1)} GB (${pctText} used)`;
 
     const titleEl = $('#storageTitle');
     const metaEl = $('#storageMeta');
     const proBox = $('#pro');
     const ringProgress = $('#pro svg.r circle:last-of-type');
 
-    if (titleEl) titleEl.textContent = 'File storage on SupaBase';
-    if (metaEl) metaEl.textContent = `เหลือ ${freeGb} GB · ${usedPctLabel} used (เหลือ ${freePct.toFixed(1)}%)`;
-    if (proBox) proBox.dataset.tip = `File storage on SupaBase · เหลือ ${freeGb} GB (${usedPctLabel} used)`;
+    if (titleEl) titleEl.textContent = 'File storage';
+    if (metaEl) metaEl.textContent = metaLabel;
+    if (proBox) proBox.dataset.tip = `File storage · ${metaLabel}`;
 
     if (ringProgress) {
       const dashLen = (usedPct / 100) * STORAGE_RING_CIRCUMFERENCE;
@@ -323,11 +324,18 @@
     }
 
     if (showToastOnClick) {
-      notify(`Storage เหลือ ${freeGb} GB (${usedPctLabel} used)`);
+      notify(`File storage · ${metaLabel}`);
     }
   }
 
   /* ---------- Supabase Auth & Employee Profile Helpers ---------- */
+  function normalizeEmployeeRecord(raw) {
+    if (!raw) return null;
+    if (Array.isArray(raw)) return raw[0] || null;
+    if (raw.employee && typeof raw.employee === 'object') return raw.employee;
+    return raw;
+  }
+
   function setLoginError(message = '') {
     const errEl = $('#loginError');
     if (!errEl) return;
@@ -350,16 +358,17 @@
       throw new Error('ไม่สามารถดึงข้อมูลพนักงานจากฐานข้อมูลได้');
     }
 
-    if (!data) {
+    const employee = normalizeEmployeeRecord(data);
+    if (!employee) {
       throw new Error('ไม่พบข้อมูลพนักงานที่เปิดใช้งานในระบบ กรุณาติดต่อผู้ดูแลระบบ');
     }
 
-    authState.employee = data;
-    return data;
+    authState.employee = employee;
+    return employee;
   }
 
   function applyRolePermissions(role) {
-    const isAdmin = role === 'admin';
+    const isAdmin = String(role || '').toLowerCase() === 'admin';
 
     $$('[data-admin-only="true"]').forEach(el => {
       el.classList.toggle('hidden', !isAdmin);
@@ -374,24 +383,27 @@
   }
 
   function renderEmployeeInfo(employee) {
-    const displayName = employee.fullname_th || employee.fullname_en || employee.email;
-    const roleUpper = String(employee.role || 'staff').toUpperCase();
-    const initials = (displayName || 'US')
+    const fullnameTh = employee.fullname_th || employee.fullname_en || employee.email || 'ผู้ใช้งาน';
+    const roleLabel = String(employee.role || 'staff').toUpperCase();
+    const initials = fullnameTh
+      .replace(/^(นาย|นาง|นางสาว|น\.ส\.|ดร\.)\s*/g, '')
       .replace(/[^A-Za-zก-๙]/g, '')
       .slice(0, 2)
       .toUpperCase() || 'US';
 
     const nameEl = $('#currentUserName');
     const roleEl = $('#currentUserRole');
+    const meBtn = $('#me');
     const popName = $('#popUserName');
     const popSub = $('#popUserSub');
     const meAvatar = $('#me .avatar');
     const popAvatar = $('#pop .av');
 
-    if (nameEl) nameEl.textContent = displayName;
-    if (roleEl) roleEl.textContent = `${roleUpper}${employee.section ? ` · ${employee.section}` : ''}`;
-    if (popName) popName.textContent = displayName;
-    if (popSub) popSub.textContent = `${employee.emp_id || ''} · ${roleUpper} · Online`;
+    if (nameEl) nameEl.textContent = fullnameTh;
+    if (roleEl) roleEl.textContent = roleLabel;
+    if (meBtn) meBtn.dataset.tip = `${fullnameTh} · ${roleLabel}`;
+    if (popName) popName.textContent = fullnameTh;
+    if (popSub) popSub.textContent = `${roleLabel}${employee.emp_id ? ` · ${employee.emp_id}` : ''} · Online`;
     if (meAvatar) meAvatar.innerHTML = `${initials}<i></i>`;
     if (popAvatar) popAvatar.textContent = initials;
 
@@ -409,7 +421,7 @@
     buildDock();
     kick(1000);
     if (showToast) {
-      notify(`เข้าสู่ระบบสำเร็จ (${employee.fullname_th} · ${employee.role})`);
+      notify(`เข้าสู่ระบบสำเร็จ (${employee.fullname_th || employee.email})`);
     }
   }
 
