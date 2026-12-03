@@ -10,7 +10,6 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 </head>
 <body>
 <div class="sky"></div>
@@ -31,9 +30,9 @@
 
     <form class="login-form" id="loginForm" novalidate>
       <div class="field-group">
-        <label class="field-label" for="loginUser">ชื่อผู้ใช้งาน (Username)</label>
+        <label class="field-label" for="loginUser">อีเมลผู้ใช้งาน (Email)</label>
         <div class="field-wrap">
-          <input class="field-input" id="loginUser" name="username" type="text" placeholder="กรอกชื่อผู้ใช้งาน" autocomplete="username" required>
+          <input class="field-input" id="loginUser" name="username" type="email" placeholder="กรอกอีเมลผู้ใช้งาน" autocomplete="username" required>
         </div>
       </div>
 
@@ -88,7 +87,7 @@
         <kbd class="kbd">⌘K</kbd>
       </div>
 
-<nav class="navs" id="navs" aria-label="Main menu">
+      <nav class="navs" id="navs" aria-label="Main menu">
         <button class="dock nav on" data-page="Home" data-tip="Home" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">Home</span></button>
         <div>
           <button class="dock nav" id="inventoryBtn" data-page="คลังอุปกรณ์" data-tip="คลังอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">คลังอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
@@ -118,7 +117,7 @@
       <div class="empty" id="empty">No matching projects</div>
 
       <div class="bottom">
-        <div class="pro" id="pro" data-tip="File storage · เหลือ 1.00 GB">
+        <div class="pro" id="pro" data-tip="File storage on SupaBase · เหลือ 1.00 GB">
           <span class="ring">
             <svg class="r" viewBox="0 0 44 44">
               <defs>
@@ -131,21 +130,23 @@
               <circle cx="22" cy="22" r="19" fill="none" stroke="url(#amb)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 119.4"/>
             </svg>
             <svg class="c" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#3ecf8e" d="M13.5 2.4c.3-.4.9-.1.9.4v7.1h6.4c.5 0 .8.6.5 1l-8.8 10.7c-.3.4-.9.1-.9-.4v-7.1H4.7c-.5 0-.8-.6-.5-1L13.5 2.4z"/>
+              <path d="M13.5 2.4c.3-.4.9-.1.9.4v7.1h6.4c.5 0 .8.6.5 1l-8.8 10.7c-.3.4-.9.1-.9-.4v-7.1H4.7c-.5 0-.8-.6-.5-1L13.5 2.4z"/>
             </svg>
           </span>
           <span class="pro-copy">
             <b id="storageTitle">File storage on SupaBase</b>
             <small id="storageMeta">เหลือ 1.00 GB · 0.0% used</small>
           </span>
+        </div>
+
         <hr class="hair">
+
         <button class="me" id="me" data-tip="admin" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
           <span class="avatar">AD<i></i></span>
-          <span class="me-copy"><b>admin</b><small>admin@sithub.app</small></span>
+          <span class="me-copy"><b id="currentUserName">admin</b><small id="currentUserRole">admin@sithub.app</small></span>
           <span class="dots"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
         </button>
       </div>
-        </div>
     </section>
   </aside>
 
@@ -162,7 +163,7 @@
             <p class="content-sub" id="contentSub">ภาพรวมระบบและสถานะการทำงานล่าสุด</p>
           </div>
         </div>
-<div class="content-head-right">
+        <div class="content-head-right">
           <span class="content-badge db-badge" id="contentBadge"><i class="db-dot" aria-hidden="true"></i><span>DB connected</span></span>
           <button type="button" class="fullscreen-btn" id="fullscreenBtn" aria-pressed="false" title="เต็มหน้าจอ">
             <svg id="fullscreenIcon" viewBox="0 0 24 24">
@@ -318,7 +319,7 @@
 
 <div class="tip" id="tip"></div>
 <div class="pop" id="pop" role="menu">
-  <div class="who"><span class="av">AD</span><div><b>admin</b><small>admin@sithub.app · Online</small></div></div>
+  <div class="who"><span class="av">AD</span><div><b id="popUserName">admin</b><small id="popUserSub">admin@sithub.app · Online</small></div></div>
   <button data-pop="Profile">Profile</button>
   <button data-pop="Settings">Settings</button>
   <button data-pop="Sign out" class="danger">Sign out</button>
