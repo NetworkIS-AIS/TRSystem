@@ -8,6 +8,7 @@
   /* ---------- Supabase Auth Config & State ---------- */
   const SUPABASE_URL = 'https://fsxyvpcamnskexkrflpi.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzeHl2cGNhbW5za2V4a3JmbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjA2MTAsImV4cCI6MjExMTc5NjYxMH0.gLqkBY4C1WmhszzhZTUvOU6hXK5tx4b4vhml2Pw0XaM';
+  const RECOVERY_REDIRECT_URL = 'https://networkis-ais.github.io/TRSystem/';
 
   const STORAGE_QUOTA_GB = 1.0;
   const STORAGE_QUOTA_BYTES = STORAGE_QUOTA_GB * 1024 * 1024 * 1024;
@@ -25,7 +26,8 @@
   const authState = {
     session: null,
     employee: null,
-    isTransitioning: false
+    isTransitioning: false,
+    isRecoveryFlow: false
   };
 
   /* ---------- icons ---------- */
@@ -263,6 +265,7 @@
   const appShell = $('#appShell'), loginScreen = $('#loginScreen');
   const toastEl = $('#toast'), tip = $('#tip'), pop = $('#pop');
   const logoutModal = $('#logoutModal');
+  const newPasswordModal = $('#newPasswordModal');
   const sinput = $('#sinput'), plist = $('#plist'), empty = $('#empty');
   const W_COL = 100, W_EXP = 350, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
@@ -287,6 +290,90 @@
       plist.appendChild(b);
     });
     buildDock(); filterProjects();
+  }
+
+  /* ---------- Auth View Switcher & New Password Modal ---------- */
+  function switchAuthMode(mode = 'login') {
+    const isReset = mode === 'reset';
+    const titleEl = $('#authCardTitle');
+    const subEl = $('#authCardSub');
+    const loginForm = $('#loginForm');
+    const resetForm = $('#resetRequestForm');
+
+    setLoginError('');
+    setResetRequestMessage('');
+
+    if (titleEl) {
+      titleEl.textContent = isReset ? 'ส่งลิงก์รีเซ็ตรหัสผ่าน' : 'เข้าสู่ระบบ BBFNM Portal';
+    }
+    if (subEl) {
+      subEl.textContent = isReset
+        ? 'กรอกอีเมลเพื่อรับลิงก์สำหรับตั้งรหัสผ่านใหม่'
+        : 'Network workspace · ยืนยันตัวตนเพื่อเข้าใช้งาน';
+    }
+
+    if (loginForm) loginForm.style.display = isReset ? 'none' : 'flex';
+    if (resetForm) resetForm.style.display = isReset ? 'flex' : 'none';
+
+    if (isReset) {
+      const resetEmailInput = $('#resetEmail');
+      const currentLoginEmail = ($('#loginUser')?.value || '').trim();
+      if (resetEmailInput && currentLoginEmail && !resetEmailInput.value) {
+        resetEmailInput.value = currentLoginEmail;
+      }
+      resetEmailInput?.focus();
+    } else {
+      $('#loginUser')?.focus();
+    }
+  }
+
+  function setResetRequestMessage(errorText = '', successText = '') {
+    const errEl = $('#resetRequestError');
+    const okEl = $('#resetRequestSuccess');
+    if (errEl) {
+      errEl.textContent = errorText;
+      errEl.classList.toggle('show', Boolean(errorText));
+    }
+    if (okEl) {
+      okEl.textContent = successText;
+      okEl.classList.toggle('show', Boolean(successText));
+    }
+  }
+
+  function setNewPasswordError(message = '') {
+    const errEl = $('#newPasswordError');
+    if (!errEl) return;
+    errEl.textContent = message;
+    errEl.classList.toggle('show', Boolean(message));
+  }
+
+  function openNewPasswordModal() {
+    authState.isRecoveryFlow = true;
+    setNewPasswordError('');
+    const p1 = $('#newPassInput');
+    const p2 = $('#confirmPassInput');
+    if (p1) p1.value = '';
+    if (p2) p2.value = '';
+    newPasswordModal?.classList.add('show');
+    newPasswordModal?.setAttribute('aria-hidden', 'false');
+    setTimeout(() => p1?.focus(), 60);
+  }
+
+  function closeNewPasswordModal() {
+    newPasswordModal?.classList.remove('show');
+    newPasswordModal?.setAttribute('aria-hidden', 'true');
+  }
+
+  function hasRecoveryTokenInUrl() {
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    return hash.includes('type=recovery') || search.includes('type=recovery');
+  }
+
+  function clearUrlHash() {
+    if (window.location.hash) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
   }
 
   /* ---------- Supabase Storage Usage ---------- */
@@ -412,6 +499,7 @@
 
   function enterAppShell(employee, showToast = false) {
     setLoginError('');
+    switchAuthMode('login');
     loginScreen?.classList.add('hidden');
     appShell?.classList.remove('locked');
     renderEmployeeInfo(employee);
@@ -433,7 +521,7 @@
     if (passInput && clearPassword) passInput.value = '';
     appShell?.classList.add('locked');
     loginScreen?.classList.remove('hidden');
-    $('#loginUser')?.focus();
+    switchAuthMode('login');
   }
 
   async function signInEmployee(email, password) {
@@ -465,8 +553,57 @@
     }
   }
 
+  async function requestPasswordResetLink(email) {
+    if (!supabaseClient) {
+      throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
+    }
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) {
+      throw new Error('กรุณากรอกอีเมลสำหรับรับลิงก์รีเซ็ตรหัสผ่าน');
+    }
+
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: RECOVERY_REDIRECT_URL
+    });
+
+    if (error) {
+      throw new Error('ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้ กรุณาตรวจสอบอีเมลอีกครั้ง');
+    }
+  }
+
+  async function updateRecoveredPassword(newPassword, confirmPassword) {
+    if (!supabaseClient) {
+      throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
+    }
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+    }
+    if (newPassword !== confirmPassword) {
+      throw new Error('รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน');
+    }
+
+    const { data, error } = await supabaseClient.auth.updateUser({
+      password: newPassword
+    });
+
+    if (error) {
+      throw new Error('ไม่สามารถบันทึกรหัสผ่านใหม่ได้ ลิงก์อาจหมดอายุแล้ว');
+    }
+
+    authState.isRecoveryFlow = false;
+    clearUrlHash();
+    closeNewPasswordModal();
+
+    if (data?.user) {
+      const employee = await fetchAndLinkEmployeeProfile();
+      enterAppShell(employee, false);
+    }
+    notify('ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว');
+  }
+
   async function signOutEmployee() {
     authState.isTransitioning = true;
+    authState.isRecoveryFlow = false;
     try {
       if (supabaseClient) {
         const { error } = await supabaseClient.auth.signOut();
@@ -757,11 +894,19 @@
     empty.style.display = vis || isCollapsed() ? 'none' : 'block';
   }
 
-  /* ---------- login & auth events ---------- */
+  /* ---------- login, reset request & new password events ---------- */
   $('#togglePassBtn')?.addEventListener('click', () => {
     const passInput = $('#loginPass');
     if (!passInput) return;
     passInput.type = passInput.type === 'password' ? 'text' : 'password';
+  });
+
+  $('#openResetViewBtn')?.addEventListener('click', () => {
+    switchAuthMode('reset');
+  });
+
+  $('#backToLoginBtn')?.addEventListener('click', () => {
+    switchAuthMode('login');
   });
 
   $('#loginForm')?.addEventListener('submit', async e => {
@@ -782,38 +927,61 @@
     }
   });
 
-  $('#forgotPassBtn')?.addEventListener('click', async () => {
-  setLoginError('');
-  const emailVal = ($('#loginUser')?.value || '').trim().toLowerCase();
+  $('#resetRequestForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    setResetRequestMessage('', '');
 
-  if (!emailVal) {
-    setLoginError('กรุณากรอกอีเมลผู้ใช้งานในช่องด้านบนก่อน แล้วค่อยกดลืมรหัสผ่าน');
-    $('#loginUser')?.focus();
-    return;
-  }
+    const emailVal = $('#resetEmail')?.value || '';
+    const submitBtn = $('#sendResetLinkBtn');
 
-  if (!supabaseClient) {
-    setLoginError('ยังไม่ได้ตั้งค่า Supabase Client');
-    return;
-  }
-
-  const forgotBtn = $('#forgotPassBtn');
-  try {
-    if (forgotBtn) forgotBtn.disabled = true;
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(emailVal, {
-      redirectTo: window.location.origin
-    });
-    if (error) {
-      throw new Error('ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้ กรุณาตรวจสอบอีเมลอีกครั้ง');
+    try {
+      if (submitBtn) submitBtn.disabled = true;
+      await requestPasswordResetLink(emailVal);
+      setResetRequestMessage('', 'ส่งลิงก์รีเซ็ตรหัสผ่านเรียบร้อยแล้ว กรุณาตรวจสอบกล่องจดหมายหรือโฟลเดอร์ Spam');
+      notify('ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว');
+    } catch (err) {
+      setResetRequestMessage(err.message || 'ส่งลิงก์รีเซ็ตรหัสผ่านไม่สำเร็จ', '');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-    notify('ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลแล้ว');
-  } catch (err) {
-    setLoginError(err.message || 'เกิดข้อผิดพลาดในการส่งอีเมลรีเซ็ต');
-  } finally {
-    if (forgotBtn) forgotBtn.disabled = false;
-  }
-});
-  
+  });
+
+  $('#newPasswordForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    setNewPasswordError('');
+
+    const p1 = $('#newPassInput')?.value || '';
+    const p2 = $('#confirmPassInput')?.value || '';
+    const submitBtn = $('#saveNewPassBtn');
+
+    try {
+      if (submitBtn) submitBtn.disabled = true;
+      await updateRecoveredPassword(p1, p2);
+    } catch (err) {
+      setNewPasswordError(err.message || 'ไม่สามารถบันทึกรหัสผ่านใหม่ได้');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
+  $('#cancelNewPassBtn')?.addEventListener('click', async () => {
+    closeNewPasswordModal();
+    clearUrlHash();
+    if (authState.isRecoveryFlow) {
+      await signOutEmployee();
+    }
+  });
+
+  newPasswordModal?.addEventListener('click', async e => {
+    if (e.target === newPasswordModal) {
+      closeNewPasswordModal();
+      clearUrlHash();
+      if (authState.isRecoveryFlow) {
+        await signOutEmployee();
+      }
+    }
+  });
+
   /* ---------- dashboard events ---------- */
   $('#fullscreenBtn').addEventListener('click', toggleFullscreen);
   $('#logoutTopBtn').addEventListener('click', openLogoutModal);
@@ -888,7 +1056,8 @@
     if (mod && k === 'b') { e.preventDefault(); setExpanded(isCollapsed()); }
     else if (mod && k === 'k') { e.preventDefault(); setExpanded(true, true); }
     else if (e.key === 'Escape') {
-      if (logoutModal.classList.contains('show')) closeLogoutModal();
+      if (newPasswordModal?.classList.contains('show')) closeNewPasswordModal();
+      else if (logoutModal.classList.contains('show')) closeLogoutModal();
       else if (pop.classList.contains('show')) closePop();
       else if (document.activeElement === sinput && sinput.value) { sinput.value = ''; filterProjects(); }
       else if (!isCollapsed()) setExpanded(false);
@@ -903,6 +1072,12 @@
 
   /* ---------- init & session restore ---------- */
   async function restoreSessionOnLoad() {
+    const recoveryFromUrl = hasRecoveryTokenInUrl();
+    if (recoveryFromUrl) {
+      authState.isRecoveryFlow = true;
+      openNewPasswordModal();
+    }
+
     if (!supabaseClient) {
       exitToLoginScreen(false);
       return;
@@ -915,6 +1090,11 @@
     }
 
     authState.session = data.session;
+    if (authState.isRecoveryFlow) {
+      openNewPasswordModal();
+      return;
+    }
+
     try {
       const employee = await fetchAndLinkEmployeeProfile();
       enterAppShell(employee, false);
@@ -926,13 +1106,22 @@
   }
 
   supabaseClient?.auth.onAuthStateChange(async (event, session) => {
-    if (authState.isTransitioning) return;
     authState.session = session;
+
+    if (event === 'PASSWORD_RECOVERY') {
+      authState.isRecoveryFlow = true;
+      openNewPasswordModal();
+      return;
+    }
+
+    if (authState.isTransitioning) return;
 
     if (event === 'SIGNED_OUT' || !session) {
       exitToLoginScreen(false);
       return;
     }
+
+    if (authState.isRecoveryFlow) return;
 
     if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && !authState.employee) {
       try {
