@@ -858,3 +858,32 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(500));
   addEventListener('load', init);
 })();
+
+const FREE_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024; // 1 GB (Free plan)[cite: 6]
+
+async function refreshStorageUsage() {
+  if (!supabaseClient) return;
+
+  const { data, error } = await supabaseClient.rpc('get_storage_usage');
+  if (error || !data) {
+    console.warn('get_storage_usage error:', error);
+    return;
+  }
+
+  const usedBytes = Number(data.used_bytes || 0);
+  const freeBytes = Math.max(0, FREE_STORAGE_QUOTA_BYTES - usedBytes);
+  const freeGb = (freeBytes / (1024 ** 3)).toFixed(2);
+  const usedPct = Math.min(100, (usedBytes / FREE_STORAGE_QUOTA_BYTES) * 100);
+  const pctLabel = usedPct > 0 && usedPct < 0.1 ? '<0.1%' : `${usedPct.toFixed(1)}%`;
+
+  // ปรับตัวเลขและข้อความในกล่องกรอบแดง (#pro)
+  const proBox = $('#pro');
+  if (proBox) {
+    proBox.dataset.tip = `เหลือ ${freeGb} GB (${pctLabel} used)`;
+    // หากมี element ย่อยเฉพาะ สามารถอัปเดตตรงนี้เพิ่มเติมได้ เช่น:
+    const pctText = proBox.querySelector('.pro-sub, small, p');
+    if (pctText) {
+      pctText.textContent = `เหลือ ${freeGb} GB · ${pctLabel} used`;
+    }
+  }
+}
