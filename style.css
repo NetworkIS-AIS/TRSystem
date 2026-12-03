@@ -781,3 +781,44 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   text-overflow:ellipsis;
 }
 
+.auth-link-row{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:-2px;
+}
+.auth-link-row.center{
+  justify-content:center;
+  margin-top:2px;
+}
+.auth-link-btn{
+  background:none;
+  border:0;
+  padding:2px 4px;
+  color:#7dd3fc;
+  font:700 12px var(--font);
+  cursor:pointer;
+  text-decoration:underline;
+  transition:color .2s;
+}
+.auth-link-btn:hover{
+  color:#bae6fd;
+}
+.auth-success{
+  display:none;
+  padding:9px 12px;
+  border-radius:12px;
+  background:rgba(52,211,153,.14);
+  border:1px solid rgba(52,211,153,.36);
+  color:#a7f3d0;
+  font-size:12px;
+  font-weight:600;
+  line-height:1.5;
+}
+.auth-success.show{
+  display:block;
+}
+.logout-icon.recovery-icon{
+  background:rgba(74,144,240,.18);
+  border-color:rgba(125,211,252,.35);
+  color:#7dd3fc;
+}
