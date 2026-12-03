@@ -782,6 +782,38 @@
     }
   });
 
+  $('#forgotPassBtn')?.addEventListener('click', async () => {
+  setLoginError('');
+  const emailVal = ($('#loginUser')?.value || '').trim().toLowerCase();
+
+  if (!emailVal) {
+    setLoginError('กรุณากรอกอีเมลผู้ใช้งานในช่องด้านบนก่อน แล้วค่อยกดลืมรหัสผ่าน');
+    $('#loginUser')?.focus();
+    return;
+  }
+
+  if (!supabaseClient) {
+    setLoginError('ยังไม่ได้ตั้งค่า Supabase Client');
+    return;
+  }
+
+  const forgotBtn = $('#forgotPassBtn');
+  try {
+    if (forgotBtn) forgotBtn.disabled = true;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(emailVal, {
+      redirectTo: window.location.origin
+    });
+    if (error) {
+      throw new Error('ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้ กรุณาตรวจสอบอีเมลอีกครั้ง');
+    }
+    notify('ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลแล้ว');
+  } catch (err) {
+    setLoginError(err.message || 'เกิดข้อผิดพลาดในการส่งอีเมลรีเซ็ต');
+  } finally {
+    if (forgotBtn) forgotBtn.disabled = false;
+  }
+});
+  
   /* ---------- dashboard events ---------- */
   $('#fullscreenBtn').addEventListener('click', toggleFullscreen);
   $('#logoutTopBtn').addEventListener('click', openLogoutModal);
