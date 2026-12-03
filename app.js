@@ -553,10 +553,11 @@
     }
   }
 
-  async function requestPasswordResetLink(email) {
+async function requestPasswordResetLink(email) {
     if (!supabaseClient) {
       throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
     }
+
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail) {
       throw new Error('กรุณากรอกอีเมลสำหรับรับลิงก์รีเซ็ตรหัสผ่าน');
@@ -567,7 +568,12 @@
     });
 
     if (error) {
-      throw new Error('ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้ กรุณาตรวจสอบอีเมลอีกครั้ง');
+      if (error.status === 429 || /rate limit|too many requests/i.test(error.message || '')) {
+        throw new Error('ส่งคำขอรีเซ็ตรหัสผ่านถี่เกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง');
+      }
+      throw new Error(
+        `ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้ (${error.message || 'Unknown error'}${error.status ? ` · ${error.status}` : ''})`
+      );
     }
   }
 
