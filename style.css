@@ -731,3 +731,53 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   text-overflow:ellipsis;
 }
 
+.ring svg.c{
+  fill:#3ecf8e;
+  stroke:none;
+  filter:drop-shadow(0 0 8px rgba(62,207,142,.45));
+}
+.pro-copy{
+  min-width:0;
+  flex:1 1 auto;
+  overflow:hidden;
+}
+.pro-copy b{
+  font-size:12.5px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.pro-copy small{
+  font-size:10px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* เน้นชื่อผู้ใช้งาน (fullname_th) ให้เด่นชัด และวาง role ด้านล่าง */
+.me-copy{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+}
+.me-copy b{
+  font-size:13.5px;
+  font-weight:800;
+  color:#ffffff;
+  text-shadow:0 0 14px rgba(125,211,252,.35);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.me-copy small{
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#6ee7b7;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
