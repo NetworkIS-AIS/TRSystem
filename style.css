@@ -708,3 +708,26 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 }
 .cs-back-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
 
+.ring svg.c{
+  fill:#3ecf8e;
+  stroke:none;
+  filter:drop-shadow(0 0 8px rgba(62,207,142,.45));
+}
+.pro-copy{
+  min-width:0;
+  flex:1 1 auto;
+  overflow:hidden;
+}
+.pro-copy b{
+  font-size:12.5px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.pro-copy small{
+  font-size:10px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
