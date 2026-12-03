@@ -118,23 +118,27 @@
       <div class="empty" id="empty">No matching projects</div>
 
       <div class="bottom">
-        <div class="pro" id="pro" data-tip="Go Pro · 72% used">
+        <div class="pro" id="pro" data-tip="File storage on SupaBase · เหลือ 1.00 GB">
           <span class="ring">
-            <svg class="r" viewBox="0 0 44 44"><defs><linearGradient id="amb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#f0a83c"/></linearGradient></defs>
+            <svg class="r" viewBox="0 0 44 44">
+              <defs>
+                <linearGradient id="amb" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#3ecf8e"/>
+                  <stop offset="1" stop-color="#16a34a"/>
+                </linearGradient>
+              </defs>
               <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="3"/>
-              <circle cx="22" cy="22" r="19" fill="none" stroke="url(#amb)" stroke-width="3" stroke-linecap="round" stroke-dasharray="85.9 119.4"/></svg>
-            <svg class="c" viewBox="0 0 24 24" data-i-raw="crown"></svg>
+              <circle cx="22" cy="22" r="19" fill="none" stroke="url(#amb)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 119.4"/>
+            </svg>
+            <svg class="c" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#3ecf8e" d="M13.5 2.4c.3-.4.9-.1.9.4v7.1h6.4c.5 0 .8.6.5 1l-8.8 10.7c-.3.4-.9.1-.9-.4v-7.1H4.7c-.5 0-.8-.6-.5-1L13.5 2.4z"/>
+            </svg>
           </span>
-          <span class="pro-copy"><b>Go Pro</b><small>72% used</small></span>
-          <button class="upgrade" id="upgrade">Upgrade</button>
+          <span class="pro-copy">
+            <b id="storageTitle">File storage on SupaBase</b>
+            <small id="storageMeta">เหลือ 1.00 GB · 0.0% used</small>
+          </span>
         </div>
-        <hr class="hair">
-        <button class="me" id="me" data-tip="admin" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
-          <span class="avatar">AD<i></i></span>
-          <span class="me-copy"><b>admin</b><small>admin@sithub.app</small></span>
-          <span class="dots"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
-        </button>
-      </div>
     </section>
   </aside>
 
