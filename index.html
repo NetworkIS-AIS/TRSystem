@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050a16">
-<title>SITHUB — Glass Sidebar & Content Frame</title>
+<title>BBFNM Portal — Network workspace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -16,15 +16,15 @@
 <div class="stars" id="stars"></div>
 
 <!-- CENTERED GLASS LOGIN SCREEN -->
-<section class="login-screen" id="loginScreen" aria-label="เข้าสู่ระบบ SITHUB">
+<section class="login-screen" id="loginScreen" aria-label="เข้าสู่ระบบ BBFNM Portal">
   <div class="login-card">
     <div class="login-brand">
       <div class="login-logo" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/></svg>
       </div>
       <div>
-        <h1 class="login-title">เข้าสู่ระบบ SITHUB</h1>
-        <p class="login-sub">ยืนยันตัวตนเพื่อเข้าใช้งานแดชบอร์ด</p>
+        <h1 class="login-title">เข้าสู่ระบบ BBFNM Portal</h1>
+        <p class="login-sub">Network workspace · ยืนยันตัวตนเพื่อเข้าใช้งาน</p>
       </div>
     </div>
 
@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <div class="login-error" id="loginError" role="alert">ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง</div>
+      <div class="login-error" id="loginError" role="alert">อีเมลหรือรหัสผ่านไม่ถูกต้อง</div>
 
       <button type="submit" class="login-submit">เข้าสู่ระบบ</button>
     </form>
@@ -59,7 +59,7 @@
 <!-- MAIN DASHBOARD SHELL -->
 <div class="app-shell locked" id="appShell">
   <!-- LEFT GLASS SIDEBAR -->
-  <aside class="sidebar collapsed" id="sidebar" aria-label="SITHUB navigation">
+  <aside class="sidebar collapsed" id="sidebar" aria-label="BBFNM Portal navigation">
     <span class="band" id="band" aria-hidden="true"></span>
 
     <aside class="rail" id="rail" aria-label="Quick actions">
@@ -71,12 +71,12 @@
 
     <section class="panel">
       <div class="top">
-        <button class="dock logo" id="logo" data-tip="Expand" data-kbd="⌘B" aria-label="Expand SITHUB sidebar">
+        <button class="dock logo" id="logo" data-tip="Expand" data-kbd="⌘B" aria-label="Expand BBFNM Portal sidebar">
           <span class="face"></span>
           <span class="ico i-leaf" data-i="leaf"></span>
           <span class="ico i-open" data-i="open"></span>
         </button>
-        <div class="brand"><b>SITHUB</b><small>Climate workspace</small></div>
+        <div class="brand"><b>BBFNM Portal</b><small>Network workspace</small></div>
         <button class="collapse" id="collapse" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
       </div>
 
@@ -117,7 +117,7 @@
       <div class="empty" id="empty">No matching projects</div>
 
       <div class="bottom">
-        <div class="pro" id="pro" data-tip="File storage on SupaBase · เหลือ 1.00 GB">
+        <div class="pro" id="pro" data-tip="File storage · 0.00 / 1.0 GB (0.0% used)">
           <span class="ring">
             <svg class="r" viewBox="0 0 44 44">
               <defs>
@@ -134,16 +134,19 @@
             </svg>
           </span>
           <span class="pro-copy">
-            <b id="storageTitle">File storage on SupaBase</b>
-            <small id="storageMeta">เหลือ 1.00 GB · 0.0% used</small>
+            <b id="storageTitle">File storage</b>
+            <small id="storageMeta">0.00 / 1.0 GB (0.0% used)</small>
           </span>
         </div>
 
         <hr class="hair">
 
-        <button class="me" id="me" data-tip="admin" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
-          <span class="avatar">AD<i></i></span>
-          <span class="me-copy"><b id="currentUserName">admin</b><small id="currentUserRole">admin@sithub.app</small></span>
+        <button class="me" id="me" data-tip="ผู้ใช้งาน" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
+          <span class="avatar">US<i></i></span>
+          <span class="me-copy">
+            <b id="currentUserName">ผู้ใช้งาน</b>
+            <small id="currentUserRole">STAFF</small>
+          </span>
           <span class="dots"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
         </button>
       </div>
@@ -319,7 +322,7 @@
 
 <div class="tip" id="tip"></div>
 <div class="pop" id="pop" role="menu">
-  <div class="who"><span class="av">AD</span><div><b id="popUserName">admin</b><small id="popUserSub">admin@sithub.app · Online</small></div></div>
+  <div class="who"><span class="av">US</span><div><b id="popUserName">ผู้ใช้งาน</b><small id="popUserSub">STAFF · Online</small></div></div>
   <button data-pop="Profile">Profile</button>
   <button data-pop="Settings">Settings</button>
   <button data-pop="Sign out" class="danger">Sign out</button>
@@ -338,7 +341,7 @@
       </span>
       <div>
         <h2 class="logout-title" id="logoutTitle">ยืนยันการออกจากระบบ</h2>
-        <p class="logout-sub">SITHUB · admin</p>
+        <p class="logout-sub">BBFNM Portal · Network workspace</p>
       </div>
     </div>
     <p class="logout-desc">
