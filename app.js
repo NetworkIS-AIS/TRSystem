@@ -264,7 +264,7 @@
   const toastEl = $('#toast'), tip = $('#tip'), pop = $('#pop');
   const logoutModal = $('#logoutModal');
   const sinput = $('#sinput'), plist = $('#plist'), empty = $('#empty');
-  const W_COL = 100, W_EXP = 300, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
+  const W_COL = 100, W_EXP = 350, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
   const projects = [
