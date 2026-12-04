@@ -575,11 +575,38 @@
 
     <form class="login-form" id="newPasswordForm" novalidate>
       <div class="field-group">
-        <label class="field-label" for="newPassInput">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label>
+        <label class="field-label" for="newPassInput">รหัสผ่านใหม่</label>
         <div class="field-wrap">
           <input class="field-input" id="newPassInput" name="newPassword" type="password" placeholder="กรอกรหัสผ่านใหม่" autocomplete="new-password" required>
         </div>
       </div>
+
+      <ul class="pass-policy-list" id="passPolicyList" aria-label="เงื่อนไขการตั้งรหัสผ่านใหม่">
+        <li class="pass-policy-item" data-policy="case">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>มีตัวพิมพ์ใหญ่และพิมพ์เล็กภาษาอังกฤษอย่างน้อย 1 ตัว</span>
+        </li>
+        <li class="pass-policy-item" data-policy="digit">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>มีตัวเลข และไม่ซ้ำกันเกิน 2 ตัว ไม่เรียงเลข (เช่น 1234)</span>
+        </li>
+        <li class="pass-policy-item" data-policy="special">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>มีอักขระพิเศษอย่างน้อย 1 ตัว</span>
+        </li>
+        <li class="pass-policy-item" data-policy="length">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>ความยาวไม่น้อยกว่า 8 ตัวอักษร</span>
+        </li>
+      </ul>
 
       <div class="field-group">
         <label class="field-label" for="confirmPassInput">ยืนยันรหัสผ่านใหม่</label>
@@ -592,7 +619,7 @@
 
       <div class="logout-actions" style="margin-top:4px;">
         <button type="button" class="btn-cancel" id="cancelNewPassBtn">ยกเลิก</button>
-        <button type="submit" class="login-submit" id="saveNewPassBtn" style="height:36px;padding:0 18px;margin-top:0;">บันทึกรหัสผ่านใหม่</button>
+        <button type="submit" class="login-submit" id="saveNewPassBtn" style="height:36px;padding:0 18px;margin-top:0;" disabled>บันทึกรหัสผ่านใหม่</button>
       </div>
     </form>
   </div>
