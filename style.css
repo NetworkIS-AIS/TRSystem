@@ -624,11 +624,11 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   box-shadow:0 0 10px #34d399,0 0 4px rgba(52,211,153,.85);
 }
 
-/* ซ่อนส่วน Projects ใน sidebar เผื่ออนาคต */
-.panel .sec,
-.panel .plist,
-.panel .empty {
-  display: none !important;
+.panel .sec {
+  display: flex;
+}
+.panel .plist {
+  display: flex;
 }
 
 /* ---------- Under Construction / Coming Soon View ---------- */
