@@ -888,6 +888,9 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 .emp-role-pill.is-staff{
   background:rgba(74,144,240,.18);border:1px solid rgba(125,211,252,.35);color:#bae6fd;
 }
+.emp-role-pill.is-employee{
+  background:rgba(167,139,250,.18);border:1px solid rgba(196,181,253,.35);color:#ddd6fe;
+}
 
 .emp-status-pill{
   display:inline-flex;align-items:center;gap:5px;
