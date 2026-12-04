@@ -40,6 +40,7 @@
     analyze:'<path d="M3.8 3.8v14.6a1.8 1.8 0 0 0 1.8 1.8h14.6"/><path d="m18.6 8.6-5 5-3.6-3.6-3.4 3.6"/>',
     reduce:'<rect x="3.6" y="4.6" width="4.2" height="14.8" rx="1.3"/><rect x="9.6" y="9" width="4.2" height="10.4" rx="1.3"/><circle cx="18.2" cy="16.8" r="2.4"/>',
     report:'<rect x="4.2" y="3.6" width="15.6" height="16.8" rx="3"/><path d="M8.2 8.4h7.6M8.2 12h7.6M8.2 15.6h4.4"/>',
+    database:'<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-13"/><path d="M4.5 12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8"/>',
     chevD:'<path d="m6 9.5 6 6 6-6"/>',
     plus:'<path d="M12 5v14M5 12h14"/>',
     folderPlus:'<path d="M3.6 8.2a2.6 2.6 0 0 1 2.6-2.6h3.4l2 2.2h6.2a2.6 2.6 0 0 1 2.6 2.6v7.4a2.6 2.6 0 0 1-2.6 2.6H6.2a2.6 2.6 0 0 1-2.6-2.6z"/><path d="M12 11.2v5M9.5 13.7h5"/>',
@@ -604,7 +605,7 @@
   let dock = [];
   function buildDock() {
     dock = $$('.dock').map(el => ({
-      el, b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 42, s: 1, t: 1,
+      el, b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 40, s: 1, t: 1,
       max: el.classList.contains('logo') ? 1.25 : 1.5
     }));
   }
@@ -701,22 +702,30 @@
     const r = tipFor.getBoundingClientRect(), sb = sidebar.getBoundingClientRect();
     tip.style.left = (sb.right + 12) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px';
   }
-  function closePop() { pop.classList.remove('show'); $('#me').setAttribute('aria-expanded', 'false'); }
-  function togglePop() {
+  function closePop() {
+    pop.classList.remove('show');
+    $('#me')?.setAttribute('aria-expanded', 'false');
+    $('#meDotsBtn')?.setAttribute('aria-expanded', 'false');
+  }
+  function togglePop(anchorEl) {
     const open = !pop.classList.contains('show');
     if (open) {
-      const r = $('#me').getBoundingClientRect(), sb = sidebar.getBoundingClientRect();
+      const target = anchorEl || $('#meDotsBtn') || $('#me');
+      const r = target.getBoundingClientRect();
+      const sb = sidebar.getBoundingClientRect();
       pop.style.left = (sb.right + 12) + 'px';
       pop.style.top = Math.max(12, Math.min(innerHeight - 210, r.bottom - 196)) + 'px';
       hideTip();
     }
-    pop.classList.toggle('show', open); $('#me').setAttribute('aria-expanded', String(open));
+    pop.classList.toggle('show', open);
+    $('#me')?.setAttribute('aria-expanded', String(open));
+    $('#meDotsBtn')?.setAttribute('aria-expanded', String(open));
   }
   function openLogoutModal() {
     closePop();
     logoutModal.classList.add('show');
     logoutModal.setAttribute('aria-hidden', 'false');
-    $('#cancelLogoutBtn').focus();
+    setTimeout(() => $('#cancelLogoutBtn')?.focus(), 40);
   }
   function closeLogoutModal() {
     logoutModal.classList.remove('show');
@@ -764,7 +773,8 @@
     ทรัพย์สินถือครอง: [['plus','สร้างใบถือครองทรัพย์สิน'], ['bars','Insights'], ['download','Export']],
     รื้อถอนอุปกรณ์:   [['plus','สร้างใบรื้อถอนอุปกรณ์'], ['bars','ประวัติการรื้อถอน'], ['download','Export']],
     การบำรุงรักษา:    [['plus','บันทึกการบำรุงรักษา'], ['bars','Insights'], ['download','Export']],
-    Report:           [['plus','Create'], ['download','Export'], ['print','Print']]
+    Report:           [['plus','Create'], ['download','Export'], ['print','Print']],
+    จัดการข้อมูล:      [['plus','เพิ่มข้อมูล'], ['upload','Import'], ['download','Export']]
   };
   function renderRail(page) {
     const box = $('#railBtns');
@@ -817,7 +827,8 @@
       ['#repairBtn', '#repairSub'],
       ['#holderBtn', '#holderSub'],
       ['#dismantleBtn', '#dismantleSub'],
-      ['#maintenanceBtn', '#maintenanceSub']
+      ['#maintenanceBtn', '#maintenanceSub'],
+      ['#dataMgmtBtn', '#dataMgmtSub']
     ];
     groups.forEach(([bId, sId]) => {
       if (bId !== exceptBtnId) {
@@ -856,7 +867,8 @@
       repairBtn: '#repairSub',
       holderBtn: '#holderSub',
       dismantleBtn: '#dismantleSub',
-      maintenanceBtn: '#maintenanceSub'
+      maintenanceBtn: '#maintenanceSub',
+      dataMgmtBtn: '#dataMgmtSub'
     };
 
     if (subMap[btn.id]) {
@@ -982,8 +994,18 @@
   $('#pro')?.addEventListener('click', () => {
     refreshStorageUsage(isCollapsed());
   });
-  $('#me').addEventListener('click', e => { e.stopPropagation(); togglePop(); });
-  pop.addEventListener('click', e => {
+
+  $('#me')?.addEventListener('click', e => {
+    e.stopPropagation();
+    togglePop(e.currentTarget);
+  });
+
+  $('#meDotsBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    togglePop(e.currentTarget);
+  });
+
+  pop?.addEventListener('click', e => {
     const b = e.target.closest('[data-pop]');
     if (!b) return;
     if (b.dataset.pop === 'Sign out') {
@@ -993,15 +1015,20 @@
     notify(`${b.dataset.pop} (demo)`);
     closePop();
   });
-  $('#cancelLogoutBtn').addEventListener('click', closeLogoutModal);
-  $('#confirmLogoutBtn').addEventListener('click', async () => {
+
+  $('#cancelLogoutBtn')?.addEventListener('click', closeLogoutModal);
+  $('#confirmLogoutBtn')?.addEventListener('click', async e => {
+    e.preventDefault();
+    e.stopPropagation();
     closeLogoutModal();
     await signOutEmployee();
   });
-  logoutModal.addEventListener('click', e => {
+  logoutModal?.addEventListener('click', e => {
     if (e.target === logoutModal) closeLogoutModal();
   });
-  document.addEventListener('click', e => { if (!e.target.closest('#me') && !e.target.closest('#pop')) closePop(); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#meRow') && !e.target.closest('#pop')) closePop();
+  });
 
   sidebar.addEventListener('pointermove', e => {
     ptr.y = e.clientY; ptr.in = true;
