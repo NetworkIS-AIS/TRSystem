@@ -105,7 +105,7 @@
       </div>
 
       <nav class="navs" id="navs" aria-label="Main menu">
-        <button class="dock nav on" data-page="Home" data-tip="Home" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">Home</span></button>
+        <button class="dock nav on" data-page="Home" data-tip="Home" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">หน้าหลัก</span></button>
         <div>
           <button class="dock nav" id="inventoryBtn" data-page="คลังอุปกรณ์" data-tip="คลังอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">คลังอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
           <div class="sub" id="inventorySub"><div><button data-sub="เบิก-ยืม-คืน">เบิก-ยืม-คืน</button><button data-sub="ประวัติเบิก-ยืม-คืน">ประวัติเบิก-ยืม-คืน</button><button data-sub="เพิ่มอุปกรณ์ในคลัง">เพิ่มอุปกรณ์ในคลัง</button><button data-sub="อุปกรณ์คงเหลือ">อุปกรณ์คงเหลือ</button></div></div>
@@ -126,7 +126,7 @@
           <button class="dock nav" id="maintenanceBtn" data-page="การบำรุงรักษา" data-tip="การบำรุงรักษา" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">การบำรุงรักษา</span><span class="caret" data-i="chevD"></span></button>
           <div class="sub" id="maintenanceSub"><div><button data-sub="เครื่องปรับอากาศ">เครื่องปรับอากาศ</button><button data-sub="สารทำความเย็น">สารทำความเย็น</button><button data-sub="เครื่องปั่นไฟ">เครื่องปั่นไฟ</button><button data-sub="ถังดับเพลิง">ถังดับเพลิง</button></div></div>
         </div>
-        <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">Report</span><span class="bdot"></span><span class="count">3</span></button>
+        <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">รายงาน</span><span class="bdot"></span><span class="count">3</span></button>
 
         <hr class="hair" aria-hidden="true">
 
@@ -306,6 +306,95 @@
           </div>
         </div>
 
+        <!-- EMPLOYEE MANAGEMENT VIEW (ข้อมูลพนักงาน) -->
+        <div id="employeeView" class="emp-view" style="display:none;">
+          <div class="emp-kpi-grid">
+            <button type="button" class="emp-kpi-card is-active" data-emp-filter-card="all">
+              <span class="emp-kpi-label">พนักงานทั้งหมด</span>
+              <strong class="emp-kpi-val" id="empKpiTotal">0</strong>
+              <span class="emp-kpi-sub">คลิกเพื่อดูทั้งหมด</span>
+            </button>
+            <button type="button" class="emp-kpi-card c-ok" data-emp-filter-card="active">
+              <span class="emp-kpi-label">พร้อมใช้งาน (Active)</span>
+              <strong class="emp-kpi-val" id="empKpiActive">0</strong>
+              <span class="emp-kpi-sub">สถานะเปิดใช้งาน</span>
+            </button>
+            <button type="button" class="emp-kpi-card c-warn" data-emp-filter-card="inactive">
+              <span class="emp-kpi-label">ระงับ / พ้นสภาพ</span>
+              <strong class="emp-kpi-val" id="empKpiInactive">0</strong>
+              <span class="emp-kpi-sub">สถานะปิดใช้งาน</span>
+            </button>
+            <button type="button" class="emp-kpi-card c-info" data-emp-filter-card="admin">
+              <span class="emp-kpi-label">ผู้ดูแลระบบ (Admin)</span>
+              <strong class="emp-kpi-val" id="empKpiAdmin">0</strong>
+              <span class="emp-kpi-sub">สิทธิ์จัดการข้อมูล</span>
+            </button>
+          </div>
+
+          <div class="emp-toolbar">
+            <div class="emp-search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+              </svg>
+              <input type="search" id="empSearchInput" class="emp-input" placeholder="ค้นหารหัส, ชื่อไทย/อังกฤษ, อีเมล, สังกัด, พื้นที่...">
+            </div>
+
+            <div class="emp-filters">
+              <select id="empSectionFilter" class="emp-select" aria-label="กรองตาม Section">
+                <option value="">ทุก Section</option>
+              </select>
+              <select id="empStatusFilter" class="emp-select" aria-label="กรองตามสถานะ">
+                <option value="all">ทุกสถานะ</option>
+                <option value="active">Active (ใช้งาน)</option>
+                <option value="inactive">Inactive (ระงับ)</option>
+              </select>
+              <button type="button" class="emp-btn-ghost" id="empRefreshBtn" title="รีเฟรชข้อมูลพนักงาน">
+                <svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 12.5a8 8 0 0 0 14 4.6l2-2.1"/><path d="M20 19.5V15h-4.5"/></svg>
+                <span>รีเฟรช</span>
+              </button>
+              <button type="button" class="emp-btn-primary" id="empAddBtn" data-admin-only="true">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                <span>เพิ่มพนักงาน</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="emp-role-banner" id="empRoleBanner">
+            กำลังตรวจสอบสิทธิ์ผู้ใช้งาน...
+          </div>
+
+          <div class="emp-table-wrap">
+            <table class="emp-table" aria-label="ตารางรายชื่อพนักงาน">
+              <thead>
+                <tr>
+                  <th>รหัส (EMP ID)</th>
+                  <th>พนักงาน</th>
+                  <th>ติดต่อ</th>
+                  <th>Section / Team</th>
+                  <th>พื้นที่ (Location)</th>
+                  <th>Role</th>
+                  <th>สถานะ</th>
+                  <th class="th-actions">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="empTableBody">
+                <tr>
+                  <td colspan="8" class="emp-empty-cell">กำลังโหลดข้อมูลพนักงาน...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="emp-pagination" id="empPagination">
+            <span class="emp-page-info" id="empPageInfo">แสดง 0 รายการ</span>
+            <div class="emp-page-controls">
+              <button type="button" class="emp-page-btn" id="empPrevPageBtn" disabled>ก่อนหน้า</button>
+              <span class="emp-page-num" id="empPageNum">หน้า 1 / 1</span>
+              <button type="button" class="emp-page-btn" id="empNextPageBtn" disabled>ถัดไป</button>
+            </div>
+          </div>
+        </div>
+
         <!-- OTHER PAGES (UNDER CONSTRUCTION / COMING SOON) -->
         <div id="otherView" class="coming-soon-view" style="display:none;">
           <div class="cs-card">
@@ -353,6 +442,110 @@
       </div>
     </div>
   </main>
+</div>
+
+<!-- SLIDE-OVER DRAWER FOR EMPLOYEE CREATE / EDIT -->
+<div class="emp-drawer-backdrop" id="empDrawerBackdrop" aria-hidden="true">
+  <aside class="emp-drawer" id="empDrawer" role="dialog" aria-modal="true" aria-labelledby="empDrawerTitle">
+    <div class="emp-drawer-head">
+      <div>
+        <h2 class="emp-drawer-title" id="empDrawerTitle">เพิ่มข้อมูลพนักงาน</h2>
+        <p class="emp-drawer-sub" id="empDrawerSub">กรอกข้อมูลให้ครบถ้วนตามโครงสร้างตาราง employees</p>
+      </div>
+      <button type="button" class="emp-drawer-close" id="empDrawerCloseBtn" aria-label="ปิดหน้าต่างฟอร์ม">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form class="emp-drawer-form" id="empForm" novalidate>
+      <div class="emp-form-grid">
+        <div class="field-group">
+          <label class="field-label" for="empIdInput">รหัสพนักงาน (emp_id) *</label>
+          <input class="field-input emp-field" id="empIdInput" name="emp_id" type="text" placeholder="เช่น EMP001" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empRoleInput">บทบาท (role) *</label>
+          <select class="field-input emp-field" id="empRoleInput" name="role" required>
+            <option value="staff">staff</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empFullnameThInput">ชื่อ-นามสกุล (ภาษาไทย) *</label>
+          <input class="field-input emp-field" id="empFullnameThInput" name="fullname_th" type="text" placeholder="เช่น สมชาย ใจดี" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empFullnameEnInput">ชื่อ-นามสกุล (ภาษาอังกฤษ)</label>
+          <input class="field-input emp-field" id="empFullnameEnInput" name="fullname_en" type="text" placeholder="เช่น Somchai Jaidee">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empEmailInput">อีเมล (email) *</label>
+          <input class="field-input emp-field" id="empEmailInput" name="email" type="email" placeholder="name@company.com" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empPhoneInput">เบอร์โทรศัพท์ (phone)</label>
+          <input class="field-input emp-field" id="empPhoneInput" name="phone" type="text" placeholder="เช่น 08x-xxx-xxxx">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empSectionInput">Section</label>
+          <input class="field-input emp-field" id="empSectionInput" name="section" type="text" placeholder="เช่น Network Operations">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empTeamInput">Team</label>
+          <input class="field-input emp-field" id="empTeamInput" name="team" type="text" placeholder="เช่น BBFNM East">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empLocationIdInput">รหัสพื้นที่ (location_id)</label>
+          <input class="field-input emp-field" id="empLocationIdInput" name="location_id" type="text" placeholder="เช่น LOC-01">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empLocationNameInput">ชื่อพื้นที่ (location_name)</label>
+          <input class="field-input emp-field" id="empLocationNameInput" name="location_name" type="text" placeholder="เช่น ลาดกระบัง / กรุงเทพ">
+        </div>
+      </div>
+
+      <label class="emp-switch-row">
+        <input type="checkbox" id="empIsActiveInput" name="is_active" checked>
+        <span>เปิดใช้งานบัญชีพนักงาน (is_active = true)</span>
+      </label>
+
+      <div class="login-error" id="empFormError" role="alert"></div>
+
+      <div class="emp-drawer-actions">
+        <button type="button" class="btn-cancel" id="empDrawerCancelBtn">ยกเลิก</button>
+        <button type="submit" class="login-submit" id="empFormSaveBtn" style="height:38px;padding:0 20px;margin-top:0;">บันทึกข้อมูล</button>
+      </div>
+    </form>
+  </aside>
+</div>
+
+<!-- CONFIRM EMPLOYEE STATUS / DELETE MODAL -->
+<div class="modal-backdrop" id="empActionModal" role="dialog" aria-modal="true" aria-labelledby="empActionTitle" aria-hidden="true">
+  <div class="logout-modal">
+    <div class="logout-top">
+      <span class="logout-icon recovery-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 1.8 18.5a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      </span>
+      <div>
+        <h2 class="logout-title" id="empActionTitle">ยืนยันการทำรายการ</h2>
+        <p class="logout-sub" id="empActionSub">BBFNM Portal · Employee Management</p>
+      </div>
+    </div>
+    <p class="logout-desc" id="empActionDesc">คุณต้องการดำเนินการกับข้อมูลพนักงานรายนี้ใช่หรือไม่</p>
+    <div class="logout-actions">
+      <button type="button" class="btn-cancel" id="empActionCancelBtn">ยกเลิก</button>
+      <button type="button" class="btn-confirm-logout" id="empActionConfirmBtn">ยืนยัน</button>
+    </div>
+  </div>
 </div>
 
 <div class="tip" id="tip"></div>
