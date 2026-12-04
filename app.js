@@ -325,6 +325,62 @@
     errEl.classList.toggle('show', Boolean(message));
   }
 
+  function evaluatePasswordPolicy(pw = '') {
+    const val = String(pw || '');
+    const hasUpper = /[A-Z]/.test(val);
+    const hasLower = /[a-z]/.test(val);
+    const caseOk = hasUpper && hasLower;
+
+    const digitsOnly = val.replace(/\D/g, '');
+    const hasDigit = digitsOnly.length > 0;
+    const digitCounts = {};
+    for (const ch of digitsOnly) {
+      digitCounts[ch] = (digitCounts[ch] || 0) + 1;
+      if (digitCounts[ch] > 2) break;
+    }
+    const noExcessRepeatDigit = Object.values(digitCounts).every(cnt => cnt <= 2);
+
+    let hasSequentialDigit = false;
+    for (let i = 0; i <= val.length - 3; i++) {
+      const s3 = val.slice(i, i + 3);
+      if (/^\d{3}$/.test(s3)) {
+        const d0 = Number(s3[0]);
+        const d1 = Number(s3[1]);
+        const d2 = Number(s3[2]);
+        if ((d1 - d0 === 1 && d2 - d1 === 1) || (d0 - d1 === 1 && d1 - d2 === 1)) {
+          hasSequentialDigit = true;
+          break;
+        }
+      }
+    }
+    const digitOk = hasDigit && noExcessRepeatDigit && !hasSequentialDigit;
+
+    const specialOk = /[^A-Za-z0-9\s]/.test(val);
+    const lengthOk = val.length >= 8;
+
+    return {
+      case: caseOk,
+      digit: digitOk,
+      special: specialOk,
+      length: lengthOk,
+      allValid: caseOk && digitOk && specialOk && lengthOk
+    };
+  }
+
+  function syncPasswordPolicyUI() {
+    const pw = $('#newPassInput')?.value || '';
+    const res = evaluatePasswordPolicy(pw);
+    $$('#passPolicyList .pass-policy-item').forEach(item => {
+      const key = item.dataset.policy;
+      item.classList.toggle('is-valid', Boolean(res[key]));
+    });
+    const saveBtn = $('#saveNewPassBtn');
+    if (saveBtn) {
+      saveBtn.disabled = !res.allValid;
+    }
+    return res;
+  }
+
   function openNewPasswordModal() {
     authState.isRecoveryFlow = true;
     setNewPasswordError('');
@@ -332,6 +388,7 @@
     const p2 = $('#confirmPassInput');
     if (p1) p1.value = '';
     if (p2) p2.value = '';
+    syncPasswordPolicyUI();
     newPasswordModal?.classList.add('show');
     newPasswordModal?.setAttribute('aria-hidden', 'false');
     setTimeout(() => p1?.focus(), 60);
@@ -559,8 +616,9 @@
     if (!supabaseClient) {
       throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
     }
-    if (!newPassword || newPassword.length < 6) {
-      throw new Error('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+    const policy = syncPasswordPolicyUI();
+    if (!policy.allValid) {
+      throw new Error('กรุณาตั้งรหัสผ่านให้ครบทั้ง 4 เงื่อนไข');
     }
     if (newPassword !== confirmPassword) {
       throw new Error('รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน');
@@ -937,6 +995,15 @@
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
+  });
+
+  $('#newPassInput')?.addEventListener('input', () => {
+    setNewPasswordError('');
+    syncPasswordPolicyUI();
+  });
+
+  $('#confirmPassInput')?.addEventListener('input', () => {
+    setNewPasswordError('');
   });
 
   $('#newPasswordForm')?.addEventListener('submit', async e => {
