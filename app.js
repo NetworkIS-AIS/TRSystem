@@ -271,9 +271,9 @@
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
   const projects = [
-    { n:'ข้อมูลพนักงาน', c:'#f6b94c', k:12 },
-    { n:'ข้อมูลทรัพย์สิน', c:'#34d399', k:8 },
-    { n:'ข้อมูลคลังสินค้า', c:'#f472b6', k:5 }
+    { n:'ข้อมูลพนักงาน', c:'#f6b94c'},
+    { n:'ข้อมูลทรัพย์สิน', c:'#34d399'},
+    { n:'ข้อมูลคลังสินค้า', c:'#f472b6', k:0 }
   ];
   const palette = ['#f6b94c', '#34d399', '#f472b6', '#60a5fa', '#a78bfa'];
   let selectedProject = 'ข้อมูลพนักงาน';
