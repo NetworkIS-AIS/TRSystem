@@ -270,27 +270,6 @@
   const W_COL = 100, W_EXP = 350, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
-  const projects = [
-    { n:'ข้อมูลพนักงาน', c:'#f6b94c', k:10 },
-    { n:'ข้อมูลทรัพย์สิน', c:'#34d399', k:8 },
-    { n:'ข้อมูลคลังสินค้า', c:'#f472b6', k:5 }
-  ];
-  const palette = ['#f6b94c', '#34d399', '#f472b6', '#60a5fa', '#a78bfa'];
-  let selectedProject = 'ข้อมูลพนักงาน';
-
-  function renderProjects() {
-    plist.innerHTML = '';
-    projects.forEach(p => {
-      const b = document.createElement('button');
-      b.className = 'dock proj' + (p.n === selectedProject ? ' on' : '');
-      b.style.setProperty('--c', p.c);
-      b.dataset.project = p.n; b.dataset.tip = p.n;
-      b.innerHTML = '<span class="face"></span><span class="ico"><span class="pdot"></span></span><span class="lbl"></span><span class="pcnt"></span>';
-      $('.lbl', b).textContent = p.n; $('.pcnt', b).textContent = p.k;
-      plist.appendChild(b);
-    });
-    buildDock(); filterProjects();
-  }
 
   /* ---------- Auth View Switcher & New Password Modal ---------- */
   function switchAuthMode(mode = 'login') {
