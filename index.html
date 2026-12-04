@@ -134,15 +134,25 @@
           <div class="sub" id="maintenanceSub"><div><button data-sub="เครื่องปรับอากาศ">เครื่องปรับอากาศ</button><button data-sub="สารทำความเย็น">สารทำความเย็น</button><button data-sub="เครื่องปั่นไฟ">เครื่องปั่นไฟ</button><button data-sub="ถังดับเพลิง">ถังดับเพลิง</button></div></div>
         </div>
         <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">Report</span><span class="bdot"></span><span class="count">3</span></button>
-      </nav>
 
-      <div class="data-hair" id="dataHair">
-        <span class="data-hair-line" aria-hidden="true"></span>
-        <div class="data-hair-copy">
-          <b>จัดการข้อมูล</b>
-          <small>Data Management</small>
+        <hr class="hair" aria-hidden="true">
+
+        <div>
+          <button class="dock nav data-mgmt-nav" id="dataMgmtBtn" data-page="จัดการข้อมูล" data-tip="จัดการข้อมูล" aria-expanded="false" style="width:100%">
+            <span class="face"></span>
+            <span class="ico" data-i="database"></span>
+            <span class="lbl data-mgmt-lbl">จัดการข้อมูล</span>
+            <span class="caret" data-i="chevD"></span>
+          </button>
+          <div class="sub" id="dataMgmtSub">
+            <div>
+              <button data-sub="ข้อมูลพนักงาน">ข้อมูลพนักงาน</button>
+              <button data-sub="ข้อมูลทรัพย์สิน">ข้อมูลทรัพย์สิน</button>
+              <button data-sub="ข้อมูลคลังสินค้า">ข้อมูลคลังสินค้า</button>
+            </div>
+          </div>
         </div>
-      </div>
+      </nav>
 
       <div class="bottom">
         <div class="pro" id="pro" data-tip="File storage · 0.00 / 1.0 GB (0.0% used)">
@@ -169,14 +179,18 @@
 
         <hr class="hair">
 
-        <button class="me" id="me" data-tip="ผู้ใช้งาน" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
-          <span class="avatar">US<i></i></span>
-          <span class="me-copy">
-            <b id="currentUserName">ผู้ใช้งาน</b>
-            <small id="currentUserRole">STAFF</small>
-          </span>
-          <span class="dots"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
-        </button>
+        <div class="me-row" id="meRow">
+          <button type="button" class="me" id="me" data-tip="ผู้ใช้งาน" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
+            <span class="avatar">US<i></i></span>
+            <span class="me-copy">
+              <b id="currentUserName">ผู้ใช้งาน</b>
+              <small id="currentUserRole">STAFF</small>
+            </span>
+          </button>
+          <button type="button" class="dots-btn" id="meDotsBtn" aria-haspopup="true" aria-expanded="false" aria-label="Open account actions" title="ตัวเลือกบัญชี">
+            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </button>
+        </div>
       </div>
     </section>
   </aside>
@@ -351,9 +365,9 @@
 <div class="tip" id="tip"></div>
 <div class="pop" id="pop" role="menu">
   <div class="who"><span class="av">US</span><div><b id="popUserName">ผู้ใช้งาน</b><small id="popUserSub">STAFF · Online</small></div></div>
-  <button data-pop="Profile">Profile</button>
-  <button data-pop="Settings">Settings</button>
-  <button data-pop="Sign out" class="danger">Sign out</button>
+  <button type="button" data-pop="Profile">Profile</button>
+  <button type="button" data-pop="Settings">Settings</button>
+  <button type="button" id="popSignOutBtn" data-pop="Sign out" class="danger">Sign out</button>
 </div>
 
 <!-- SET NEW PASSWORD MODAL (RECOVERY LINK) -->
