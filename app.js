@@ -1357,7 +1357,7 @@
 
         const actionButtons = admin
           ? `
-            <button type="button" class="emp-row-btn" data-emp-edit="${escapeHtml(emp.emp_id)}">แก้ไข</button>
+            <button type="button" class="emp-row-btn edit" data-emp-edit="${escapeHtml(emp.emp_id)}">แก้ไข</button>
             <button type="button" class="emp-row-btn warn" data-emp-toggle="${escapeHtml(emp.emp_id)}">${toggleLabel}</button>
             <button type="button" class="emp-row-btn danger" data-emp-delete="${escapeHtml(emp.emp_id)}">ลบ</button>
           `
