@@ -266,10 +266,9 @@
   const toastEl = $('#toast'), tip = $('#tip'), pop = $('#pop');
   const logoutModal = $('#logoutModal');
   const newPasswordModal = $('#newPasswordModal');
-  const sinput = $('#sinput'), plist = $('#plist'), empty = $('#empty');
+  const sinput = $('#sinput');
   const W_COL = 100, W_EXP = 350, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
-
 
   /* ---------- Auth View Switcher & New Password Modal ---------- */
   function switchAuthMode(mode = 'login') {
@@ -532,7 +531,7 @@
     }
   }
 
-async function requestPasswordResetLink(email) {
+  async function requestPasswordResetLink(email) {
     if (!supabaseClient) {
       throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
     }
@@ -868,16 +867,6 @@ async function requestPasswordResetLink(email) {
     }
     kick(900); notify(`${page} selected`);
   }
-  function selectProject(btn) {
-    selectedProject = btn.dataset.project;
-    $$('.proj').forEach(p => p.classList.toggle('on', p === btn));
-    notify(`${selectedProject} selected`);
-  }
-  function filterProjects() {
-    const q = sinput.value.trim().toLowerCase(); let vis = 0;
-    $$('.proj').forEach(p => { const m = p.dataset.project.toLowerCase().includes(q); p.style.display = m ? '' : 'none'; if (m) vis++; });
-    empty.style.display = vis || isCollapsed() ? 'none' : 'block';
-  }
 
   /* ---------- login, reset request & new password events ---------- */
   $('#togglePassBtn')?.addEventListener('click', () => {
@@ -973,8 +962,7 @@ async function requestPasswordResetLink(email) {
   $('#logo').addEventListener('click', () => { if (isCollapsed()) setExpanded(true); });
   $('#collapse').addEventListener('click', () => setExpanded(false));
   $('#toggleSidebarBtn').addEventListener('click', () => setExpanded(isCollapsed()));
-  $('#search').addEventListener('click', e => { if (isCollapsed()) setExpanded(true, true); else sinput.focus(); });
-  sinput.addEventListener('input', filterProjects);
+  $('#search').addEventListener('click', () => { if (isCollapsed()) setExpanded(true, true); else sinput.focus(); });
 
   $('#csBackHomeBtn').addEventListener('click', () => {
     const homeBtn = $('.nav[data-page="Home"]');
@@ -989,15 +977,6 @@ async function requestPasswordResetLink(email) {
       return;
     }
     const b = e.target.closest('.nav'); if (b) activate(b);
-  });
-  plist.addEventListener('click', e => { const b = e.target.closest('.proj'); if (b) selectProject(b); });
-  $('#addProject').addEventListener('click', () => {
-    if (projects.length >= 5) { notify('Project limit reached'); return; }
-    const name = (window.prompt('Enter a project name:') || '').trim().slice(0, 34);
-    if (!name) return;
-    projects.push({ n: name, c: palette[projects.length % palette.length], k: 0 });
-    sinput.value = ''; selectedProject = name; renderProjects(); notify(`${name} added`);
-    kick(600);
   });
   $('#railBtns').addEventListener('click', e => { const b = e.target.closest('.rbtn'); if (b) notify(`${b.dataset.act} quick action`); });
   $('#pro')?.addEventListener('click', () => {
@@ -1044,7 +1023,7 @@ async function requestPasswordResetLink(email) {
       if (newPasswordModal?.classList.contains('show')) closeNewPasswordModal();
       else if (logoutModal.classList.contains('show')) closeLogoutModal();
       else if (pop.classList.contains('show')) closePop();
-      else if (document.activeElement === sinput && sinput.value) { sinput.value = ''; filterProjects(); }
+      else if (document.activeElement === sinput && sinput.value) { sinput.value = ''; }
       else if (!isCollapsed()) setExpanded(false);
     }
   });
@@ -1118,7 +1097,7 @@ async function requestPasswordResetLink(email) {
     }
   });
 
-  renderProjects(); renderRail('Home'); render3DDonut();
+  renderRail('Home'); render3DDonut();
   const init = () => { buildDock(); kick(800); };
   init();
   restoreSessionOnLoad();
