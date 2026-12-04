@@ -766,18 +766,18 @@
 
   /* ---------- rail ---------- */
   const RAIL = {
-    Home:             [['plus','Create'], ['refresh','Refresh'], ['share','Share']],
+    หน้าหลัก:         [['plus','Create'], ['refresh','Refresh'], ['share','Share']],
     คลังอุปกรณ์:      [['plus','เบิก-ยืม-คืน'], ['upload','เพิ่มอุปกรณ์ในคลัง'], ['filter','อุปกรณ์คงเหลือ']],
     ระบบส่งซ่อม:       [['plus','สร้างใบส่งซ่อม'], ['upload','Import'], ['filter','Filter']],
     ทรัพย์สินถือครอง: [['plus','สร้างใบถือครองทรัพย์สิน'], ['bars','Insights'], ['download','Export']],
     รื้อถอนอุปกรณ์:   [['plus','สร้างใบรื้อถอนอุปกรณ์'], ['bars','ประวัติการรื้อถอน'], ['download','Export']],
     การบำรุงรักษา:    [['plus','บันทึกการบำรุงรักษา'], ['bars','Insights'], ['download','Export']],
-    Report:           [['plus','Create'], ['download','Export'], ['print','Print']],
+    รายงาน:           [['plus','Create'], ['download','Export'], ['print','Print']],
     จัดการข้อมูล:      [['plus','เพิ่มข้อมูล'], ['upload','Import'], ['download','Export']]
   };
   function renderRail(page) {
     const box = $('#railBtns');
-    const items = RAIL[page] || RAIL.Home;
+    const items = RAIL[page] || RAIL['หน้าหลัก'];
     let h = `<button class="rbtn primary in" style="--i:0" data-act="New folder" aria-label="New folder" title="New folder">${svg('folderPlus')}</button><i class="rdiv"></i>`;
     items.forEach(([ic, label], i) => { h += `<button class="rbtn in" style="--i:${i + 1}" data-act="${label}" aria-label="${label}" title="${label}">${svg(ic)}</button>`; });
     box.innerHTML = h;
@@ -867,7 +867,7 @@
   function activate(btn) {
     const page = btn.dataset.page;
     setActive(btn); renderRail(page);
-    renderView(page, page === 'Home' ? 'ภาพรวมระบบและสถานะการทำงานล่าสุด' : `กำลังแสดงหน้า ${page}`, page === 'Home');
+    renderView(page, page === 'หน้าหลัก' ? 'ภาพรวมระบบและสถานะการทำงานล่าสุด' : `กำลังแสดงหน้า ${page}`, page === 'หน้าหลัก');
 
     const subMap = {
       inventoryBtn: '#inventorySub',
@@ -983,7 +983,7 @@
   $('#toggleSidebarBtn').addEventListener('click', () => setExpanded(isCollapsed()));
 
   $('#csBackHomeBtn').addEventListener('click', () => {
-    const homeBtn = $('.nav[data-page="Home"]');
+    const homeBtn = $('.nav[data-page="หน้าหลัก"]');
     if (homeBtn) activate(homeBtn);
   });
 
@@ -1132,7 +1132,7 @@
 
 
   /* ---------- Employee Management CRUD + Search + RBAC ---------- */
-  const EMP_PAGE_SIZE = 8;
+  const EMP_PAGE_SIZE = 10;
   const empState = {
     rows: [],
     loading: false,
@@ -1336,7 +1336,7 @@
     if (pageInfo) {
       const from = totalFiltered ? startIdx + 1 : 0;
       const to = Math.min(totalFiltered, startIdx + EMP_PAGE_SIZE);
-      pageInfo.textContent = `แสดง ${from}–${to} จากทั้งหมด ${totalFiltered} รายการ (ฐานข้อมูล ${empState.rows.length} คน)`;
+      pageInfo.textContent = `แสดง ${from}–${to} จากทั้งหมด ${totalFiltered} รายการ`;
     }
     if (pageNumEl) pageNumEl.textContent = `หน้า ${empState.page} / ${totalPages}`;
     if (prevBtn) prevBtn.disabled = empState.page <= 1;
@@ -1671,7 +1671,7 @@
     renderEmployeeTable();
   });
 
-    renderRail('Home'); render3DDonut();
+    renderRail('หน้าหลัก'); render3DDonut();
   const init = () => { buildDock(); kick(800); };
   init();
   restoreSessionOnLoad();
