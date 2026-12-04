@@ -1282,7 +1282,10 @@
     } else {
       tbody.innerHTML = pageRows.map(emp => {
         const isActive = Boolean(emp.is_active);
-        const isAdminRole = String(emp.role).toLowerCase() === 'admin';
+        const roleLower = String(emp.role || 'employee').toLowerCase();
+        const roleClass = roleLower === 'admin'
+          ? 'is-admin'
+          : (roleLower === 'staff' ? 'is-staff' : 'is-employee');
         const toggleLabel = isActive ? 'ระงับ' : 'เปิดใช้';
 
         const actionButtons = admin
@@ -1297,12 +1300,9 @@
           <tr>
             <td><span class="emp-code-badge">${escapeHtml(emp.emp_id)}</span></td>
             <td>
-              <div class="emp-name-cell">
-                <span class="emp-mini-av">${escapeHtml(getEmployeeInitials(emp))}</span>
-                <div>
-                  <div class="emp-name-th">${escapeHtml(emp.fullname_th || '-')}</div>
-                  <div class="emp-name-en">${escapeHtml(emp.fullname_en || '-')}</div>
-                </div>
+              <div>
+                <div class="emp-name-th">${escapeHtml(emp.fullname_th || '-')}</div>
+                <div class="emp-name-en">${escapeHtml(emp.fullname_en || '-')}</div>
               </div>
             </td>
             <td>
@@ -1318,8 +1318,8 @@
               <div class="emp-sub-txt">${escapeHtml(emp.location_id || '')}</div>
             </td>
             <td>
-              <span class="emp-role-pill ${isAdminRole ? 'is-admin' : 'is-staff'}">
-                ${escapeHtml(emp.role || 'staff')}
+              <span class="emp-role-pill ${roleClass}">
+                ${escapeHtml(roleLower)}
               </span>
             </td>
             <td>
@@ -1395,7 +1395,10 @@
     idInput.value = emp?.emp_id || '';
     idInput.disabled = mode === 'edit';
 
-    $('#empRoleInput').value = emp?.role === 'admin' ? 'admin' : 'staff';
+    const initRole = ['admin', 'staff', 'employee'].includes(String(emp?.role || '').toLowerCase())
+      ? String(emp.role).toLowerCase()
+      : 'employee';
+    $('#empRoleInput').value = initRole;
     $('#empFullnameThInput').value = emp?.fullname_th || '';
     $('#empFullnameEnInput').value = emp?.fullname_en || '';
     $('#empEmailInput').value = emp?.email || '';
@@ -1415,6 +1418,9 @@
   }
 
   function closeEmployeeDrawer() {
+    if (document.activeElement && $('#empDrawerBackdrop')?.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
     $('#empDrawerBackdrop')?.classList.remove('show');
     $('#empDrawerBackdrop')?.setAttribute('aria-hidden', 'true');
     empState.editingEmpId = null;
@@ -1447,7 +1453,8 @@
     const team = ($('#empTeamInput')?.value || '').trim() || null;
     const locationId = ($('#empLocationIdInput')?.value || '').trim() || null;
     const locationName = ($('#empLocationNameInput')?.value || '').trim() || null;
-    const role = $('#empRoleInput')?.value === 'admin' ? 'admin' : 'staff';
+    const rawRole = String($('#empRoleInput')?.value || 'employee').toLowerCase();
+    const role = ['admin', 'staff', 'employee'].includes(rawRole) ? rawRole : 'employee';
     const isActive = Boolean($('#empIsActiveInput')?.checked);
 
     if (!empId) return showFormErr('กรุณากรอกรหัสพนักงาน (emp_id)');
