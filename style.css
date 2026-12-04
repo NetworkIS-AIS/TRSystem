@@ -792,7 +792,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
 }
 .emp-search-box{
-  position:relative;flex:1 1 260px;min-width:210px;
+  position:relative;flex:1.05 1 273px;min-width:221px;
   display:flex;align-items:center;
 }
 .emp-search-box svg{
