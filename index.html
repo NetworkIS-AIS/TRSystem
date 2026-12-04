@@ -105,7 +105,7 @@
       </div>
 
       <nav class="navs" id="navs" aria-label="Main menu">
-        <button class="dock nav on" data-page="Home" data-tip="Home" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">หน้าหลัก</span></button>
+        <button class="dock nav on" data-page="Home" data-tip="Home" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">Home</span></button>
         <div>
           <button class="dock nav" id="inventoryBtn" data-page="คลังอุปกรณ์" data-tip="คลังอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">คลังอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
           <div class="sub" id="inventorySub"><div><button data-sub="เบิก-ยืม-คืน">เบิก-ยืม-คืน</button><button data-sub="ประวัติเบิก-ยืม-คืน">ประวัติเบิก-ยืม-คืน</button><button data-sub="เพิ่มอุปกรณ์ในคลัง">เพิ่มอุปกรณ์ในคลัง</button><button data-sub="อุปกรณ์คงเหลือ">อุปกรณ์คงเหลือ</button></div></div>
@@ -126,7 +126,7 @@
           <button class="dock nav" id="maintenanceBtn" data-page="การบำรุงรักษา" data-tip="การบำรุงรักษา" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">การบำรุงรักษา</span><span class="caret" data-i="chevD"></span></button>
           <div class="sub" id="maintenanceSub"><div><button data-sub="เครื่องปรับอากาศ">เครื่องปรับอากาศ</button><button data-sub="สารทำความเย็น">สารทำความเย็น</button><button data-sub="เครื่องปั่นไฟ">เครื่องปั่นไฟ</button><button data-sub="ถังดับเพลิง">ถังดับเพลิง</button></div></div>
         </div>
-        <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">รายงาน</span><span class="bdot"></span><span class="count">3</span></button>
+        <button class="dock nav" data-page="Report" data-tip="Report"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">Report</span><span class="bdot"></span><span class="count">3</span></button>
 
         <hr class="hair" aria-hidden="true">
 
@@ -467,6 +467,7 @@
         <div class="field-group">
           <label class="field-label" for="empRoleInput">บทบาท (role) *</label>
           <select class="field-input emp-field" id="empRoleInput" name="role" required>
+            <option value="employee">employee</option>
             <option value="staff">staff</option>
             <option value="admin">admin</option>
           </select>
