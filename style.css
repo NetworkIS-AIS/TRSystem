@@ -199,7 +199,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 .chart-title{margin:0;font-size:14px;font-weight:800;color:#fff}
 .chart-sub{margin:1px 0 0;font-size:11px;color:#bdd2f2}
 
-/* 3D Donut Chart + ลาเบลชื่อหมวดเรียงแถวด้านข้าง + ตัวชี้และ % อ้างอิงกับชิ้นส่วน Donut */
+/* 3D Donut Chart */
 .donut-3d-wrap{
   position:relative;
   flex:1 1 auto;
@@ -288,7 +288,6 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 .logo{--b:48px;--rh:48px}
 .srch{--b:42px;--rh:42px;cursor:text}
 .nav{--b:42px;--rh:44px}
-.proj{--b:38px;--rh:38px}
 
 .face{position:absolute;top:50%;left:50%;width:var(--hh);height:var(--hh);transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;
   background:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,.06));
@@ -370,33 +369,41 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 .sub button:last-child{margin-bottom:2px}
 .sub button:hover{background:rgba(255,255,255,.15);color:#fff}
 
-/* ---------- projects ---------- */
-.sec{position:relative;flex:0 0 auto;height:20px;margin:6px 0;display:flex;align-items:center;justify-content:space-between;padding:0 2px 0 6px;transition:height .85s var(--ease),margin .85s var(--ease)}
-.expanded .sec{height:38px;margin:12px 0 0}
-.sec::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;border-radius:2px;background:rgba(255,255,255,.18);transition:opacity .25s}
-.expanded .sec::before{opacity:0}
-.sec-t{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#9db3d2;opacity:0;white-space:nowrap}
-.expanded .sec-t{opacity:1;transition:opacity .3s .34s}
-.add{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.12);color:#eaf3ff;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s,background .2s,transform .3s var(--ease)}
-.add svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.expanded .add{opacity:1;pointer-events:auto;transition:opacity .3s .34s,background .2s,transform .3s var(--ease)}
-.add:hover{background:rgba(255,255,255,.24);transform:rotate(90deg)}
-.plist{display:flex;flex-direction:column;gap:6px;transition:gap .85s var(--ease);scrollbar-width:none}
-.plist::-webkit-scrollbar{display:none}
-.expanded .plist{gap:4px;max-height:196px;overflow-y:auto}
-.proj{--pip:var(--c)}
-.proj .face{border-radius:13px;background:transparent;border-color:transparent;box-shadow:none}
-.expanded .proj .face{border-radius:13px}
-.proj.on .face{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border-color:rgba(255,255,255,.13)}
-.proj:hover .face{background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.07))}
-.proj .ico{width:calc(var(--hh)*.34);height:calc(var(--hh)*.34)}
-.expanded .proj .ico{width:10px;height:10px;left:14px}
-.pdot{display:block;width:100%;height:100%;border-radius:36%;background:var(--c);box-shadow:0 0 12px var(--c),inset 0 1px 0 rgba(255,255,255,.4);transition:border-radius .6s}
-.expanded .pdot{border-radius:50%}
-.proj .lbl{left:36px;right:48px;font-size:12.5px;color:#dce8f8}
-.pcnt{position:absolute;right:9px;top:50%;transform:translateY(-50%);min-width:25px;height:20px;padding:0 6px;border-radius:10px;background:rgba(0,0,0,.28);color:#cfe0f5;font-size:10.5px;font-weight:700;display:grid;place-items:center;opacity:0;pointer-events:none}
-.expanded .pcnt{opacity:1;transition:opacity .3s .36s}
-.empty{display:none;padding:10px 8px;color:#a9bfd9;font-size:12px}
+/* ---------- data hair divider ---------- */
+.data-hair{
+  position:relative;flex:0 0 auto;
+  display:flex;align-items:center;
+  height:14px;margin:8px 0;
+  transition:height .85s var(--ease),margin .85s var(--ease);
+}
+.expanded .data-hair{
+  height:38px;margin:12px 0 6px;
+}
+.data-hair-line{
+  position:relative;flex:0 0 auto;
+  width:26px;height:2px;margin-left:calc((100% - 26px)/2);
+  border-radius:2px;background:rgba(255,255,255,.14);
+  transition:width .85s var(--ease),margin .85s var(--ease),height .85s,background .3s;
+}
+.expanded .data-hair-line{
+  width:100%;height:1px;margin-left:0;
+  background:rgba(255,255,255,.10);
+}
+.data-hair-copy{
+  position:absolute;left:2px;right:0;top:50%;transform:translateY(-50%);
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  opacity:0;pointer-events:none;white-space:nowrap;
+  padding-bottom:6px;
+}
+.expanded .data-hair-copy{
+  opacity:1;transition:opacity .3s .34s;
+}
+.data-hair-copy b{
+  font-size:12px;font-weight:800;letter-spacing:.02em;color:#e6f0fc;line-height:1.2;
+}
+.data-hair-copy small{
+  font-size:10px;font-weight:600;letter-spacing:.06em;color:#9fb3cf;line-height:1.2;
+}
 
 /* ---------- bottom ---------- */
 .bottom{margin-top:auto;flex:0 0 auto}
@@ -406,11 +413,19 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 .expanded .pro{width:calc(100% + 12px);height:56px;margin:0 0 12px -6px;padding:0 7px 0 7px;border-radius:20px}
 .ring{position:relative;width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center}
 .ring svg.r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ring svg.c{width:18px;height:18px;fill:none;stroke:#ffd27a;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.pro-copy{margin-left:10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;opacity:0;pointer-events:none}
+.ring svg.c{
+  width:18px;height:18px;
+  fill:#3ecf8e;
+  stroke:none;
+  filter:drop-shadow(0 0 8px rgba(62,207,142,.45));
+}
+.pro-copy{
+  margin-left:10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;opacity:0;pointer-events:none;
+  min-width:0;flex:1 1 auto;overflow:hidden;
+}
 .expanded .pro-copy{opacity:1;transition:opacity .3s .34s}
-.pro-copy b{font-size:13.5px;font-weight:800;color:#fff}
-.pro-copy small{font-size:10.5px;color:#a9bdd8;font-weight:500}
+.pro-copy b{font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pro-copy small{font-size:10px;color:#a9bdd8;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upgrade{margin-left:auto;height:30px;padding:0 13px;border:0;border-radius:15px;background:linear-gradient(180deg,#ffe49a,#f1b94a);color:#2b2208;font:800 11.5px var(--font);cursor:pointer;opacity:0;pointer-events:none;box-shadow:0 4px 12px rgba(240,180,60,.3),inset 0 1px 0 rgba(255,255,255,.6)}
 .expanded .upgrade{opacity:1;pointer-events:auto;transition:opacity .3s .36s,filter .2s,transform .2s}
 .upgrade:hover{filter:brightness(1.07);transform:translateY(-1px)}
@@ -422,10 +437,20 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   transition:left .85s var(--ease),margin .85s var(--ease)}
 .expanded .avatar{left:0;margin-left:2px}
 .avatar i{position:absolute;right:-2px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#35d98f;border:2.5px solid #172236}
-.me-copy{position:absolute;left:58px;right:34px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;white-space:nowrap;opacity:0;pointer-events:none}
+.me-copy{
+  position:absolute;left:58px;right:34px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;justify-content:center;gap:2px;white-space:nowrap;opacity:0;pointer-events:none;
+}
 .expanded .me-copy{opacity:1;transition:opacity .3s .34s}
-.me-copy b{font-size:13.5px;font-weight:800;color:#fff}
-.me-copy small{font-size:10.5px;color:#9fb3cf;font-weight:500}
+.me-copy b{
+  font-size:13.5px;font-weight:800;color:#ffffff;
+  text-shadow:0 0 14px rgba(125,211,252,.35);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.me-copy small{
+  font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6ee7b7;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 .dots{position:absolute;right:6px;top:50%;margin-top:-9px;width:18px;height:18px;color:#a9bdd8;opacity:0;pointer-events:none}
 .dots svg{width:100%;height:100%;fill:currentColor}
 .expanded .dots{opacity:1;transition:opacity .3s .36s}
@@ -501,20 +526,6 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 }
 .login-submit:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .login-submit:active{transform:scale(.99)}
-.demo-box{
-  margin-top:16px;padding:11px 14px;border-radius:16px;
-  background:rgba(8,14,28,.45);border:1px dashed rgba(176,206,255,.22);
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  font-size:11.5px;color:#bdd2f2;
-}
-.demo-box code{color:#fff;font-weight:700;background:rgba(255,255,255,.10);padding:2px 6px;border-radius:6px}
-.fill-demo-btn{
-  height:28px;padding:0 11px;border-radius:10px;
-  border:1px solid rgba(255,255,255,.20);background:rgba(255,255,255,.10);
-  color:#eef5ff;font-size:11px;font-weight:700;cursor:pointer;
-  transition:background .2s;
-}
-.fill-demo-btn:hover{background:rgba(255,255,255,.20)}
 
 /* ---------- floating bits ---------- */
 .tip{position:fixed;z-index:30;left:0;top:0;transform:translateY(-50%);padding:8px 10px 8px 14px;border-radius:14px;background:rgba(9,17,38,.93);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.4);color:#f2f7ff;font-size:12.5px;font-weight:600;display:flex;gap:10px;align-items:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -624,13 +635,6 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   box-shadow:0 0 10px #34d399,0 0 4px rgba(52,211,153,.85);
 }
 
-.panel .sec {
-  display: flex;
-}
-.panel .plist {
-  display: flex;
-}
-
 /* ---------- Under Construction / Coming Soon View ---------- */
 .coming-soon-view{
   flex:1 1 auto;min-height:0;
@@ -638,7 +642,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   padding:14px;
 }
 .cs-card{
-  width:100%;max-width:864px; /* ขยายใหญ่ขึ้น 60% จาก 540px */
+  width:100%;max-width:864px;
   border-radius:32px;
   border:1px solid rgba(176,206,255,.26);
   background:linear-gradient(180deg,rgba(32,56,98,.42),rgba(10,17,34,.78));
@@ -654,7 +658,6 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
 }
 .cs-graphic svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 20px rgba(74,144,240,.28))}
 
-/* ป้าย Glass เน้นข้อความ Under Construction · Coming Soon ใต้โลโก้ */
 .cs-glass-banner{
   padding:12px 28px;
   border-radius:18px;
@@ -707,79 +710,6 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   transition:filter .2s,transform .2s;
 }
 .cs-back-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-
-.ring svg.c{
-  fill:#3ecf8e;
-  stroke:none;
-  filter:drop-shadow(0 0 8px rgba(62,207,142,.45));
-}
-.pro-copy{
-  min-width:0;
-  flex:1 1 auto;
-  overflow:hidden;
-}
-.pro-copy b{
-  font-size:12.5px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.pro-copy small{
-  font-size:10px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-.ring svg.c{
-  fill:#3ecf8e;
-  stroke:none;
-  filter:drop-shadow(0 0 8px rgba(62,207,142,.45));
-}
-.pro-copy{
-  min-width:0;
-  flex:1 1 auto;
-  overflow:hidden;
-}
-.pro-copy b{
-  font-size:12.5px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.pro-copy small{
-  font-size:10px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-/* เน้นชื่อผู้ใช้งาน (fullname_th) ให้เด่นชัด และวาง role ด้านล่าง */
-.me-copy{
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:2px;
-}
-.me-copy b{
-  font-size:13.5px;
-  font-weight:800;
-  color:#ffffff;
-  text-shadow:0 0 14px rgba(125,211,252,.35);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.me-copy small{
-  font-size:10.5px;
-  font-weight:800;
-  letter-spacing:.08em;
-  text-transform:uppercase;
-  color:#6ee7b7;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
 
 .auth-link-row{
   display:flex;
