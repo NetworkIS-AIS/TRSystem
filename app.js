@@ -844,7 +844,7 @@
     $('#railLabel').textContent = page.toUpperCase();
   }
 
-  /* ---------- Inventory Module (Supabase Live Only · No Demo) ---------- */
+  /* ---------- Inventory Module (Supabase Live · article_id) ---------- */
   const INV_PAGES = ['คลังอุปกรณ์', 'เบิก-ยืม-คืน', 'ประวัติเบิก-ยืม-คืน', 'เพิ่มอุปกรณ์ในคลัง', 'อุปกรณ์คงเหลือ'];
 
   const invState = {
@@ -862,7 +862,7 @@
     histType: 'all',
     txItemQuery: '',
     txEmpQuery: '',
-    editingCode: null
+    editingArticleId: null
   };
 
   function setInventoryBanner(message, isError = false) {
@@ -903,7 +903,7 @@
 
     try {
       const [itemsRes, txRes] = await Promise.all([
-        supabaseClient.from('inventory_items').select('*').order('item_code', { ascending: true }),
+        supabaseClient.from('inventory_items').select('*').order('article_id', { ascending: true }),
         supabaseClient.from('inventory_transactions').select('*').order('created_at', { ascending: false }).limit(200)
       ]);
 
@@ -915,7 +915,7 @@
       await loadEmployeeDirectoryForTx();
 
       setInventoryBanner(
-        `เชื่อมต่อ Supabase สำเร็จ · อุปกรณ์ ${invState.items.length} รายการ · ประวัติ ${invState.txList.length} รายการ`,
+        `เชื่อมต่อ Supabase สำเร็จ (article_id) · อุปกรณ์ ${invState.items.length} รายการ · ประวัติ ${invState.txList.length} รายการ`,
         false
       );
       syncInventoryUI();
@@ -1005,17 +1005,17 @@
   }
 
   /* --- ค้นหาอุปกรณ์ในฟอร์ม เบิก-ยืม-คืน --- */
-  function renderFilteredInventorySelect(preferredCode = '') {
+  function renderFilteredInventorySelect(preferredArticleId = '') {
     const sel = $('#invTxItemSelect');
     if (!sel) return;
 
-    const currentSelection = preferredCode || sel.value;
+    const currentSelection = preferredArticleId || sel.value;
     const q = (invState.txItemQuery || '').trim().toLowerCase();
 
     const matches = invState.items.filter(item => {
       if (!q) return true;
       const hay = [
-        item.item_code,
+        item.article_id,
         item.item_name,
         item.category,
         item.serial_no,
@@ -1033,27 +1033,27 @@
     sel.innerHTML = matches.map(item => {
       const qty = Number(item.qty || 0);
       const unit = item.unit || 'ชิ้น';
-      return `<option value="${escapeHtml(item.item_code)}">[${escapeHtml(item.item_code)}] ${escapeHtml(item.item_name)} · คงเหลือ ${qty} ${escapeHtml(unit)}</option>`;
+      return `<option value="${escapeHtml(item.article_id)}">[${escapeHtml(item.article_id)}] ${escapeHtml(item.item_name)} · คงเหลือ ${qty} ${escapeHtml(unit)}</option>`;
     }).join('');
 
-    const hasPrev = matches.some(m => m.item_code === currentSelection);
-    sel.value = hasPrev ? currentSelection : matches[0].item_code;
+    const hasPrev = matches.some(m => String(m.article_id) === String(currentSelection));
+    sel.value = hasPrev ? currentSelection : matches[0].article_id;
     updateTxStockHint(sel.value);
   }
 
-  function updateTxStockHint(code) {
+  function updateTxStockHint(articleId) {
     const hint = $('#invTxStockHint');
     if (!hint) return;
-    if (!code) {
+    if (!articleId) {
       hint.textContent = 'ยังไม่ได้เลือกรายการอุปกรณ์';
       return;
     }
-    const item = invState.items.find(i => i.item_code === code);
+    const item = invState.items.find(i => String(i.article_id) === String(articleId));
     if (!item) {
       hint.textContent = 'ไม่พบข้อมูลอุปกรณ์';
       return;
     }
-    hint.textContent = `เลือกแล้ว: [${item.item_code}] ${item.item_name} — คงเหลือ ${Number(item.qty || 0)} ${item.unit || 'ชิ้น'} (จุดสั่งซื้อขั้นต่ำ ${Number(item.min_qty || 0)})`;
+    hint.textContent = `เลือกแล้ว: [${item.article_id}] ${item.item_name} — คงเหลือ ${Number(item.qty || 0)} ${item.unit || 'ชิ้น'} (จุดสั่งซื้อขั้นต่ำ ${Number(item.min_qty || 0)})`;
   }
 
   /* --- ค้นหาพนักงานจาก emp_id หรือ fullname_th --- */
@@ -1113,7 +1113,7 @@
       if (invState.kpiFilter === 'available' && qty <= 0) return false;
       if (invState.kpiFilter === 'low' && qty > minQty) return false;
       if (invState.kpiFilter === 'borrowed') {
-        const isBorrowed = invState.txList.some(t => t.item_code === item.item_code && t.status === 'borrowing');
+        const isBorrowed = invState.txList.some(t => String(t.article_id) === String(item.article_id) && t.status === 'borrowing');
         if (!isBorrowed) return false;
       }
 
@@ -1124,7 +1124,7 @@
       if (invState.category && item.category !== invState.category) return false;
 
       if (!q) return true;
-      const hay = [item.item_code, item.item_name, item.category, item.serial_no, item.location]
+      const hay = [item.article_id, item.item_name, item.category, item.serial_no, item.location]
         .filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
     });
@@ -1146,7 +1146,7 @@
 
       return `
         <tr>
-          <td><span class="emp-code-badge">${escapeHtml(item.item_code)}</span></td>
+          <td><span class="emp-code-badge">${escapeHtml(item.article_id)}</span></td>
           <td>
             <div class="emp-name-th">${escapeHtml(item.item_name)}</div>
             <div class="emp-name-en">S/N: ${escapeHtml(item.serial_no || '-')}</div>
@@ -1158,8 +1158,8 @@
           </td>
           <td>${statusHtml}</td>
           <td class="td-actions">
-            <button type="button" class="emp-row-btn edit" data-inv-quick-tx="${escapeHtml(item.item_code)}">เบิก/ยืม</button>
-            <button type="button" class="emp-row-btn warn" data-inv-edit-item="${escapeHtml(item.item_code)}">แก้ไข</button>
+            <button type="button" class="emp-row-btn edit" data-inv-quick-tx="${escapeHtml(item.article_id)}">เบิก/ยืม</button>
+            <button type="button" class="emp-row-btn warn" data-inv-edit-item="${escapeHtml(item.article_id)}">แก้ไข</button>
           </td>
         </tr>
       `;
@@ -1179,7 +1179,7 @@
     const filtered = invState.txList.filter(tx => {
       if (invState.histType !== 'all' && tx.tx_type !== invState.histType) return false;
       if (!q) return true;
-      const hay = [tx.id, tx.item_code, tx.item_name, tx.emp_id, tx.person_name, tx.site_ref, tx.note]
+      const hay = [tx.id, tx.article_id, tx.item_name, tx.emp_id, tx.person_name, tx.site_ref, tx.note]
         .filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
     });
@@ -1208,8 +1208,8 @@
           <td>${escapeHtml(dateStr)}</td>
           <td><span class="emp-role-pill ${meta.cls}">${escapeHtml(meta.label)}</span></td>
           <td>
-            <div class="emp-name-th">${escapeHtml(tx.item_name || tx.item_code)}</div>
-            <div class="emp-name-en">${escapeHtml(tx.item_code)}</div>
+            <div class="emp-name-th">${escapeHtml(tx.item_name || tx.article_id)}</div>
+            <div class="emp-name-en">${escapeHtml(tx.article_id)}</div>
           </td>
           <td><strong>${Number(tx.qty || 0)}</strong></td>
           <td>
@@ -1235,15 +1235,15 @@
     }).join('');
   }
 
-  function openEditInventoryItem(code) {
-    const item = invState.items.find(i => i.item_code === code);
+  function openEditInventoryItem(articleId) {
+    const item = invState.items.find(i => String(i.article_id) === String(articleId));
     if (!item) return;
-    invState.editingCode = item.item_code;
+    invState.editingArticleId = item.article_id;
 
-    $('#invItemFormTitle').textContent = `แก้ไขข้อมูลอุปกรณ์ (${item.item_code})`;
+    $('#invItemFormTitle').textContent = `แก้ไขข้อมูลอุปกรณ์ (${item.article_id})`;
     $('#invItemFormSub').textContent = 'อัปเดตรายละเอียดหรือจำนวนคงเหลือในตาราง inventory_items';
     const codeInput = $('#invNewCode');
-    codeInput.value = item.item_code;
+    codeInput.value = item.article_id;
     codeInput.disabled = true;
 
     $('#invNewCategory').value = item.category || 'Optical & SFP';
@@ -1258,7 +1258,7 @@
   }
 
   function resetAddItemForm() {
-    invState.editingCode = null;
+    invState.editingArticleId = null;
     $('#invItemFormTitle').textContent = 'เพิ่มอุปกรณ์ใหม่เข้าคลัง';
     $('#invItemFormSub').textContent = 'บันทึกลงตาราง inventory_items บน Supabase';
     const codeInput = $('#invNewCode');
@@ -1478,11 +1478,11 @@
     }
   });
 
-  /* ---------- Inventory Events (Supabase Live) ---------- */
+  /* ---------- Inventory Events (Supabase Live · article_id) ---------- */
   $$('[data-inv-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.invTab;
-      if (tab === 'เพิ่มอุปกรณ์ในคลัง' && !invState.editingCode) {
+      if (tab === 'เพิ่มอุปกรณ์ในคลัง' && !invState.editingArticleId) {
         resetAddItemForm();
       }
       $('#contentTitle').textContent = tab;
@@ -1521,10 +1521,10 @@
   $('#invTableBody')?.addEventListener('click', e => {
     const txBtn = e.target.closest('[data-inv-quick-tx]');
     if (txBtn) {
-      const code = txBtn.dataset.invQuickTx;
+      const articleId = txBtn.dataset.invQuickTx;
       $('#contentTitle').textContent = 'เบิก-ยืม-คืน';
       switchInventoryTab('เบิก-ยืม-คืน');
-      renderFilteredInventorySelect(code);
+      renderFilteredInventorySelect(articleId);
       return;
     }
     const editBtn = e.target.closest('[data-inv-edit-item]');
@@ -1593,7 +1593,7 @@
     }
 
     const txType = $('#invTxType')?.value || 'withdraw';
-    const itemCode = $('#invTxItemSelect')?.value || '';
+    const articleId = $('#invTxItemSelect')?.value || '';
     const qty = Math.max(1, parseInt($('#invTxQty')?.value || '1', 10));
     const empId = ($('#invTxEmpId')?.value || '').trim() || null;
     const personName = ($('#invTxPerson')?.value || '').trim();
@@ -1601,10 +1601,10 @@
     const dueDate = $('#invTxDueDate')?.value || null;
     const note = ($('#invTxNote')?.value || '').trim() || null;
 
-    if (!itemCode) return showErr('กรุณาเลือกรายการอุปกรณ์');
+    if (!articleId) return showErr('กรุณาเลือกรายการอุปกรณ์');
     if (!personName) return showErr('กรุณาค้นหาหรือระบุชื่อพนักงาน (fullname_th)');
 
-    const item = invState.items.find(i => i.item_code === itemCode);
+    const item = invState.items.find(i => String(i.article_id) === String(articleId));
     if (!item) return showErr('ไม่พบข้อมูลอุปกรณ์ในตาราง inventory_items');
 
     const currentQty = Number(item.qty || 0);
@@ -1617,7 +1617,7 @@
       id: `TX-${Date.now()}`,
       created_at: new Date().toISOString(),
       tx_type: txType,
-      item_code: item.item_code,
+      article_id: item.article_id,
       item_name: item.item_name,
       qty,
       emp_id: empId,
@@ -1635,7 +1635,7 @@
       const { error: uErr } = await supabaseClient
         .from('inventory_items')
         .update({ qty: nextQty, updated_at: new Date().toISOString() })
-        .eq('item_code', item.item_code);
+        .eq('article_id', item.article_id);
       if (uErr) throw uErr;
 
       const { error: iErr } = await supabaseClient
@@ -1673,10 +1673,10 @@
     const retBtn = e.target.closest('[data-inv-return-tx]');
     if (!retBtn || !supabaseClient) return;
     const txId = retBtn.dataset.invReturnTx;
-    const tx = invState.txList.find(t => t.id === txId);
+    const tx = invState.txList.find(t => String(t.id) === String(txId));
     if (!tx || tx.status !== 'borrowing') return;
 
-    const item = invState.items.find(i => i.item_code === tx.item_code);
+    const item = invState.items.find(i => String(i.article_id) === String(tx.article_id));
     const returnQty = Number(tx.qty || 1);
     const nextQty = Number(item?.qty || 0) + returnQty;
 
@@ -1684,7 +1684,7 @@
       id: `TX-${Date.now()}`,
       created_at: new Date().toISOString(),
       tx_type: 'return',
-      item_code: tx.item_code,
+      article_id: tx.article_id,
       item_name: tx.item_name,
       qty: returnQty,
       emp_id: tx.emp_id || authState.employee?.emp_id || null,
@@ -1706,7 +1706,7 @@
         const { error: iErr } = await supabaseClient
           .from('inventory_items')
           .update({ qty: nextQty, updated_at: new Date().toISOString() })
-          .eq('item_code', item.item_code);
+          .eq('article_id', item.article_id);
         if (iErr) throw iErr;
       }
 
@@ -1716,7 +1716,7 @@
       if (lErr) throw lErr;
 
       await loadInventoryData(false);
-      notify(`รับคืน ${tx.item_code} จำนวน ${returnQty} เรียบร้อยแล้ว`);
+      notify(`รับคืน ${tx.article_id} จำนวน ${returnQty} เรียบร้อยแล้ว`);
     } catch (err) {
       console.error('return tx error:', err);
       notify(err?.message || 'บันทึกการรับคืนไม่สำเร็จ');
@@ -1742,7 +1742,7 @@
       return showErr('ไม่พบการเชื่อมต่อ Supabase');
     }
 
-    const code = ($('#invNewCode')?.value || '').trim().toUpperCase();
+    const articleId = ($('#invNewCode')?.value || '').trim().toUpperCase();
     const category = $('#invNewCategory')?.value || 'Optical & SFP';
     const name = ($('#invNewName')?.value || '').trim();
     const serial = ($('#invNewSerial')?.value || '').trim() || null;
@@ -1751,12 +1751,12 @@
     const unit = ($('#invNewUnit')?.value || 'ชิ้น').trim() || 'ชิ้น';
     const location = ($('#invNewLocation')?.value || '').trim();
 
-    if (!code) return showErr('กรุณากรอกรหัสอุปกรณ์');
+    if (!articleId) return showErr('กรุณากรอกรหัสอุปกรณ์ (article_id)');
     if (!name) return showErr('กรุณากรอกชื่ออุปกรณ์');
     if (!location) return showErr('กรุณาระบุตำแหน่งจัดเก็บ');
 
     const payload = {
-      item_code: code,
+      article_id: articleId,
       item_name: name,
       category,
       serial_no: serial,
@@ -1771,11 +1771,11 @@
     if (submitBtn) submitBtn.disabled = true;
 
     try {
-      if (invState.editingCode) {
+      if (invState.editingArticleId !== null) {
         const { error } = await supabaseClient
           .from('inventory_items')
           .update(payload)
-          .eq('item_code', invState.editingCode);
+          .eq('article_id', invState.editingArticleId);
         if (error) throw error;
       } else {
         const { error } = await supabaseClient
@@ -1785,13 +1785,13 @@
       }
 
       await loadInventoryData(false);
-      notify(invState.editingCode ? `อัปเดตข้อมูล ${code} บน Supabase แล้ว` : `เพิ่มอุปกรณ์ ${code} ลง Supabase แล้ว`);
+      notify(invState.editingArticleId !== null ? `อัปเดตข้อมูล ${articleId} บน Supabase แล้ว` : `เพิ่มอุปกรณ์ ${articleId} ลง Supabase แล้ว`);
       resetAddItemForm();
       switchInventoryTab('อุปกรณ์คงเหลือ');
     } catch (err) {
       console.error('invAddItemForm error:', err);
       const msg = err?.code === '23505'
-        ? `รหัสอุปกรณ์ ${code} มีอยู่ในระบบแล้ว`
+        ? `รหัสอุปกรณ์ ${articleId} มีอยู่ในระบบแล้ว`
         : (err?.message || 'บันทึกข้อมูลอุปกรณ์ลง Supabase ไม่สำเร็จ');
       showErr(msg);
     } finally {
