@@ -2169,3 +2169,54 @@ textarea {
   position: relative;
   z-index: 1;
 }
+
+/* กรอบสีส้ม: ปุ่มพับ Sidebar ใช้ไอคอน << */
+#toggleSidebarBtn::before {
+  content: "«";
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+#toggleSidebarBtn svg,
+#toggleSidebarBtn [data-i] {
+  display: none;
+}
+
+/* กรอบสีแดง: ซ่อนบล็อกหัวข้อคลัง + แท็บย่อยในหน้าคลัง */
+body.is-inv-clean #inventoryView .inv-top-row,
+body.is-inv-clean #inventoryView .inv-tab-bar,
+body.is-inv-clean #inventoryView [data-inv-tab],
+body.is-inv-clean #inventoryView #invRefreshBtn,
+body.is-inv-clean #inventoryView #invQuickAddBtn,
+body.is-inv-clean #inventoryView .inv-header-card,
+body.is-inv-clean #inventoryView .inv-subtabs {
+  display: none !important;
+}
+
+/* กรอบสีเขียว: ซ่อนข้อความวงเล็บขั้นต่ำข้างจำนวนคงคลัง */
+body.is-inv-clean #inventoryView .inv-min-note {
+  display: none !important;
+}
+
+/* Card KPI ของคลังให้สัดส่วน/สไตล์เหมือนแดชบอร์ดภาพรวม */
+body.is-inv-clean #inventoryView .inv-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+body.is-inv-clean #inventoryView [data-inv-kpi] {
+  border-radius: var(--radius-lg, 20px);
+  padding: 18px 20px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+body.is-inv-clean #inventoryView [data-inv-kpi]:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-bright);
+}
