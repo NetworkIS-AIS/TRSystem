@@ -1344,3 +1344,51 @@
   kick(800);
   restoreSessionOnLoad();
 })();
+
+/* ---------- Collapsed Sidebar Tooltip ---------- */
+  const tipEl = $('#tip');
+
+  function showTipForTarget(target) {
+    if (!tipEl || !isCollapsed() || !target) return hideTip();
+    const label =
+      target.dataset.tip ||
+      target.dataset.page ||
+      target.querySelector('.nav-label')?.textContent?.trim() ||
+      target.getAttribute('title') ||
+      '';
+    if (!label) return hideTip();
+
+    const rect = target.getBoundingClientRect();
+    tipEl.textContent = label;
+    tipEl.style.left = `${Math.round(rect.right + 12)}px`;
+    tipEl.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+    tipEl.classList.add('show');
+  }
+
+  function hideTip() {
+    tipEl?.classList.remove('show');
+  }
+
+  sidebar?.addEventListener('mouseover', e => {
+    if (!isCollapsed()) return hideTip();
+    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    if (item) showTipForTarget(item);
+  });
+
+  sidebar?.addEventListener('mouseout', e => {
+    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    if (!item) return;
+    if (!item.contains(e.relatedTarget)) hideTip();
+  });
+
+  sidebar?.addEventListener('pointermove', e => {
+    ptr.y = e.clientY;
+    ptr.in = true;
+    if (isCollapsed()) kick(180);
+  });
+
+  sidebar?.addEventListener('pointerleave', () => {
+    ptr.in = false;
+    hideTip();
+    kick(300);
+  });
