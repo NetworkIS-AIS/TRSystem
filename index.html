@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="th" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <!-- พื้นหลัง Liquid Glass iOS 26 -->
+  <!-- visionOS SPATIAL AMBIENT BACKDROP -->
   <div class="space-backdrop" aria-hidden="true">
     <div class="liquid-aurora aurora-1"></div>
     <div class="liquid-aurora aurora-2"></div>
@@ -22,8 +22,15 @@
   </div>
   <div id="stars" aria-hidden="true"></div>
 
-  <!-- LOGIN SCREEN (ตามต้นแบบ Glassmorphism UI Kit ในรูป) -->
+  <!-- LOGIN / RESET SCREEN (visionOS GLASSMORPHISM) -->
   <section id="loginScreen" class="login-screen">
+    <div class="login-theme-float">
+      <button type="button" id="loginThemeToggleBtn" class="vision-pill-mini" title="สลับโหมด Dark / Light">
+        <span class="theme-indicator-dot"></span>
+        <span id="loginThemeLabel">Dark Mode</span>
+      </button>
+    </div>
+
     <div class="gm-login-ambient" aria-hidden="true"></div>
 
     <div class="gm-login-stage">
@@ -32,13 +39,12 @@
         <h1 class="gm-brand-title">BBFMN Portal</h1>
       </header>
 
-      <!-- การ์ดกระจกขอบ 2 ชั้น เว้าโค้งด้านล่าง -->
       <div class="gm-glass-shell">
         <div class="gm-glass-inner">
           <div class="gm-card-head">
-            <div class="gm-card-badge">V.1.0 · Liquid Glass</div>
+            <div class="gm-card-badge">V.1.0 · visionOS Glass</div>
             <h2 id="authCardTitle">เข้าสู่ระบบผู้ใช้งาน</h2>
-            <p id="authCardSub">เชื่อมต่อฐานข้อมูล Supabase &amp; ระบบคลังอุปกรณ์</p>
+            <p id="authCardSub">BBFMN Portal V.1.0 · Network Workspace</p>
           </div>
 
           <form id="loginForm" class="gm-form">
@@ -46,7 +52,6 @@
               <label for="loginUser">อีเมลผู้ใช้งาน</label>
               <input id="loginUser" type="email" autocomplete="email" placeholder="name@company.com" required />
             </div>
-
             <div class="gm-field">
               <label for="loginPass">รหัสผ่าน</label>
               <div class="pass-wrap">
@@ -54,9 +59,7 @@
                 <button type="button" class="pass-toggle" data-target-pass="loginPass">แสดง</button>
               </div>
             </div>
-
             <div id="loginError" class="login-error"></div>
-
             <div class="gm-form-links">
               <button type="button" id="openResetViewBtn" class="gm-text-link">ลืมรหัสผ่าน / ส่งลิงก์รีเซ็ต</button>
             </div>
@@ -68,7 +71,7 @@
               <input id="resetEmail" type="email" autocomplete="email" placeholder="name@company.com" required />
             </div>
             <div id="resetRequestError" class="login-error"></div>
-            <div id="resetRequestSuccess" style="display:none;color:#6ee7b7;font-size:12px;"></div>
+            <div id="resetRequestSuccess" style="display:none;color:#10b981;font-size:12px;text-align:center;font-weight:500;"></div>
             <div class="gm-form-links">
               <button type="button" id="backToLoginBtn" class="gm-text-link">← กลับไปหน้าเข้าสู่ระบบ</button>
             </div>
@@ -76,7 +79,6 @@
         </div>
       </div>
 
-      <!-- ปุ่มแคปซูลกระจกแยกชิ้นด้านล่างการ์ด -->
       <div class="gm-dock-pill-wrap">
         <button id="gmSubmitActionBtn" type="button" class="gm-glass-pill-btn">
           <span id="gmSubmitActionLabel">เข้าสู่ระบบ</span>
@@ -91,14 +93,14 @@
       <div id="band" class="band"></div>
 
       <div class="sb-top">
-        <div id="logo" class="logo dock" data-tip="BBFMN Portal V.1.0">
+        <div id="logo" class="logo dock" data-tip="BBFMN Portal V.1.0 (คลิกเพื่อขยาย)">
           <div class="face" data-i="leaf"></div>
           <div class="brand-txt">
             <strong>BBFMN Portal V.1.0</strong>
             <span>Network Workspace</span>
           </div>
         </div>
-        <button id="toggleSidebarBtn" class="icon-btn" type="button" title="สลับขนาดเมนู" aria-label="สลับขนาดเมนู">
+        <button id="toggleSidebarBtn" class="icon-btn" type="button" title="ย่อแถบเมนู" aria-label="ย่อแถบเมนู">
           <span data-i="open"></span>
         </button>
       </div>
@@ -173,7 +175,7 @@
         </nav>
       </div>
 
-      <!-- SUPABASE STORAGE WIDGET (สีของ Supabase คงที่ ไม่เปลี่ยนตาม Accent) -->
+      <!-- SUPABASE STORAGE WIDGET (ล็อกสีโลโก้ Supabase #3ECF8E คงที่) -->
       <div id="pro" class="pro dock" data-tip="Supabase Storage">
         <div class="sb-logo-box" aria-hidden="true">
           <svg class="supabase-mark" viewBox="0 0 109 113" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -198,15 +200,33 @@
         </div>
       </div>
 
+      <!-- USER PROFILE + POPOVER TRIGGER (⋯) -->
       <div id="meRow" class="me-row">
-        <button id="me" class="me dock" type="button" data-tip="บัญชีผู้ใช้งาน">
+        <button id="me" class="me dock" type="button" data-tip="บัญชีผู้ใช้งาน" aria-expanded="false">
           <div class="avatar">PT<i></i></div>
           <div class="me-meta">
             <strong id="currentUserName">P.Thapwarit</strong>
             <span id="currentUserRole">STAFF</span>
           </div>
         </button>
-        <button id="meDotsBtn" class="icon-btn me-dots" type="button" aria-haspopup="dialog" aria-controls="userMenuModal" title="ตัวเลือกผู้ใช้งาน">⋯</button>
+        <button id="meDotsBtn" class="icon-btn me-dots" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="userMenuModal" title="ตัวเลือกผู้ใช้งาน">⋯</button>
+
+        <!-- POPOVER MODAL ใกล้ปุ่มสามจุด -->
+        <div id="userMenuModal" class="user-popover vision-glass" role="dialog" aria-hidden="true" aria-label="ตัวเลือกบัญชีผู้ใช้งาน">
+          <div class="user-modal-head">
+            <div class="av" id="modalUserAv">PT</div>
+            <div>
+              <strong id="modalUserName">P.Thapwarit</strong>
+              <span id="modalUserMeta">STAFF · Network Workspace</span>
+            </div>
+          </div>
+
+          <div class="user-modal-actions">
+            <button type="button" id="modalProfileBtn" class="popover-action-btn">ดูข้อมูลโปรไฟล์ผู้ใช้งาน</button>
+            <button type="button" id="modalResetPassBtn" class="popover-action-btn">ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
+            <button type="button" id="modalSignOutBtn" class="popover-action-btn danger">ออกจากระบบ</button>
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -230,31 +250,34 @@
         </div>
 
         <div class="topbar-right">
-          <div class="live-clock-pill" title="เวลาปัจจุบันระบบ">
+          <div class="live-clock-pill" title="สถานะการเชื่อมต่อระบบ">
             <span class="pulse-dot"></span>
-            <span id="liveClockText">ONLINE · 18:52</span>
+            <span id="liveClockText">ONLINE · --:--</span>
           </div>
 
+          <!-- ปุ่มสลับโหมด Dark/Light & Font ในเมนูเดียว -->
           <div id="appearanceDropdownWrap" class="appearance-wrap">
             <button id="appearanceToggleBtn" class="top-btn appearance-trigger" type="button" aria-expanded="false" aria-haspopup="true">
-              <span class="accent-dot-preview" aria-hidden="true"></span>
-              <span id="appearanceBtnLabel">ธีม &amp; ฟอนต์ · Prompt</span>
+              <span class="theme-indicator-dot" aria-hidden="true"></span>
+              <span id="appearanceBtnLabel">Dark · Prompt</span>
               <span class="dd-chev" data-i="chevD"></span>
             </button>
 
-            <div id="appearanceMenu" class="appearance-menu vision-glass" role="menu" aria-label="ตั้งค่าสี Accent และฟอนต์">
+            <div id="appearanceMenu" class="appearance-menu vision-glass" role="menu" aria-label="ตั้งค่าโหมดแสดงผลและฟอนต์">
               <div class="dd-section">
                 <div class="dd-title">
-                  <span>One Accent Color</span>
-                  <strong id="activeAccentName">Cosmic Blue</strong>
+                  <span>โหมดแสดงผล (visionOS)</span>
+                  <strong id="activeThemeName">Dark</strong>
                 </div>
-                <div id="accentPicker" class="accent-grid">
-                  <button type="button" class="accent-swatch is-selected" data-accent="#5ba4ff" data-accent-name="Cosmic Blue" style="--sw-color:#5ba4ff;" title="Cosmic Blue"></button>
-                  <button type="button" class="accent-swatch" data-accent="#38bdf8" data-accent-name="vision Cyan" style="--sw-color:#38bdf8;" title="vision Cyan"></button>
-                  <button type="button" class="accent-swatch" data-accent="#a78bfa" data-accent-name="Nebula Violet" style="--sw-color:#a78bfa;" title="Nebula Violet"></button>
-                  <button type="button" class="accent-swatch" data-accent="#34d399" data-accent-name="Aurora Mint" style="--sw-color:#34d399;" title="Aurora Mint"></button>
-                  <button type="button" class="accent-swatch" data-accent="#fb923c" data-accent-name="Solar Amber" style="--sw-color:#fb923c;" title="Solar Amber"></button>
-                  <button type="button" class="accent-swatch" data-accent="#f472b6" data-accent-name="iOS Coral Pink" style="--sw-color:#f472b6;" title="iOS Coral Pink"></button>
+                <div class="theme-switch-grid">
+                  <button type="button" class="theme-mode-btn is-selected" data-set-theme="dark">
+                    <span class="tm-icon">☾</span>
+                    <span>Dark Mode</span>
+                  </button>
+                  <button type="button" class="theme-mode-btn" data-set-theme="light">
+                    <span class="tm-icon">☀</span>
+                    <span>Light Mode</span>
+                  </button>
                 </div>
               </div>
 
@@ -304,9 +327,8 @@
         </div>
       </header>
 
-      <!-- DASHBOARD VIEW (iOS 26 Liquid Glass Homelab Style) -->
+      <!-- DASHBOARD VIEW (visionOS VIVID GLASS) -->
       <section id="homeView" class="view-panel">
-        <!-- แถวบน: KPI 4 สีสดใสพร้อมแถบสถานะ -->
         <div class="stats-grid">
           <div class="stat-card vision-glass tone-blue">
             <div class="stat-head">
@@ -345,7 +367,6 @@
           </div>
         </div>
 
-        <!-- แถวกลาง: Homelab Service / Module Status Tiles -->
         <div class="homelab-tiles-grid">
           <button type="button" class="hl-tile vision-glass tile-cyan" data-jump-module="อุปกรณ์คงเหลือ">
             <div class="hl-tile-top">
@@ -396,16 +417,15 @@
           </button>
         </div>
 
-        <!-- แถวล่าง: กราฟ 3D Donut หลากสี + กราฟแท่งเปรียบเทียบ -->
         <div class="charts-grid">
           <div class="chart-card vision-glass">
             <div class="chart-card-head">
-              <h3>สัดส่วนสถานะอุปกรณ์ (3D Liquid Glass)</h3>
+              <h3>สัดส่วนสถานะอุปกรณ์ (3D visionOS Glass)</h3>
               <div class="legend-pills">
-                <span class="lg-pill"><i style="background:#38bdf8;"></i>พร้อมใช้</span>
-                <span class="lg-pill"><i style="background:#34d399;"></i>ยืมออก</span>
-                <span class="lg-pill"><i style="background:#fb923c;"></i>ส่งซ่อม</span>
-                <span class="lg-pill"><i style="background:#f472b6;"></i>จำหน่าย</span>
+                <span class="lg-pill"><i style="background:#0ea5e9;"></i>พร้อมใช้</span>
+                <span class="lg-pill"><i style="background:#10b981;"></i>ยืมออก</span>
+                <span class="lg-pill"><i style="background:#f97316;"></i>ส่งซ่อม</span>
+                <span class="lg-pill"><i style="background:#ec4899;"></i>จำหน่าย</span>
               </div>
             </div>
             <div class="chart-canvas-wrap" style="display:grid;place-items:center;">
@@ -508,7 +528,7 @@
         <div id="invTabTxForm" class="emp-toolbar-card vision-glass" style="display:none;flex-direction:column;gap:14px;">
           <div>
             <h3 style="margin:0;font-size:15px;">บันทึกธุรกรรมคลัง (inventory_transactions)</h3>
-            <p id="invTxStockHint" style="margin:4px 0 0;font-size:12px;color:rgb(var(--accent-rgb));">ยังไม่ได้เลือกรายการอุปกรณ์</p>
+            <p id="invTxStockHint" style="margin:4px 0 0;font-size:12px;color:var(--vision-blue);">ยังไม่ได้เลือกรายการอุปกรณ์</p>
           </div>
 
           <form id="invTxForm" class="emp-form-grid">
@@ -712,29 +732,6 @@
         </div>
       </section>
     </main>
-  </div>
-
-  <!-- USER OPTIONS MODAL (ปุ่ม ⋯ ใกล้ User) -->
-  <div id="userMenuModal" class="modal-backdrop" aria-hidden="true">
-    <div class="modal-card vision-glass user-modal-card">
-      <div class="user-modal-head">
-        <div class="av" id="modalUserAv">PT</div>
-        <div>
-          <strong id="modalUserName">P.Thapwarit</strong>
-          <span id="modalUserMeta">STAFF · Network Workspace</span>
-        </div>
-      </div>
-
-      <div class="user-modal-actions">
-        <button type="button" id="modalProfileBtn" class="emp-btn-ghost" style="justify-content:flex-start;">ดูข้อมูลโปรไฟล์ผู้ใช้งาน</button>
-        <button type="button" id="modalResetPassBtn" class="emp-btn-ghost" style="justify-content:flex-start;">ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
-        <button type="button" id="modalSignOutBtn" class="top-btn danger" style="justify-content:flex-start;">ออกจากระบบ</button>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" id="closeUserMenuModalBtn" class="emp-btn-primary">ปิดหน้าต่าง</button>
-      </div>
-    </div>
   </div>
 
   <div id="tip" class="tip vision-glass"></div>
