@@ -138,13 +138,19 @@
   updateLiveClock();
   setInterval(updateLiveClock, 15000);
 
-  /* ---------- กรอบสีเหลือง / แดง / เขียว: เมนูหลัก + ซ่อนส่วนที่เอาออก ---------- */
+  /* ---------- เมนูหลัก + ซ่อนส่วนที่เอาออก ---------- */
   function resolveMainMenuTitle(title) {
     const subToMain = {
       'อุปกรณ์คงเหลือ': 'ระบบคลัง & เบิก-ยืม',
       'เบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
       'ประวัติเบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
       'เพิ่มอุปกรณ์ในคลัง': 'ระบบคลัง & เบิก-ยืม',
+      'รายการทรัพย์สิน': 'ทะเบียนทรัพย์สิน',
+      'ผู้ถือครองทรัพย์สิน': 'ทะเบียนทรัพย์สิน',
+      'ใบส่งซ่อม': 'ระบบส่งซ่อม (Repair)',
+      'สถานะการซ่อม': 'ระบบส่งซ่อม (Repair)',
+      'ตาราง PM รายเดือน': 'แผนบำรุงรักษา (PM)',
+      'บันทึกตรวจเช็ก': 'แผนบำรุงรักษา (PM)',
       'ข้อมูลพนักงาน': 'ระบบผู้ดูแล'
     };
     if (subToMain[title]) return subToMain[title];
@@ -166,37 +172,6 @@
     });
   }
 
-  if (typeof renderView === 'function') {
-    const _origRenderView = renderView;
-    renderView = function (title, sub, isHome = false) {
-      const isInv = INV_PAGES.includes(title);
-      document.body.classList.toggle('is-inv-clean', Boolean(isInv));
-
-      const mainTitle = resolveMainMenuTitle(title);
-      const cleanSub = isInv ? `${mainTitle} · BBFMN Portal V.1.0` : (sub || `${mainTitle} · BBFMN Portal V.1.0`);
-
-      const res = _origRenderView.call(this, mainTitle, cleanSub, isHome);
-
-      if ($('#contentTitle')) $('#contentTitle').textContent = mainTitle;
-      if ($('#contentSub')) $('#contentSub').textContent = cleanSub;
-
-      if (isInv) {
-        setTimeout(stripMinStockNotes, 0);
-        setTimeout(stripMinStockNotes, 250);
-      }
-      return res;
-    };
-  }
-
-  if (typeof renderInventoryTable === 'function') {
-    const _origRenderInvTable = renderInventoryTable;
-    renderInventoryTable = function (...args) {
-      const res = _origRenderInvTable.apply(this, args);
-      stripMinStockNotes();
-      return res;
-    };
-  }
-  
   /* ---------- 3D Donut (Dark & Light Adaptive) ---------- */
   function render3DDonut() {
     const svgEl = $('#donut3dSvg');
@@ -779,6 +754,82 @@
     }
   }
 
+  const INV_CARD_SPECS = [
+    {
+      kpiKey: 'all',
+      title: 'รายการอุปกรณ์ในคลัง',
+      badge: 'INVENTORY',
+      color: '#1d8cf8',
+      pct: 68,
+      icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      getValue: () => String(invState.items.length)
+    },
+    {
+      kpiKey: 'available',
+      title: 'ยอดคงคลังรวม (onhand)',
+      badge: 'HEALTHY',
+      color: '#22c55e',
+      pct: 76,
+      icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z"/><path d="m9 14 2 2 4-4"/>',
+      getValue: () => String(invState.items.reduce((sum, i) => sum + Number(i.onhand || 0), 0))
+    },
+    {
+      kpiKey: 'borrowed',
+      title: 'กำลังยืม / ส่งซ่อม',
+      badge: 'IN USE',
+      color: '#f43f5e',
+      pct: 32,
+      icon: '<rect x="5" y="12" width="3" height="7" rx="1"/><rect x="10.5" y="8" width="3" height="11" rx="1"/><rect x="16" y="5" width="3" height="14" rx="1"/>',
+      getValue: () => String(invState.items.reduce((sum, i) => sum + Number(i.borrowed_out || 0) + Number(i.in_repair || 0), 0))
+    },
+    {
+      kpiKey: 'low',
+      title: 'ธุรกรรมคลังทั้งหมด',
+      badge: 'LIVE LOG',
+      color: '#a855f7',
+      pct: 58,
+      icon: '<path d="M4 19h16"/><path d="M7 16v-4"/><path d="M12 16V7"/><path d="M17 16v-6"/>',
+      getValue: () => String(invState.txList.length)
+    }
+  ];
+
+  function buildDashboardStyleInventoryCards() {
+    const invView = $('#inventoryView');
+    if (!invView) return;
+
+    const kpiEls = $$('[data-inv-kpi]', invView);
+    if (!kpiEls.length) return;
+
+    const container = kpiEls[0].parentElement;
+    if (!container) return;
+
+    container.classList.add('inv-kpi-grid');
+
+    kpiEls.forEach((el, idx) => {
+      const spec = INV_CARD_SPECS[idx] || INV_CARD_SPECS[0];
+      const valText = spec.getValue();
+      const isActive = invState.kpiFilter === spec.kpiKey;
+
+      el.className = `bbfmn-kpi-card${isActive ? ' is-active' : ''}`;
+      el.dataset.invKpi = spec.kpiKey;
+      el.innerHTML = `
+        <div class="bbfmn-kpi-top">
+          <span class="bbfmn-kpi-icon" style="background:${spec.color}">
+            <svg viewBox="0 0 24 24">${spec.icon}</svg>
+          </span>
+          <span class="bbfmn-kpi-badge">${spec.badge}</span>
+        </div>
+        <div>
+          <div class="bbfmn-kpi-title">${spec.title}</div>
+          <div class="bbfmn-kpi-value">${valText}</div>
+        </div>
+        <div class="bbfmn-kpi-bar">
+          <i style="width:${spec.pct}%;background:${spec.color}"></i>
+        </div>
+      `;
+    });
+  }
+
   function syncInventoryUI() {
     if ($('#invDataSourceBadge')) {
       $('#invDataSourceBadge').textContent = invState.dbError ? 'Supabase Error' : 'Supabase Live';
@@ -803,10 +854,7 @@
     if ($('#invKpiLow')) $('#invKpiLow').textContent = String(lowCount);
     if ($('#invKpiBorrowed')) $('#invKpiBorrowed').textContent = String(borrowedTotal);
 
-    $$('[data-inv-kpi]').forEach(c => {
-      c.classList.toggle('is-active', c.dataset.invKpi === invState.kpiFilter);
-    });
-
+    buildDashboardStyleInventoryCards();
     renderFilteredInventorySelect();
     renderInventoryTable();
     renderInventoryHistoryTable();
@@ -957,7 +1005,7 @@
             <div class="emp-sub-txt">ชั้น: ${escapeHtml(item.shelf_id || '-')} · แถว: ${escapeHtml(item.shelf_row || '-')}</div>
           </td>
           <td>
-            <strong>${onhand}</strong> <span class="emp-sub-txt">${escapeHtml(unit)} (ขั้นต่ำ ${minStock})</span>
+            <strong>${onhand}</strong> <span class="emp-sub-txt">${escapeHtml(unit)} <span class="inv-min-note">(ขั้นต่ำ ${minStock})</span></span>
           </td>
           <td>${statusHtml}</td>
           <td>
@@ -967,6 +1015,8 @@
         </tr>
       `;
     }).join('');
+
+    stripMinStockNotes();
   }
 
   function renderInventoryHistoryTable() {
@@ -1429,8 +1479,15 @@
   }
 
   function renderView(title, sub, isHome = false) {
-    if ($('#contentTitle')) $('#contentTitle').textContent = title;
-    if (sub && $('#contentSub')) $('#contentSub').textContent = sub;
+    const mainTitle = resolveMainMenuTitle(title);
+    const isEmpPage = title === 'ข้อมูลพนักงาน';
+    const isInvPage = INV_PAGES.includes(title);
+    const cleanSub = sub || `${mainTitle} · BBFNM Portal V.1.0 · Network Workspace`;
+
+    document.body.classList.toggle('is-inv-clean', Boolean(isInvPage && !isEmpPage));
+
+    if ($('#contentTitle')) $('#contentTitle').textContent = mainTitle;
+    if ($('#contentSub')) $('#contentSub').textContent = cleanSub;
     syncTopTabs(title);
 
     if ($('#homeView')) $('#homeView').style.display = 'none';
@@ -1442,16 +1499,19 @@
       if ($('#homeView')) $('#homeView').style.display = 'flex';
       render3DDonut();
       rebuildHomeBarChart();
-    } else if (INV_PAGES.includes(title)) {
+    } else if (isEmpPage) {
+      if ($('#employeeView')) $('#employeeView').style.display = 'flex';
+      empDtState.pageSize = 10;
+      empDtState.page = 1;
+      initEmployeeDataTable();
+    } else if (isInvPage) {
       if ($('#inventoryView')) $('#inventoryView').style.display = 'flex';
       loadInventoryData(false);
       switchInventoryTab(title === 'ระบบคลัง & เบิก-ยืม' ? 'อุปกรณ์คงเหลือ' : title);
-    } else if (title === 'ข้อมูลพนักงาน') {
-      if ($('#employeeView')) $('#employeeView').style.display = 'flex';
-      initEmployeeDataTable();
+      buildDashboardStyleInventoryCards();
     } else {
       if ($('#otherView')) $('#otherView').style.display = 'flex';
-      if ($('#otherViewTitle')) $('#otherViewTitle').textContent = title;
+      if ($('#otherViewTitle')) $('#otherViewTitle').textContent = mainTitle;
     }
   }
 
@@ -1655,7 +1715,10 @@
   $('#navs')?.addEventListener('click', e => {
     const sub = e.target.closest('[data-sub]');
     if (sub) {
-      renderView(sub.dataset.sub, `เมนูย่อย: ${sub.dataset.sub}`, false);
+      const subName = sub.dataset.sub;
+      const parentNav = sub.closest('.sub-wrap')?.previousElementSibling;
+      if (parentNav?.classList.contains('nav')) setActive(parentNav);
+      renderView(subName, `${resolveMainMenuTitle(subName)} · ${subName}`, false);
       return;
     }
     const b = e.target.closest('.nav');
@@ -1883,158 +1946,4 @@
   buildDock();
   kick(800);
   restoreSessionOnLoad();
-})();
-
-(() => {
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-
-  const INV_CARD_SPECS = [
-    {
-      kpiKey: 'all',
-      title: 'รายการอุปกรณ์ในคลัง',
-      badge: 'INVENTORY',
-      color: '#1d8cf8',
-      pct: 68,
-      icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-      getValue: () => String(invState?.items?.length ?? 0)
-    },
-    {
-      kpiKey: 'available',
-      title: 'ยอดคงคลังรวม (onhand)',
-      badge: 'HEALTHY',
-      color: '#22c55e',
-      pct: 76,
-      icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z"/><path d="m9 14 2 2 4-4"/>',
-      getValue: () => String((invState?.items || []).reduce((sum, i) => sum + Number(i.onhand || 0), 0))
-    },
-    {
-      kpiKey: 'borrowed',
-      title: 'กำลังยืม / ส่งซ่อม',
-      badge: 'IN USE',
-      color: '#f43f5e',
-      pct: 32,
-      icon: '<rect x="5" y="12" width="3" height="7" rx="1"/><rect x="10.5" y="8" width="3" height="11" rx="1"/><rect x="16" y="5" width="3" height="14" rx="1"/>',
-      getValue: () => String((invState?.items || []).reduce((sum, i) => sum + Number(i.borrowed_out || 0) + Number(i.in_repair || 0), 0))
-    },
-    {
-      kpiKey: 'low',
-      title: 'ธุรกรรมคลังทั้งหมด',
-      badge: 'LIVE LOG',
-      color: '#a855f7',
-      pct: 58,
-      icon: '<path d="M4 19h16"/><path d="M7 16v-4"/><path d="M12 16V7"/><path d="M17 16v-6"/>',
-      getValue: () => String(invState?.txList?.length ?? 0)
-    }
-  ];
-
-  function buildDashboardStyleInventoryCards() {
-    const invView = $('#inventoryView');
-    if (!invView) return;
-
-    const kpiEls = $$('[data-inv-kpi]', invView);
-    if (!kpiEls.length) return;
-
-    const container = kpiEls[0].parentElement;
-    if (!container) return;
-
-    container.classList.add('inv-kpi-grid');
-
-    kpiEls.forEach((el, idx) => {
-      const spec = INV_CARD_SPECS[idx] || INV_CARD_SPECS[0];
-      const valText = spec.getValue();
-      const isActive = typeof invState !== 'undefined' && invState.kpiFilter === spec.kpiKey;
-
-      el.className = `bbfmn-kpi-card${isActive ? ' is-active' : ''}`;
-      el.dataset.invKpi = spec.kpiKey;
-      el.innerHTML = `
-        <div class="bbfmn-kpi-top">
-          <span class="bbfmn-kpi-icon" style="background:${spec.color}">
-            <svg viewBox="0 0 24 24">${spec.icon}</svg>
-          </span>
-          <span class="bbfmn-kpi-badge">${spec.badge}</span>
-        </div>
-        <div>
-          <div class="bbfmn-kpi-title">${spec.title}</div>
-          <div class="bbfmn-kpi-value">${valText}</div>
-        </div>
-        <div class="bbfmn-kpi-bar">
-          <i style="width:${spec.pct}%;background:${spec.color}"></i>
-        </div>
-      `;
-    });
-  }
-
-  function restoreEmployeeTableView() {
-    const empView = $('#employeeView');
-    if (!empView) return;
-
-    // ซ่อนวิวอื่นและแสดงเฉพาะ #employeeView
-    ['#homeView', '#inventoryView', '#otherView'].forEach(sel => {
-      const node = $(sel);
-      if (node) node.style.display = 'none';
-    });
-    empView.style.display = 'block';
-    document.body.classList.remove('is-inv-clean');
-
-    if (typeof empDtState !== 'undefined') {
-      empDtState.pageSize = 10;
-      empDtState.page = 1;
-    }
-
-    if (typeof initEmployeeDataTable === 'function') {
-      initEmployeeDataTable();
-    } else if (typeof loadEmployeesData === 'function') {
-      loadEmployeesData();
-    }
-  }
-
-  // ดักคลิกเมนู "ข้อมูลพนักงาน" และเมนูย่อยทั้งหมดให้เปิดถูกหน้าเสมอ
-  document.addEventListener('click', e => {
-    const subTrigger = e.target.closest('[data-sub]');
-    if (subTrigger) {
-      const subName = subTrigger.dataset.sub;
-      if (subName === 'ข้อมูลพนักงาน') {
-        setTimeout(restoreEmployeeTableView, 0);
-      }
-      return;
-    }
-
-    const navTrigger = e.target.closest('.nav[data-page]');
-    if (navTrigger && navTrigger.dataset.page === 'ข้อมูลพนักงาน') {
-      setTimeout(restoreEmployeeTableView, 0);
-    }
-  });
-
-  // ครอบ syncInventoryUI เพื่อสร้าง Card KPI สไตล์แดชบอร์ดภาพรวมทุกครั้งที่อัปเดตข้อมูลคลัง
-  if (typeof syncInventoryUI === 'function') {
-    const _origSyncInvUI = syncInventoryUI;
-    syncInventoryUI = function (...args) {
-      const res = _origSyncInvUI.apply(this, args);
-      buildDashboardStyleInventoryCards();
-      return res;
-    };
-  }
-
-  // ครอบ renderView ให้จัดการชื่อเมนูหลักและไม่ซ่อนตารางพนักงาน
-  if (typeof renderView === 'function') {
-    const _origRenderView2 = renderView;
-    renderView = function (title, sub, isHome = false) {
-      const isEmpPage = title === 'ข้อมูลพนักงาน';
-      const isInvPage = typeof INV_PAGES !== 'undefined' && INV_PAGES.includes(title);
-
-      document.body.classList.toggle('is-inv-clean', Boolean(isInvPage && !isEmpPage));
-
-      const res = _origRenderView2.call(this, title, sub, isHome);
-
-      if (isInvPage && !isEmpPage) {
-        buildDashboardStyleInventoryCards();
-      } else if (isEmpPage) {
-        restoreEmployeeTableView();
-      }
-      return res;
-    };
-  }
-
-  setTimeout(buildDashboardStyleInventoryCards, 100);
 })();
