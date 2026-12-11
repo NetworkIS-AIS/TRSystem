@@ -12,17 +12,10 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <!-- visionOS SPATIAL AMBIENT BACKDROP -->
-  <div class="space-backdrop" aria-hidden="true">
-    <div class="liquid-aurora aurora-1"></div>
-    <div class="liquid-aurora aurora-2"></div>
-    <div class="liquid-aurora aurora-3"></div>
-    <div class="liquid-ribbon ribbon-1"></div>
-    <div class="liquid-ribbon ribbon-2"></div>
-  </div>
-  <div id="stars" aria-hidden="true"></div>
+  <!-- visionOS SPATIAL ROOM BACKDROP (เปลี่ยนภาพสว่าง/มืดตามโหมดอัตโนมัติ) -->
+  <div class="space-backdrop" aria-hidden="true"></div>
 
-  <!-- LOGIN / RESET SCREEN (visionOS GLASSMORPHISM) -->
+  <!-- LOGIN / RESET SCREEN (visionOS FROSTED GLASS) -->
   <section id="loginScreen" class="login-screen">
     <div class="login-theme-float">
       <button type="button" id="loginThemeToggleBtn" class="vision-pill-mini" title="สลับโหมด Dark / Light">
@@ -30,8 +23,6 @@
         <span id="loginThemeLabel">Dark Mode</span>
       </button>
     </div>
-
-    <div class="gm-login-ambient" aria-hidden="true"></div>
 
     <div class="gm-login-stage">
       <header class="gm-login-header">
@@ -42,9 +33,9 @@
       <div class="gm-glass-shell">
         <div class="gm-glass-inner">
           <div class="gm-card-head">
-            <div class="gm-card-badge">V.1.0 · visionOS Glass</div>
+            <div class="gm-card-badge">V.1.0 · visionOS Spatial</div>
             <h2 id="authCardTitle">เข้าสู่ระบบผู้ใช้งาน</h2>
-            <p id="authCardSub">BBFMN Portal V.1.0 · Network Workspace</p>
+            <p id="authCardSub">BBFNM Portal V.1.0 · Network Workspace</p>
           </div>
 
           <form id="loginForm" class="gm-form">
@@ -71,7 +62,7 @@
               <input id="resetEmail" type="email" autocomplete="email" placeholder="name@company.com" required />
             </div>
             <div id="resetRequestError" class="login-error"></div>
-            <div id="resetRequestSuccess" style="display:none;color:#10b981;font-size:12px;text-align:center;font-weight:500;"></div>
+            <div id="resetRequestSuccess" style="display:none;color:#30d158;font-size:12px;text-align:center;font-weight:500;"></div>
             <div class="gm-form-links">
               <button type="button" id="backToLoginBtn" class="gm-text-link">← กลับไปหน้าเข้าสู่ระบบ</button>
             </div>
@@ -175,7 +166,7 @@
         </nav>
       </div>
 
-      <!-- SUPABASE STORAGE WIDGET (ล็อกสีโลโก้ Supabase #3ECF8E คงที่) -->
+      <!-- SUPABASE STORAGE WIDGET -->
       <div id="pro" class="pro dock" data-tip="Supabase Storage">
         <div class="sb-logo-box" aria-hidden="true">
           <svg class="supabase-mark" viewBox="0 0 109 113" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -211,7 +202,6 @@
         </button>
         <button id="meDotsBtn" class="icon-btn me-dots" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="userMenuModal" title="ตัวเลือกผู้ใช้งาน">⋯</button>
 
-        <!-- POPOVER MODAL ใกล้ปุ่มสามจุด -->
         <div id="userMenuModal" class="user-popover vision-glass" role="dialog" aria-hidden="true" aria-label="ตัวเลือกบัญชีผู้ใช้งาน">
           <div class="user-modal-head">
             <div class="av" id="modalUserAv">PT</div>
@@ -255,7 +245,6 @@
             <span id="liveClockText">ONLINE · --:--</span>
           </div>
 
-          <!-- ปุ่มสลับโหมด Dark/Light & Font ในเมนูเดียว -->
           <div id="appearanceDropdownWrap" class="appearance-wrap">
             <button id="appearanceToggleBtn" class="top-btn appearance-trigger" type="button" aria-expanded="false" aria-haspopup="true">
               <span class="theme-indicator-dot" aria-hidden="true"></span>
@@ -327,93 +316,136 @@
         </div>
       </header>
 
-      <!-- DASHBOARD VIEW (visionOS VIVID GLASS) -->
+      <!-- DASHBOARD VIEW (visionOS NEUTRAL GLASS + VIVID WIDGET ACCENTS) -->
       <section id="homeView" class="view-panel">
+        <!-- แถบ Status Pills ทรงแคปซูลเหนือการ์ด เหมือน visionOS ต้นฉบับ -->
+        <div class="vision-status-strip">
+          <div class="v-chip vision-glass">
+            <span class="v-chip-icon c-green" data-i="home"></span>
+            <div>
+              <small>Workspace</small>
+              <strong>Online</strong>
+            </div>
+          </div>
+          <div class="v-chip vision-glass">
+            <span class="v-chip-icon c-cyan" data-i="database"></span>
+            <div>
+              <small>Supabase</small>
+              <strong>Connected</strong>
+            </div>
+          </div>
+          <div class="v-chip vision-glass">
+            <span class="v-chip-icon c-pink" data-i="measure"></span>
+            <div>
+              <small>Inventory</small>
+              <strong>Synced</strong>
+            </div>
+          </div>
+          <div class="v-chip vision-glass">
+            <span class="v-chip-icon c-amber" data-i="reduce"></span>
+            <div>
+              <small>Repair Queue</small>
+              <strong>Active</strong>
+            </div>
+          </div>
+          <div class="v-chip vision-glass">
+            <span class="v-chip-icon c-blue" data-i="bars"></span>
+            <div>
+              <small>PM Plan</small>
+              <strong>91% Ready</strong>
+            </div>
+          </div>
+        </div>
+
         <div class="stats-grid">
-          <div class="stat-card vision-glass tone-blue">
+          <div class="stat-card vision-glass">
             <div class="stat-head">
-              <small>รายการอุปกรณ์ในคลัง</small>
+              <div class="widget-circle-icon c-blue" data-i="measure"></div>
               <span class="stat-badge">INVENTORY</span>
             </div>
+            <small>รายการอุปกรณ์ในคลัง</small>
             <strong id="dashKpiItems">—</strong>
-            <span>article_id active · พร้อมเบิกจ่าย</span>
+            <div class="mini-pill-bar"><i class="fill-blue" style="width:78%;"></i></div>
           </div>
 
-          <div class="stat-card vision-glass tone-emerald">
+          <div class="stat-card vision-glass">
             <div class="stat-head">
-              <small>ยอดคงคลังรวม (onhand)</small>
+              <div class="widget-circle-icon c-green" data-i="home"></div>
               <span class="stat-badge">HEALTHY</span>
             </div>
+            <small>ยอดคงคลังรวม (onhand)</small>
             <strong id="dashKpiOnhand">—</strong>
-            <span>หน่วยคงเหลือในชั้นวาง</span>
+            <div class="mini-pill-bar"><i class="fill-green" style="width:86%;"></i></div>
           </div>
 
-          <div class="stat-card vision-glass tone-amber">
+          <div class="stat-card vision-glass">
             <div class="stat-head">
-              <small>กำลังยืม / ส่งซ่อม</small>
+              <div class="widget-circle-icon c-pink" data-i="reduce"></div>
               <span class="stat-badge">IN USE</span>
             </div>
+            <small>กำลังยืม / ส่งซ่อม</small>
             <strong id="dashKpiActiveTx">—</strong>
-            <span>borrowed &amp; repair tracking</span>
+            <div class="mini-pill-bar"><i class="fill-pink" style="width:45%;"></i></div>
           </div>
 
-          <div class="stat-card vision-glass tone-violet">
+          <div class="stat-card vision-glass">
             <div class="stat-head">
-              <small>ธุรกรรมคลังทั้งหมด</small>
+              <div class="widget-circle-icon c-purple" data-i="bars"></div>
               <span class="stat-badge">LIVE LOG</span>
             </div>
+            <small>ธุรกรรมคลังทั้งหมด</small>
             <strong id="dashKpiTxCount">—</strong>
-            <span>inventory_transactions</span>
+            <div class="mini-pill-bar"><i class="fill-purple" style="width:68%;"></i></div>
           </div>
         </div>
 
         <div class="homelab-tiles-grid">
-          <button type="button" class="hl-tile vision-glass tile-cyan" data-jump-module="อุปกรณ์คงเหลือ">
+          <button type="button" class="hl-tile vision-glass" data-jump-module="อุปกรณ์คงเหลือ">
             <div class="hl-tile-top">
-              <span class="hl-icon-pill" data-i="measure"></span>
+              <span class="widget-circle-icon c-cyan" data-i="measure"></span>
               <span class="hl-status"><i class="dot-on"></i> ONLINE</span>
             </div>
             <div class="hl-tile-body">
               <strong>คลังอุปกรณ์ &amp; เบิก-ยืม</strong>
               <span id="tileInvSub">ตรวจสอบยอด onhand และชั้นวาง</span>
             </div>
-            <div class="hl-meter"><div class="hl-meter-fill" style="width:84%;"></div></div>
+            <div class="hl-meter"><div class="hl-meter-fill fill-cyan" style="width:84%;"></div></div>
           </button>
 
-          <button type="button" class="hl-tile vision-glass tile-purple" data-jump-module="ทะเบียนทรัพย์สิน">
+          <button type="button" class="hl-tile vision-glass" data-jump-module="ทะเบียนทรัพย์สิน">
             <div class="hl-tile-top">
-              <span class="hl-icon-pill" data-i="analyze"></span>
+              <span class="widget-circle-icon c-purple" data-i="analyze"></span>
               <span class="hl-status"><i class="dot-on"></i> SYNCED</span>
             </div>
             <div class="hl-tile-body">
               <strong>ทะเบียนทรัพย์สิน</strong>
               <span>ติดตามผู้ถือครองและรหัสครุภัณฑ์</span>
             </div>
-            <div class="hl-meter"><div class="hl-meter-fill" style="width:72%;"></div></div>
+            <div class="hl-meter"><div class="hl-meter-fill fill-purple" style="width:72%;"></div></div>
           </button>
 
-          <button type="button" class="hl-tile vision-glass tile-orange" data-jump-module="ระบบส่งซ่อม (Repair)">
+          <button type="button" class="hl-tile vision-glass" data-jump-module="ระบบส่งซ่อม (Repair)">
             <div class="hl-tile-top">
-              <span class="hl-icon-pill" data-i="reduce"></span>
+              <span class="widget-circle-icon c-amber" data-i="reduce"></span>
               <span class="hl-status"><i class="dot-warn"></i> ACTIVE</span>
             </div>
             <div class="hl-tile-body">
               <strong>ระบบส่งซ่อม (Repair)</strong>
               <span>ติดตามใบส่งซ่อมและอุปกรณ์ส่งเคลม</span>
             </div>
-            <div class="hl-meter"><div class="hl-meter-fill" style="width:46%;"></div></div>
+            <div class="hl-meter"><div class="hl-meter-fill fill-amber" style="width:46%;"></div></div>
           </button>
 
-          <button type="button" class="hl-tile vision-glass tile-pink" data-jump-module="แผนบำรุงรักษา (PM)">
+          <button type="button" class="hl-tile vision-glass" data-jump-module="แผนบำรุงรักษา (PM)">
             <div class="hl-tile-top">
-              <span class="hl-icon-pill" data-i="bars"></span>
+              <span class="widget-circle-icon c-pink" data-i="bars"></span>
               <span class="hl-status"><i class="dot-on"></i> SCHEDULED</span>
             </div>
             <div class="hl-tile-body">
               <strong>แผนบำรุงรักษา (PM)</strong>
               <span>ตารางตรวจเช็กอุปกรณ์โครงข่ายประจำเดือน</span>
             </div>
-            <div class="hl-meter"><div class="hl-meter-fill" style="width:91%;"></div></div>
+            <div class="hl-meter"><div class="hl-meter-fill fill-pink" style="width:91%;"></div></div>
           </button>
         </div>
 
@@ -422,10 +454,10 @@
             <div class="chart-card-head">
               <h3>สัดส่วนสถานะอุปกรณ์ (3D visionOS Glass)</h3>
               <div class="legend-pills">
-                <span class="lg-pill"><i style="background:#0ea5e9;"></i>พร้อมใช้</span>
-                <span class="lg-pill"><i style="background:#10b981;"></i>ยืมออก</span>
-                <span class="lg-pill"><i style="background:#f97316;"></i>ส่งซ่อม</span>
-                <span class="lg-pill"><i style="background:#ec4899;"></i>จำหน่าย</span>
+                <span class="lg-pill"><i style="background:#0a84ff;"></i>พร้อมใช้</span>
+                <span class="lg-pill"><i style="background:#30d158;"></i>ยืมออก</span>
+                <span class="lg-pill"><i style="background:#ff9f0a;"></i>ส่งซ่อม</span>
+                <span class="lg-pill"><i style="background:#ff375f;"></i>จำหน่าย</span>
               </div>
             </div>
             <div class="chart-canvas-wrap" style="display:grid;place-items:center;">
@@ -728,7 +760,7 @@
       <section id="otherView" class="view-panel" style="display:none;">
         <div class="inv-header-card vision-glass">
           <h3 id="otherViewTitle" style="margin:0;font-size:17px;">โมดูลระบบ</h3>
-          <p style="margin:6px 0 0;font-size:13px;color:var(--text-sub);">BBFMN Portal V.1.0 · Network Workspace</p>
+          <p style="margin:6px 0 0;font-size:13px;color:var(--text-sub);">BBFNM Portal V.1.0 · Network Workspace</p>
         </div>
       </section>
     </main>
@@ -740,7 +772,7 @@
   <div id="logoutModal" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card vision-glass">
       <h3 style="margin:0;font-size:16px;">ยืนยันการออกจากระบบ</h3>
-      <p style="margin:8px 0 0;font-size:13px;color:var(--text-sub);">ต้องการออกจากเซสชัน BBFMN Portal V.1.0 ใช่หรือไม่</p>
+      <p style="margin:8px 0 0;font-size:13px;color:var(--text-sub);">ต้องการออกจากเซสชัน BBFNM Portal V.1.0 ใช่หรือไม่</p>
       <div class="modal-actions">
         <button id="cancelLogoutBtn" type="button" class="emp-btn-ghost">ยกเลิก</button>
         <button id="confirmLogoutBtn" type="button" class="emp-btn-primary">ยืนยันออกจากระบบ</button>
