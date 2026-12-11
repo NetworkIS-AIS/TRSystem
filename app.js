@@ -28,14 +28,6 @@
     return `${r}, ${g}, ${b}`;
   }
 
-  function getAccentHex() {
-    return getComputedStyle(document.documentElement).getPropertyValue('--accent-hex').trim() || DEFAULT_ACCENT;
-  }
-
-  function getAccentRgb() {
-    return getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || hexToRgbTuple(getAccentHex());
-  }
-
   function getActiveFont() {
     return localStorage.getItem(FONT_STORAGE_KEY) || DEFAULT_FONT;
   }
@@ -57,10 +49,10 @@
     root.style.setProperty('--accent-soft', `rgba(${rgb}, 0.16)`);
     root.style.setProperty('--accent-mid', `rgba(${rgb}, 0.28)`);
     root.style.setProperty('--accent-strong', `rgba(${rgb}, 0.45)`);
-    root.style.setProperty('--accent-border', `rgba(${rgb}, 0.54)`);
+    root.style.setProperty('--accent-border', `rgba(${rgb}, 0.56)`);
     root.style.setProperty(
       '--accent-glow',
-      `0 0 24px rgba(${rgb}, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24)`
+      `0 0 24px rgba(${rgb}, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28)`
     );
 
     if (persist) {
@@ -148,35 +140,45 @@
   };
   fillIcons();
 
+  /* ---------- Live Clock ---------- */
+  function updateLiveClock() {
+    const el = $('#liveClockText');
+    if (!el) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    el.textContent = `ONLINE · ${hh}:${mm}`;
+  }
+  updateLiveClock();
+  setInterval(updateLiveClock, 15000);
+
   /* ---------- Stars ---------- */
   (() => {
     const box = $('#stars'); if (!box) return;
     let h = '';
-    for (let i = 0; i < 95; i++) {
+    for (let i = 0; i < 85; i++) {
       const s = Math.random() < 0.14 ? 2 : 1;
       h += `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${s}px;height:${s}px;--d:${3 + Math.random() * 6}s;animation-delay:-${Math.random() * 6}s"></i>`;
     }
     box.innerHTML = h;
   })();
 
-  /* ---------- 3D Donut ---------- */
+  /* ---------- Vivid Multi-Color 3D Donut ---------- */
   function render3DDonut() {
     const svgEl = $('#donut3dSvg');
     if (!svgEl) return;
 
-    const rgb = getAccentRgb();
-    const baseHex = getAccentHex();
     const activeFont = getActiveFont();
     const donutData = [
-      { label: 'คงคลังพร้อมใช้', pct: 42, color: `rgba(${rgb}, 0.95)`, dark: `rgba(${rgb}, 0.35)` },
-      { label: 'ยืมออก',        pct: 26, color: `rgba(${rgb}, 0.68)`, dark: `rgba(${rgb}, 0.24)` },
-      { label: 'ส่งซ่อม',        pct: 20, color: `rgba(${rgb}, 0.44)`, dark: `rgba(${rgb}, 0.16)` },
-      { label: 'จำหน่ายออก',    pct: 12, color: 'rgba(255, 255, 255, 0.34)', dark: 'rgba(255, 255, 255, 0.12)' }
+      { label: 'คงคลังพร้อมใช้', pct: 44, color: '#38bdf8', dark: '#0369a1' },
+      { label: 'ยืมออก',        pct: 25, color: '#34d399', dark: '#047857' },
+      { label: 'ส่งซ่อม',        pct: 19, color: '#fb923c', dark: '#c2410c' },
+      { label: 'จำหน่ายออก',    pct: 12, color: '#f472b6', dark: '#be185d' }
     ];
 
-    const cx = 132, cy = 112;
-    const rxOuter = 90, ryOuter = 62;
-    const rxInner = 44, ryInner = 30;
+    const cx = 152, cy = 112;
+    const rxOuter = 92, ryOuter = 62;
+    const rxInner = 45, ryInner = 30;
     const depth = 16;
     const total = donutData.reduce((s, d) => s + d.pct, 0);
 
@@ -227,28 +229,28 @@
       const nx = Math.cos(rad);
       const ny = Math.sin(rad);
       const startPt = pt(rxOuter, ryOuter, midDeg, 0);
-      const elbowPt = { x: startPt.x + nx * 14, y: startPt.y + ny * 10 };
+      const elbowPt = { x: startPt.x + nx * 13, y: startPt.y + ny * 9 };
       const isRightSide = nx >= 0;
       const endPt = isRightSide
-        ? { x: Math.max(elbowPt.x + 12, 256), y: elbowPt.y }
-        : { x: Math.min(elbowPt.x - 12, 22), y: elbowPt.y };
+        ? { x: Math.max(elbowPt.x + 12, 272), y: elbowPt.y }
+        : { x: Math.min(elbowPt.x - 12, 32), y: elbowPt.y };
 
       return { ...item, a0, a1, isRightSide, startPt, elbowPt, endPt };
     });
 
-    let markup = `<ellipse cx="${cx}" cy="${cy + depth + 4}" rx="${rxOuter + 4}" ry="${ryOuter + 2}" fill="rgba(${rgb}, 0.14)"/>`;
+    let markup = `<ellipse cx="${cx}" cy="${cy + depth + 5}" rx="${rxOuter + 6}" ry="${ryOuter + 3}" fill="rgba(56, 189, 248, 0.14)"/>`;
     slices.forEach(s => {
-      markup += `<path d="${outerWallPath(s.a0, s.a1)}" fill="${s.dark}" stroke="rgba(255,255,255,0.12)" stroke-width="0.6"/>`;
+      markup += `<path d="${outerWallPath(s.a0, s.a1)}" fill="${s.dark}" stroke="rgba(255,255,255,0.14)" stroke-width="0.6"/>`;
     });
     slices.forEach(s => {
-      markup += `<path d="${ringSlicePath(s.a0, s.a1, 0)}" fill="${s.color}" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>`;
+      markup += `<path d="${ringSlicePath(s.a0, s.a1, 0)}" fill="${s.color}" stroke="rgba(255,255,255,0.32)" stroke-width="1"/>`;
     });
     slices.forEach(s => {
       const textX = s.isRightSide ? s.endPt.x + 6 : s.endPt.x - 6;
       const anchor = s.isRightSide ? 'start' : 'end';
       markup += `
-        <polyline points="${s.startPt.x.toFixed(1)},${s.startPt.y.toFixed(1)} ${s.elbowPt.x.toFixed(1)},${s.elbowPt.y.toFixed(1)} ${s.endPt.x.toFixed(1)},${s.endPt.y.toFixed(1)}" fill="none" stroke="${baseHex}" stroke-width="1.6"/>
-        <circle cx="${s.endPt.x.toFixed(1)}" cy="${s.endPt.y.toFixed(1)}" r="3" fill="${baseHex}"/>
+        <polyline points="${s.startPt.x.toFixed(1)},${s.startPt.y.toFixed(1)} ${s.elbowPt.x.toFixed(1)},${s.elbowPt.y.toFixed(1)} ${s.endPt.x.toFixed(1)},${s.endPt.y.toFixed(1)}" fill="none" stroke="${s.color}" stroke-width="1.6"/>
+        <circle cx="${s.endPt.x.toFixed(1)}" cy="${s.endPt.y.toFixed(1)}" r="3" fill="${s.color}"/>
         <text x="${textX.toFixed(1)}" y="${(s.endPt.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="#f3f7ff" font-family="${activeFont}, sans-serif" font-size="11.5" font-weight="700">${s.pct}%</text>
       `;
     });
@@ -260,8 +262,6 @@
   function rebuildHomeBarChartWithAccent() {
     const canvas = $('#homeBarChart');
     if (!canvas || !window.Chart) return;
-    const rgb = getAccentRgb();
-    const hex = getAccentHex();
     const activeFont = getActiveFont();
 
     if (barChart) {
@@ -277,16 +277,16 @@
           {
             label: 'WITHDRAW / BORROW',
             data: [14, 19, 12, 17, 21, 16],
-            backgroundColor: `rgba(${rgb}, 0.78)`,
-            borderColor: hex,
+            backgroundColor: 'rgba(56, 189, 248, 0.78)',
+            borderColor: '#38bdf8',
             borderWidth: 1,
             borderRadius: 8
           },
           {
             label: 'RETURN / REPAIR',
             data: [9, 13, 15, 11, 14, 18],
-            backgroundColor: `rgba(${rgb}, 0.28)`,
-            borderColor: `rgba(${rgb}, 0.65)`,
+            backgroundColor: 'rgba(52, 211, 153, 0.74)',
+            borderColor: '#34d399',
             borderWidth: 1,
             borderRadius: 8
           }
@@ -310,7 +310,7 @@
   const sidebar = $('#sidebar'), band = $('#band');
   const appShell = $('#appShell'), loginScreen = $('#loginScreen');
   const toastEl = $('#toast'), userMenuModal = $('#userMenuModal'), logoutModal = $('#logoutModal');
-  const W_COL = 92, W_EXP = 316, OVERLAP = 8, BORDER = 1;
+  const W_COL = 78, W_EXP = 316, OVERLAP = 8, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
   function escapeHtml(str) {
@@ -336,6 +336,22 @@
     if (!el) return;
     el.textContent = msg;
     el.classList.toggle('show', Boolean(msg));
+  }
+
+  function setAuthMode(mode = 'login') {
+    const isReset = mode === 'reset';
+    if ($('#loginForm')) $('#loginForm').style.display = isReset ? 'none' : 'flex';
+    if ($('#resetRequestForm')) $('#resetRequestForm').style.display = isReset ? 'flex' : 'none';
+    if ($('#authCardTitle')) $('#authCardTitle').textContent = isReset ? 'รีเซ็ตรหัสผ่าน' : 'เข้าสู่ระบบผู้ใช้งาน';
+    if ($('#authCardSub')) {
+      $('#authCardSub').textContent = isReset
+        ? 'กรอกอีเมลเพื่อรับลิงก์สำหรับตั้งรหัสผ่านใหม่'
+        : 'BBFMN Portal V.1.0 · Network Workspace';
+    }
+    if ($('#gmSubmitActionLabel')) {
+      $('#gmSubmitActionLabel').textContent = isReset ? 'ส่งลิงก์รีเซ็ต' : 'เข้าสู่ระบบ';
+    }
+    setLoginError('');
   }
 
   function normalizeEmployeeRecord(raw) {
@@ -407,6 +423,7 @@
     authState.session = null;
     authState.employee = null;
     if ($('#loginPass') && clearPassword) $('#loginPass').value = '';
+    setAuthMode('login');
     appShell?.classList.add('locked');
     loginScreen?.classList.remove('hidden');
   }
@@ -426,6 +443,16 @@
     } finally {
       authState.isTransitioning = false;
     }
+  }
+
+  async function requestPasswordReset(email) {
+    if (!supabaseClient) throw new Error('ยังไม่ได้ตั้งค่า Supabase Client');
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) throw new Error('กรุณากรอกอีเมล');
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: window.location.origin
+    });
+    if (error) throw new Error('ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้');
   }
 
   async function signOutEmployee() {
@@ -496,8 +523,15 @@
     const iw = sidebar.clientWidth;
     const p = clamp((sidebar.offsetWidth - W_COL) / (W_EXP - W_COL), 0, 1);
     const h = r.height, top = (r.top - sb.top) - BORDER, left = (r.left - sb.left) - BORDER;
-    const right = iw - 14 + OVERLAP, cx = iw / 2;
-    return { p, top, h, L: lerp(cx - h / 2, left, p), R: lerp(cx + h / 2, right, p) };
+    const right = iw - 12 + OVERLAP, cx = iw / 2;
+    const colBox = 44;
+    return {
+      p,
+      top,
+      h,
+      L: lerp(cx - colBox / 2, left, p),
+      R: lerp(cx + colBox / 2, right, p)
+    };
   }
 
   function updateBand(dt) {
@@ -524,6 +558,54 @@
     const a = updateDock(dt), b = updateBand(dt);
     raf = (now < runUntil || a || b) ? requestAnimationFrame(tick) : 0;
   }
+
+  /* ---------- Collapsed Sidebar Tooltip ---------- */
+  const tipEl = $('#tip');
+
+  function showTipForTarget(target) {
+    if (!tipEl || !isCollapsed() || !target) return hideTip();
+    const label =
+      target.dataset.tip ||
+      target.dataset.page ||
+      target.querySelector('.nav-label')?.textContent?.trim() ||
+      target.getAttribute('title') ||
+      '';
+    if (!label) return hideTip();
+
+    const rect = target.getBoundingClientRect();
+    tipEl.textContent = label;
+    tipEl.style.left = `${Math.round(rect.right + 12)}px`;
+    tipEl.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+    tipEl.classList.add('show');
+  }
+
+  function hideTip() {
+    tipEl?.classList.remove('show');
+  }
+
+  sidebar?.addEventListener('mouseover', e => {
+    if (!isCollapsed()) return hideTip();
+    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    if (item) showTipForTarget(item);
+  });
+
+  sidebar?.addEventListener('mouseout', e => {
+    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    if (!item) return;
+    if (!item.contains(e.relatedTarget)) hideTip();
+  });
+
+  sidebar?.addEventListener('pointermove', e => {
+    ptr.y = e.clientY;
+    ptr.in = true;
+    if (isCollapsed()) kick(180);
+  });
+
+  sidebar?.addEventListener('pointerleave', () => {
+    ptr.in = false;
+    hideTip();
+    kick(300);
+  });
 
   /* ---------- Inventory Module ---------- */
   const INV_PAGES = ['ระบบคลัง & เบิก-ยืม', 'เบิก-ยืม-คืน', 'ประวัติเบิก-ยืม-คืน', 'เพิ่มอุปกรณ์ในคลัง', 'อุปกรณ์คงเหลือ'];
@@ -575,6 +657,7 @@
     if ($('#dashKpiOnhand')) $('#dashKpiOnhand').textContent = String(totalOnhand);
     if ($('#dashKpiActiveTx')) $('#dashKpiActiveTx').textContent = String(activeTx);
     if ($('#dashKpiTxCount')) $('#dashKpiTxCount').textContent = String(txCount);
+    if ($('#tileInvSub')) $('#tileInvSub').textContent = `คงเหลือ ${totalOnhand} หน่วย · ${totalItems} รายการ`;
   }
 
   async function loadInventoryData(showToast = false) {
@@ -998,7 +1081,7 @@
     notify(`${page}`);
   }
 
-  /* ---------- Unified Appearance Dropdown (Accent + Font) Events ---------- */
+  /* ---------- Events ---------- */
   const appearanceBtn = $('#appearanceToggleBtn');
   const appearanceMenu = $('#appearanceMenu');
 
@@ -1045,11 +1128,29 @@
     });
   });
 
+  $$('[data-jump-module]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const target = tile.dataset.jumpModule;
+      const matchNav = $(`.nav[data-page="${target}"]`) || $('#inventoryBtn');
+      if (matchNav) setActive(matchNav);
+      renderView(target, `${target} · BBFMN Portal V.1.0 · Network Workspace`, false);
+    });
+  });
+
   $$('[data-target-pass]').forEach(btn => {
     btn.addEventListener('click', () => {
       const input = $(`#${btn.dataset.targetPass}`);
       if (input) input.type = input.type === 'password' ? 'text' : 'password';
     });
+  });
+
+  $('#openResetViewBtn')?.addEventListener('click', () => setAuthMode('reset'));
+  $('#backToLoginBtn')?.addEventListener('click', () => setAuthMode('login'));
+
+  $('#gmSubmitActionBtn')?.addEventListener('click', () => {
+    const isReset = $('#resetRequestForm')?.style.display !== 'none';
+    if (isReset) $('#resetRequestForm')?.requestSubmit();
+    else $('#loginForm')?.requestSubmit();
   });
 
   $('#loginForm')?.addEventListener('submit', async e => {
@@ -1059,6 +1160,26 @@
       await signInEmployee($('#loginUser')?.value || '', $('#loginPass')?.value || '');
     } catch (err) {
       setLoginError(err.message || 'เข้าสู่ระบบไม่สำเร็จ');
+    }
+  });
+
+  $('#resetRequestForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const errEl = $('#resetRequestError');
+    const okEl = $('#resetRequestSuccess');
+    if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
+    if (okEl) okEl.style.display = 'none';
+    try {
+      await requestPasswordReset($('#resetEmail')?.value || '');
+      if (okEl) {
+        okEl.textContent = 'ส่งลิงก์รีเซ็ตรหัสผ่านเรียบร้อยแล้ว กรุณาตรวจสอบอีเมล';
+        okEl.style.display = 'block';
+      }
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err.message || 'ส่งลิงก์ไม่สำเร็จ';
+        errEl.classList.add('show');
+      }
     }
   });
 
@@ -1075,7 +1196,6 @@
     await signOutEmployee();
   });
 
-  /* User Dots Modal Events */
   $('#meDotsBtn')?.addEventListener('click', e => {
     e.stopPropagation();
     openUserMenuModal();
@@ -1093,8 +1213,7 @@
   $('#modalResetPassBtn')?.addEventListener('click', () => {
     closeUserMenuModal();
     exitToLoginScreen(true);
-    if ($('#loginForm')) $('#loginForm').style.display = 'none';
-    if ($('#resetRequestForm')) $('#resetRequestForm').style.display = 'flex';
+    setAuthMode('reset');
   });
   $('#modalSignOutBtn')?.addEventListener('click', () => {
     closeUserMenuModal();
@@ -1344,51 +1463,3 @@
   kick(800);
   restoreSessionOnLoad();
 })();
-
-/* ---------- Collapsed Sidebar Tooltip ---------- */
-  const tipEl = $('#tip');
-
-  function showTipForTarget(target) {
-    if (!tipEl || !isCollapsed() || !target) return hideTip();
-    const label =
-      target.dataset.tip ||
-      target.dataset.page ||
-      target.querySelector('.nav-label')?.textContent?.trim() ||
-      target.getAttribute('title') ||
-      '';
-    if (!label) return hideTip();
-
-    const rect = target.getBoundingClientRect();
-    tipEl.textContent = label;
-    tipEl.style.left = `${Math.round(rect.right + 12)}px`;
-    tipEl.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
-    tipEl.classList.add('show');
-  }
-
-  function hideTip() {
-    tipEl?.classList.remove('show');
-  }
-
-  sidebar?.addEventListener('mouseover', e => {
-    if (!isCollapsed()) return hideTip();
-    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
-    if (item) showTipForTarget(item);
-  });
-
-  sidebar?.addEventListener('mouseout', e => {
-    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
-    if (!item) return;
-    if (!item.contains(e.relatedTarget)) hideTip();
-  });
-
-  sidebar?.addEventListener('pointermove', e => {
-    ptr.y = e.clientY;
-    ptr.in = true;
-    if (isCollapsed()) kick(180);
-  });
-
-  sidebar?.addEventListener('pointerleave', () => {
-    ptr.in = false;
-    hideTip();
-    kick(300);
-  });
