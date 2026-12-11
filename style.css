@@ -241,7 +241,6 @@ textarea {
   text-shadow: 0 4px 20px rgba(255, 255, 255, 0.25);
 }
 
-/* กรอบกระจกขอบ 2 ชั้น เว้าโค้งด้านล่าง */
 .gm-glass-shell {
   position: relative;
   width: 100%;
@@ -275,8 +274,12 @@ textarea {
   position: relative;
   border-radius: 38px;
   padding: 28px 24px 34px;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.07) 52%, rgba(28, 30, 36, 0.56) 100%);
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    rgba(255, 255, 255, 0.34),
+    rgba(255, 255, 255, 0.07) 52%,
+    rgba(28, 30, 36, 0.56) 100%
+  );
   backdrop-filter: blur(28px) saturate(150%);
   -webkit-backdrop-filter: blur(28px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.32);
@@ -377,7 +380,6 @@ textarea {
   color: #ffffff;
 }
 
-/* ปุ่มแคปซูลกระจกแยกชิ้นด้านล่างการ์ด */
 .gm-dock-pill-wrap {
   width: 66%;
   padding: 5px;
@@ -1197,7 +1199,6 @@ textarea {
   font-size: 11.5px;
 }
 
-/* สีสันเฉพาะแต่ละ KPI Card */
 .tone-blue {
   background: linear-gradient(145deg, rgba(56, 189, 248, 0.22), rgba(18, 23, 38, 0.62));
   border-color: rgba(56, 189, 248, 0.42);
@@ -1226,7 +1227,6 @@ textarea {
 .tone-violet .stat-badge { background: rgba(167, 139, 250, 0.24); color: #ddd6fe; }
 .tone-violet > span { color: #ddd6fe; }
 
-/* Homelab Service Tiles Grid */
 .homelab-tiles-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1516,4 +1516,368 @@ textarea {
   width: 100%;
   border: 1px solid var(--glass-border);
   border-radius: 11px;
-  background: rgba(8, 11, 20, 0.68
+  background: rgba(8, 11, 20, 0.68);
+  color: var(--text-main);
+  font-size: 13px;
+  padding: 8px 11px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.emp-search-box input {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.emp-select:focus,
+.emp-field input:focus,
+.emp-field select:focus,
+.emp-field textarea:focus {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.16);
+}
+
+.emp-table-wrap {
+  overflow-x: auto;
+}
+
+.emp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.emp-table th {
+  padding: 11px 12px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+  border-bottom: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.03);
+  white-space: nowrap;
+}
+
+.emp-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  vertical-align: middle;
+}
+
+.emp-table tbody tr:hover {
+  background: rgba(var(--accent-rgb), 0.07);
+}
+
+.emp-code-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(var(--accent-rgb));
+  background: var(--accent-soft);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+}
+
+.emp-name-th {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.emp-name-en,
+.emp-sub-txt {
+  font-size: 11.5px;
+  color: var(--text-sub);
+}
+
+.emp-status-pill,
+.emp-role-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.emp-status-pill.is-active {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.emp-status-pill.is-inactive {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.emp-role-pill.is-admin {
+  color: #ffffff;
+  background: var(--accent-mid);
+  border-color: var(--accent-border);
+}
+
+.emp-role-pill.is-staff,
+.emp-role-pill.is-employee {
+  color: var(--text-sub);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--glass-border);
+}
+
+.emp-empty-cell {
+  text-align: center !important;
+  padding: 28px 14px !important;
+  color: var(--text-sub);
+}
+
+.emp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.emp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emp-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+
+.emp-field.span-2 {
+  grid-column: span 2;
+}
+
+.emp-search-results {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(8, 13, 26, 0.92);
+  border: 1px solid var(--accent-border);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.emp-search-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.emp-search-option:hover {
+  background: var(--accent-soft);
+}
+
+.emp-form-error {
+  display: none;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  font-size: 12.5px;
+}
+
+.emp-form-error.show {
+  display: block;
+}
+
+.pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pass-toggle {
+  position: absolute;
+  right: 10px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.login-error {
+  display: none;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.52);
+  color: #fecaca;
+  font-size: 12px;
+  text-align: center;
+}
+
+.login-error.show {
+  display: block;
+}
+
+.tip {
+  position: fixed;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--glass-elevated);
+  border: 1px solid var(--glass-border-bright);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  transform: translateY(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tip.show {
+  display: flex;
+}
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 95;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: 0.22s ease;
+  border-color: var(--accent-border);
+  box-shadow: var(--accent-glow);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(2, 5, 12, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.modal-backdrop.show {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+}
+
+.user-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.user-modal-head .av {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.user-modal-head strong {
+  display: block;
+  font-size: 14.5px;
+}
+
+.user-modal-head span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.user-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1180px) {
+  .top-tabs,
+  .live-clock-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .stats-grid,
+  .homelab-tiles-grid,
+  .emp-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar,
+  .sidebar.collapsed {
+    width: 100%;
+    min-height: auto;
+  }
+  .emp-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .emp-field.span-2 {
+    grid-column: span 1;
+  }
+}
