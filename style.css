@@ -1050,3 +1050,48 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(190,220,255,.9);
   transform:none;
   box-shadow:none;
 }
+
+.emp-search-dropdown {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(8, 16, 36, 0.92);
+  border: 1px solid rgba(176, 206, 255, 0.24);
+  max-height: 210px;
+  overflow-y: auto;
+}
+.emp-search-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e6effc;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.emp-search-option:hover {
+  background: rgba(74, 144, 240, 0.22);
+}
+.emp-search-option strong {
+  color: #7dd3fc;
+  font-weight: 700;
+}
+.emp-search-option small {
+  margin-left: auto;
+  color: #9bb4d8;
+  font-size: 11px;
+}
+.emp-search-empty {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #9bb4d8;
+}
