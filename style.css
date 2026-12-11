@@ -1,5 +1,4 @@
 :root {
-  /* === ONE ACCENT MASTER CONTROL (เปลี่ยนค่าเดียว เปลี่ยนทั้งหน้า) === */
   --accent-hex: #5ba4ff;
   --accent-rgb: 91, 164, 255;
   --accent-soft: rgba(var(--accent-rgb), 0.16);
@@ -8,10 +7,8 @@
   --accent-border: rgba(var(--accent-rgb), 0.54);
   --accent-glow: 0 0 24px rgba(var(--accent-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
-  /* === DYNAMIC FONT FAMILY (ตั้งต้น Prompt) === */
   --app-font: "Prompt", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* === iOS 27 SMOKED LIQUID GLASS TOKENS === */
   --space-0: #05070e;
   --space-1: #090d1a;
   --space-2: #10162b;
@@ -55,7 +52,6 @@ textarea {
   font-family: inherit;
 }
 
-/* === iOS 27 DARK SPACE + CURVED LIQUID RIBBON BACKDROP === */
 .space-backdrop {
   position: fixed;
   inset: 0;
@@ -69,7 +65,6 @@ textarea {
     linear-gradient(155deg, var(--space-0) 0%, var(--space-1) 50%, var(--space-2) 100%);
 }
 
-/* คลื่นแสงโค้งพื้นหลังสไตล์วอลเปเปอร์ iOS 27 */
 .liquid-ribbon {
   position: absolute;
   border-radius: 48%;
@@ -145,7 +140,6 @@ textarea {
   50% { opacity: 0.88; transform: scale(1.15); }
 }
 
-/* === iOS 27 LIQUID GLASS PANEL === */
 .vision-glass {
   position: relative;
   background: var(--glass-bg);
@@ -173,7 +167,6 @@ textarea {
   opacity: 0.72;
 }
 
-/* === APP SHELL & SIDEBAR === */
 .app-shell {
   position: relative;
   z-index: 1;
@@ -192,7 +185,7 @@ textarea {
 
 .sidebar {
   position: relative;
-  width: 350px;
+  width: 316px;
   min-height: calc(100vh - 28px);
   border-radius: var(--radius-xl);
   padding: 16px 14px;
@@ -205,7 +198,7 @@ textarea {
 }
 
 .sidebar.collapsed {
-  width: 100px;
+  width: 92px;
   padding-inline: 10px;
 }
 
@@ -285,7 +278,6 @@ textarea {
 .sidebar.collapsed .brand-txt,
 .sidebar.collapsed .nav-label,
 .sidebar.collapsed .sub-wrap,
-.sidebar.collapsed .rail-label,
 .sidebar.collapsed .pro-info,
 .sidebar.collapsed .me-meta,
 .sidebar.collapsed .me-dots {
@@ -319,56 +311,11 @@ textarea {
   stroke-width: 1.8;
 }
 
-.search-box {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
-}
-
-.search-box:focus-within {
-  border-color: var(--accent-border);
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
-}
-
-.search-box svg {
-  width: 15px;
-  height: 15px;
-  stroke: var(--text-sub);
-  fill: none;
-  stroke-width: 1.8;
-  flex-shrink: 0;
-}
-
-.search-box input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text-main);
-  font-size: 13px;
-}
-
-.sidebar.collapsed .search-box input {
-  display: none;
-}
-
-.sidebar.collapsed .search-box {
-  justify-content: center;
-  padding: 10px;
-}
-
 .sb-body {
   position: relative;
   z-index: 2;
   display: flex;
   flex: 1;
-  gap: 8px;
   min-height: 0;
 }
 
@@ -470,73 +417,7 @@ textarea {
   background: var(--accent-soft);
 }
 
-/* === SIDEBAR QUICK RAIL === */
-.rail {
-  width: 44px;
-  border-radius: 16px;
-  padding: 8px 5px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--glass-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.rail-btns {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-}
-
-.rbtn {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  border: 1px solid var(--glass-border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-sub);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.rbtn svg {
-  width: 15px;
-  height: 15px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.8;
-}
-
-.rbtn.primary,
-.rbtn:hover {
-  color: #ffffff;
-  border-color: var(--accent-border);
-  background: var(--accent-mid);
-  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.28);
-}
-
-.rdiv {
-  width: 20px;
-  height: 1px;
-  background: var(--glass-border);
-  font-style: normal;
-}
-
-.rail-label {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  margin-top: auto;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
-}
-
-/* === STORAGE WIDGET & USER FOOTER === */
+/* === SUPABASE LOGO BOX (สีของ Supabase คงที่ ไม่ขึ้นกับ Accent) === */
 .pro {
   position: relative;
   z-index: 2;
@@ -545,31 +426,43 @@ textarea {
   gap: 11px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--glass-border);
+  background: rgba(16, 24, 22, 0.62);
+  border: 1px solid rgba(62, 207, 142, 0.28);
   cursor: pointer;
   transition: 0.2s ease;
 }
 
 .pro:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
+  border-color: rgba(62, 207, 142, 0.55);
+  background: rgba(62, 207, 142, 0.08);
 }
 
-.pro svg.r {
-  width: 44px;
-  height: 44px;
+.sb-logo-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgba(24, 24, 27, 0.9);
+  border: 1px solid rgba(62, 207, 142, 0.35);
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  box-shadow: 0 0 14px rgba(62, 207, 142, 0.16);
+}
+
+.supabase-mark {
+  width: 22px;
+  height: 23px;
 }
 
 .pro-info strong {
   display: block;
   font-size: 12.5px;
+  color: #e7fff4;
 }
 
 .pro-info span {
   font-size: 11px;
-  color: var(--text-sub);
+  color: rgba(167, 243, 208, 0.75);
 }
 
 .me-row {
@@ -643,7 +536,6 @@ textarea {
   font-weight: 600;
 }
 
-/* === MAIN WORKSPACE & iOS 27 TOP NAV === */
 .main-area {
   flex: 1;
   min-width: 0;
@@ -685,7 +577,6 @@ textarea {
   color: var(--text-sub);
 }
 
-/* iOS 27 Top Nav Horizontal Tabs (เหมือน Home / Bedroom / Living Room ในภาพ) */
 .top-tabs {
   display: flex;
   align-items: center;
@@ -737,7 +628,6 @@ textarea {
   flex-wrap: wrap;
 }
 
-/* === UNIFIED APPEARANCE DROPDOWN (ACCENT + FONT) === */
 .appearance-wrap {
   position: relative;
 }
@@ -932,7 +822,6 @@ textarea {
   stroke-width: 1.8;
 }
 
-/* === VIEW CONTAINERS === */
 .view-panel {
   display: flex;
   flex-direction: column;
@@ -1000,7 +889,6 @@ textarea {
   height: 240px;
 }
 
-/* === INVENTORY & EMPLOYEE SHARED CONTROLS === */
 .inv-header-card,
 .emp-toolbar-card,
 .emp-table-card {
@@ -1148,7 +1036,6 @@ textarea {
   box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.16);
 }
 
-/* === TABLES (DATA-ONLY, NO ACTION COLUMN) === */
 .emp-table-wrap {
   overflow-x: auto;
 }
@@ -1244,7 +1131,6 @@ textarea {
   color: var(--text-sub);
 }
 
-/* === FORM GRID & SEARCH DROPDOWN === */
 .emp-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1313,7 +1199,6 @@ textarea {
   display: block;
 }
 
-/* === LOGIN SCREEN === */
 .login-screen {
   position: fixed;
   inset: 0;
@@ -1384,61 +1269,11 @@ textarea {
   display: block;
 }
 
-/* === POPOVER, TOAST, TOOLTIP, MODALS === */
-.pop {
-  position: fixed;
-  z-index: 60;
-  width: 224px;
-  padding: 10px;
-  border-radius: 18px;
-  display: none;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.pop.show {
-  display: flex;
-}
-
-.pop-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px;
-}
-
-.pop .av {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.pop button {
-  border: 0;
-  background: transparent;
-  color: var(--text-main);
-  padding: 8px 10px;
-  border-radius: 10px;
-  text-align: left;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.pop button:hover {
-  background: var(--accent-soft);
-}
-
 .toast {
   position: fixed;
   bottom: 22px;
   right: 22px;
-  z-index: 80;
+  z-index: 95;
   padding: 10px 16px;
   border-radius: 14px;
   font-size: 12.5px;
@@ -1454,23 +1289,6 @@ textarea {
 .toast.show {
   opacity: 1;
   transform: translateY(0);
-}
-
-.tip {
-  position: fixed;
-  z-index: 75;
-  display: none;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 11px;
-  border-radius: 10px;
-  font-size: 12px;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.tip.show {
-  display: flex;
 }
 
 .modal-backdrop {
@@ -1494,6 +1312,46 @@ textarea {
   max-width: 430px;
   padding: 24px;
   border-radius: var(--radius-lg);
+}
+
+.user-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.user-modal-head .av {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.user-modal-head strong {
+  display: block;
+  font-size: 14.5px;
+}
+
+.user-modal-head span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.user-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .modal-actions {
