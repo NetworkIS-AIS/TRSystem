@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LIQUID GLASS TINTED + visionOS FROSTED GLASS (FULL COMPLETE FILE)
+   LIQUID GLASS TINTED (EXTRA CLEAR 2-STEP FROST + RED LOGOUT BUTTON)
    ========================================================================== */
 :root,
 [data-theme="dark"] {
@@ -11,42 +11,52 @@
   --vision-emerald: #30d158;
   --vision-amber: #ff9f0a;
   --vision-pink: #ff375f;
+  --vision-red: #ff3b30;
 
-  --space-0: #16181f;
+  /* ฉากหลัง Liquid Tinted โทนเข้ม + เส้นโค้ง Ribbon ให้เห็นทะลุผ่านกระจก */
+  --space-0: #15171e;
   --liquid-backdrop:
-    radial-gradient(75% 65% at 88% 12%, rgba(86, 98, 138, 0.34) 0%, transparent 62%),
-    radial-gradient(65% 70% at 14% 85%, rgba(62, 68, 94, 0.36) 0%, transparent 65%),
+    radial-gradient(62% 55% at 84% 16%, rgba(114, 132, 188, 0.34) 0%, transparent 62%),
+    radial-gradient(58% 58% at 18% 82%, rgba(88, 98, 142, 0.32) 0%, transparent 64%),
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 2px,
+      transparent 2px,
+      transparent 46px
+    ),
     linear-gradient(125deg,
-      #14161c 0%,
-      #1b1e27 24%,
-      #2a2e3d 38%,
-      #181a22 52%,
-      #252936 74%,
-      #15171e 100%);
+      #14161d 0%,
+      #1d212c 26%,
+      #2e3446 42%,
+      #181b24 58%,
+      #282d3d 78%,
+      #14171f 100%);
 
-  --glass-bg: rgba(33, 35, 42, 0.56);
-  --glass-elevated: rgba(36, 39, 47, 0.88);
-  --glass-inset: rgba(255, 255, 255, 0.20);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-border-bright: rgba(255, 255, 255, 0.32);
-  --glass-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
-  --glass-blur: blur(34px) saturate(145%);
+  /* เพิ่มความโปร่งใสขึ้นอีก 2 ระดับ (จาก 0.56 -> 0.30) */
+  --glass-bg: rgba(32, 35, 44, 0.30);
+  --glass-elevated: rgba(28, 31, 40, 0.86);
+  --glass-inset: rgba(255, 255, 255, 0.24);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-border-bright: rgba(255, 255, 255, 0.36);
+  --glass-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+  --glass-blur: blur(22px) saturate(155%);
 
-  --surface-subtle: rgba(255, 255, 255, 0.08);
+  --surface-subtle: rgba(255, 255, 255, 0.07);
   --surface-hover: rgba(255, 255, 255, 0.14);
-  --input-bg: rgba(18, 20, 26, 0.56);
+  --input-bg: rgba(16, 19, 26, 0.42);
 
   --text-main: #ffffff;
-  --text-sub: rgba(255, 255, 255, 0.74);
-  --text-muted: rgba(255, 255, 255, 0.48);
+  --text-sub: rgba(255, 255, 255, 0.78);
+  --text-muted: rgba(255, 255, 255, 0.52);
 
   --band-bg: rgba(255, 255, 255, 0.15);
-  --band-border: rgba(255, 255, 255, 0.30);
-  --band-glow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --band-border: rgba(255, 255, 255, 0.34);
+  --band-glow: 0 6px 18px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.30);
 
-  --login-shell-ring: linear-gradient(180deg, rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.32));
-  --login-card-bg: rgba(30, 33, 40, 0.60);
-  --login-notch-fill: #141312;
+  --login-shell-ring: linear-gradient(180deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.34));
+  --login-card-bg: rgba(28, 31, 40, 0.38);
+  --login-notch-fill: #14161d;
 
   --radius-xl: 28px;
   --radius-lg: 22px;
@@ -61,50 +71,57 @@
   --vision-emerald: #28cd41;
   --vision-amber: #ff9500;
   --vision-pink: #ff2d55;
+  --vision-red: #ff3b30;
 
-  --space-0: #cfc9c0;
+  --space-0: #d2ccc3;
   --liquid-backdrop:
-    radial-gradient(75% 65% at 88% 10%, rgba(244, 240, 234, 0.78) 0%, transparent 62%),
-    radial-gradient(65% 70% at 15% 85%, rgba(168, 162, 152, 0.55) 0%, transparent 65%),
+    radial-gradient(65% 58% at 86% 14%, rgba(248, 245, 240, 0.85) 0%, transparent 62%),
+    radial-gradient(60% 62% at 16% 84%, rgba(166, 160, 150, 0.58) 0%, transparent 65%),
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 2px,
+      transparent 2px,
+      transparent 48px
+    ),
     linear-gradient(122deg,
       #d6cfc4 0%,
-      #e6e0d6 22%,
-      #b9b3aa 36%,
-      #ebe6de 54%,
-      #c5bfb5 76%,
-      #ddd6cc 100%);
+      #e8e2d9 24%,
+      #b7b1a7 38%,
+      #ede8e0 56%,
+      #c4beb4 78%,
+      #dcd5cb 100%);
 
-  --glass-bg: rgba(226, 223, 218, 0.56);
-  --glass-elevated: rgba(244, 242, 238, 0.88);
-  --glass-inset: rgba(255, 255, 255, 0.76);
-  --glass-border: rgba(255, 255, 255, 0.52);
-  --glass-border-bright: rgba(255, 255, 255, 0.86);
-  --glass-shadow: 0 18px 40px rgba(35, 32, 28, 0.14);
-  --glass-blur: blur(34px) saturate(140%);
+  /* เพิ่มความโปร่งใสขึ้นอีก 2 ระดับในโหมด Light เช่นกัน */
+  --glass-bg: rgba(232, 229, 224, 0.34);
+  --glass-elevated: rgba(246, 244, 240, 0.88);
+  --glass-inset: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.56);
+  --glass-border-bright: rgba(255, 255, 255, 0.90);
+  --glass-shadow: 0 16px 36px rgba(35, 32, 28, 0.12);
+  --glass-blur: blur(22px) saturate(150%);
 
-  --surface-subtle: rgba(255, 255, 255, 0.36);
-  --surface-hover: rgba(255, 255, 255, 0.55);
-  --input-bg: rgba(255, 255, 255, 0.66);
+  --surface-subtle: rgba(255, 255, 255, 0.28);
+  --surface-hover: rgba(255, 255, 255, 0.48);
+  --input-bg: rgba(255, 255, 255, 0.56);
 
   --text-main: #1f2328;
   --text-sub: #4b525c;
   --text-muted: #6e7681;
 
-  --band-bg: rgba(255, 255, 255, 0.52);
-  --band-border: rgba(255, 255, 255, 0.85);
-  --band-glow: 0 6px 18px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --band-bg: rgba(255, 255, 255, 0.48);
+  --band-border: rgba(255, 255, 255, 0.88);
+  --band-glow: 0 6px 18px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 
-  --login-shell-ring: linear-gradient(180deg, rgba(255, 255, 255, 0.90), rgba(255, 255, 255, 0.42) 50%, rgba(255, 255, 255, 0.84));
-  --login-card-bg: rgba(228, 225, 220, 0.62);
-  --login-notch-fill: #b8b2a8;
+  --login-shell-ring: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.42) 50%, rgba(255, 255, 255, 0.86));
+  --login-card-bg: rgba(234, 231, 226, 0.40);
+  --login-notch-fill: #bdb7ad;
 }
 
 [data-theme="light"] .brand-txt strong,
 [data-theme="light"] .topbar-heading h1,
 [data-theme="light"] .nav.on,
 [data-theme="light"] .nav:hover,
-[data-theme="light"] .top-tab.is-active,
-[data-theme="light"] .top-tab:hover,
 [data-theme="light"] .stat-card strong,
 [data-theme="light"] .hl-tile,
 [data-theme="light"] .hl-tile-body strong,
@@ -137,6 +154,27 @@
   color: #1f2328;
 }
 
+/* ย้ำให้ปุ่ม "ออกจากระบบ" สีแดงยังคงตัวอักษรสีขาวชัดเจนทั้ง Dark และ Light */
+.top-btn.danger,
+[data-theme="light"] .top-btn.danger,
+.emp-btn-primary.danger,
+[data-theme="light"] .emp-btn-primary.danger {
+  background: linear-gradient(135deg, #ff3b30, #dc2626);
+  border-color: rgba(255, 130, 120, 0.65);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(255, 59, 48, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.top-btn.danger:hover,
+[data-theme="light"] .top-btn.danger:hover,
+.emp-btn-primary.danger:hover,
+[data-theme="light"] .emp-btn-primary.danger:hover {
+  background: linear-gradient(135deg, #ff5247, #ef4444);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
 [data-theme="light"] .gm-kicker,
 [data-theme="light"] .gm-card-head p,
 [data-theme="light"] .gm-field label,
@@ -152,16 +190,12 @@
 }
 
 [data-theme="light"] .gm-field input {
-  background: rgba(255, 255, 255, 0.68);
+  background: rgba(255, 255, 255, 0.62);
   color: #1f2328;
 }
 
 [data-theme="light"] .gm-field input::placeholder {
   color: #6e7681;
-}
-
-[data-theme="light"] .top-tab.is-active::after {
-  background: #1f2328;
 }
 
 [data-theme="light"] .emp-code-badge,
@@ -195,7 +229,6 @@ textarea {
   font-family: inherit;
 }
 
-/* ---------- LIQUID GLASS TINTED BACKDROP ---------- */
 .space-backdrop {
   position: fixed;
   inset: 0;
@@ -399,7 +432,7 @@ textarea {
   padding: 11px 14px;
   border-radius: 15px;
   border: 1px solid var(--glass-border-bright);
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(0, 0, 0, 0.22);
   color: #ffffff;
   font-size: 13.5px;
   outline: none;
@@ -770,22 +803,22 @@ textarea {
   gap: 11px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(18, 22, 20, 0.76);
-  border: 1px solid rgba(62, 207, 142, 0.34);
+  background: rgba(18, 22, 20, 0.52);
+  border: 1px solid rgba(62, 207, 142, 0.36);
   cursor: pointer;
   transition: 0.2s ease;
 }
 
 .pro:hover {
-  border-color: rgba(62, 207, 142, 0.65);
+  border-color: rgba(62, 207, 142, 0.68);
 }
 
 .sb-logo-box {
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: #14171a;
-  border: 1px solid rgba(62, 207, 142, 0.42);
+  background: rgba(20, 23, 26, 0.78);
+  border: 1px solid rgba(62, 207, 142, 0.45);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -840,7 +873,7 @@ textarea {
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
   border: 1px solid var(--glass-border-bright);
   display: grid;
   place-items: center;
@@ -879,7 +912,6 @@ textarea {
   font-weight: 600;
 }
 
-/* ---------- POPOVER MODAL ใกล้ปุ่มสามจุด (⋯) ---------- */
 .user-popover {
   position: absolute;
   right: 0;
@@ -969,6 +1001,7 @@ textarea {
 
 .popover-action-btn.danger {
   color: #ff453a;
+  font-weight: 600;
 }
 
 .popover-action-btn.danger:hover {
@@ -1002,7 +1035,6 @@ textarea {
   align-items: center;
   gap: 14px;
   min-width: 0;
-  flex-wrap: wrap;
 }
 
 .topbar-heading h1 {
@@ -1016,48 +1048,6 @@ textarea {
   margin: 1px 0 0;
   font-size: 11.5px;
   color: var(--text-sub);
-}
-
-.top-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-left: 12px;
-  margin-left: 4px;
-  border-left: 1px solid var(--glass-border);
-}
-
-.top-tab {
-  position: relative;
-  border: 0;
-  background: transparent;
-  color: var(--text-sub);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 8px 11px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.top-tab:hover {
-  color: #ffffff;
-  background: var(--surface-subtle);
-}
-
-.top-tab.is-active {
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.top-tab.is-active::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 1px;
-  height: 2.5px;
-  border-radius: 999px;
-  background: #ffffff;
 }
 
 .topbar-right {
@@ -1237,12 +1227,6 @@ textarea {
 .top-btn:hover {
   border-color: var(--glass-border-bright);
   background: var(--surface-hover);
-}
-
-.top-btn.danger:hover {
-  border-color: rgba(255, 69, 58, 0.5);
-  background: rgba(255, 69, 58, 0.22);
-  color: #ffffff;
 }
 
 .top-btn svg {
@@ -1946,13 +1930,6 @@ textarea {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 16px;
-}
-
-@media (max-width: 1180px) {
-  .top-tabs,
-  .live-clock-pill {
-    display: none;
-  }
 }
 
 @media (max-width: 1024px) {
