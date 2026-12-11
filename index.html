@@ -6,55 +6,82 @@
   <title>BBFMN Portal V.1.0 · Network Workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
+  <!-- พื้นหลัง Liquid Glass iOS 26 -->
   <div class="space-backdrop" aria-hidden="true">
+    <div class="liquid-aurora aurora-1"></div>
+    <div class="liquid-aurora aurora-2"></div>
+    <div class="liquid-aurora aurora-3"></div>
     <div class="liquid-ribbon ribbon-1"></div>
     <div class="liquid-ribbon ribbon-2"></div>
-    <div class="nebula-orb orb-a"></div>
-    <div class="nebula-orb orb-b"></div>
   </div>
   <div id="stars" aria-hidden="true"></div>
 
-  <!-- LOGIN / RESET SCREEN -->
+  <!-- LOGIN SCREEN (ตามต้นแบบ Glassmorphism UI Kit ในรูป) -->
   <section id="loginScreen" class="login-screen">
-    <div class="login-card vision-glass">
-      <div>
-        <h2 id="authCardTitle">เข้าสู่ระบบ BBFMN Portal V.1.0</h2>
-        <p id="authCardSub">Network Workspace · iOS 27 Liquid Glass</p>
+    <div class="gm-login-ambient" aria-hidden="true"></div>
+
+    <div class="gm-login-stage">
+      <header class="gm-login-header">
+        <span class="gm-kicker">Network Workspace</span>
+        <h1 class="gm-brand-title">BBFMN Portal</h1>
+      </header>
+
+      <!-- การ์ดกระจกขอบ 2 ชั้น เว้าโค้งด้านล่าง -->
+      <div class="gm-glass-shell">
+        <div class="gm-glass-inner">
+          <div class="gm-card-head">
+            <div class="gm-card-badge">V.1.0 · Liquid Glass</div>
+            <h2 id="authCardTitle">เข้าสู่ระบบผู้ใช้งาน</h2>
+            <p id="authCardSub">เชื่อมต่อฐานข้อมูล Supabase &amp; ระบบคลังอุปกรณ์</p>
+          </div>
+
+          <form id="loginForm" class="gm-form">
+            <div class="gm-field">
+              <label for="loginUser">อีเมลผู้ใช้งาน</label>
+              <input id="loginUser" type="email" autocomplete="email" placeholder="name@company.com" required />
+            </div>
+
+            <div class="gm-field">
+              <label for="loginPass">รหัสผ่าน</label>
+              <div class="pass-wrap">
+                <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required />
+                <button type="button" class="pass-toggle" data-target-pass="loginPass">แสดง</button>
+              </div>
+            </div>
+
+            <div id="loginError" class="login-error"></div>
+
+            <div class="gm-form-links">
+              <button type="button" id="openResetViewBtn" class="gm-text-link">ลืมรหัสผ่าน / ส่งลิงก์รีเซ็ต</button>
+            </div>
+          </form>
+
+          <form id="resetRequestForm" class="gm-form" style="display:none;">
+            <div class="gm-field">
+              <label for="resetEmail">อีเมลสำหรับรับลิงก์รีเซ็ตรหัสผ่าน</label>
+              <input id="resetEmail" type="email" autocomplete="email" placeholder="name@company.com" required />
+            </div>
+            <div id="resetRequestError" class="login-error"></div>
+            <div id="resetRequestSuccess" style="display:none;color:#6ee7b7;font-size:12px;"></div>
+            <div class="gm-form-links">
+              <button type="button" id="backToLoginBtn" class="gm-text-link">← กลับไปหน้าเข้าสู่ระบบ</button>
+            </div>
+          </form>
+        </div>
       </div>
 
-      <form id="loginForm" class="login-form">
-        <div class="emp-field">
-          <label for="loginUser">อีเมลผู้ใช้งาน</label>
-          <input id="loginUser" type="email" autocomplete="email" placeholder="name@company.com" required />
-        </div>
-        <div class="emp-field">
-          <label for="loginPass">รหัสผ่าน</label>
-          <div class="pass-wrap">
-            <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required />
-            <button type="button" class="pass-toggle" data-target-pass="loginPass">แสดง</button>
-          </div>
-        </div>
-        <div id="loginError" class="login-error"></div>
-        <button type="submit" class="emp-btn-primary" style="justify-content:center;padding:10px 14px;">เข้าสู่ระบบ</button>
-        <button type="button" id="openResetViewBtn" class="emp-btn-ghost" style="justify-content:center;">ลืมรหัสผ่าน / ส่งลิงก์รีเซ็ต</button>
-      </form>
-
-      <form id="resetRequestForm" class="login-form" style="display:none;">
-        <div class="emp-field">
-          <label for="resetEmail">อีเมลสำหรับรับลิงก์รีเซ็ตรหัสผ่าน</label>
-          <input id="resetEmail" type="email" autocomplete="email" placeholder="name@company.com" required />
-        </div>
-        <div id="resetRequestError" class="login-error"></div>
-        <div id="resetRequestSuccess" style="display:none;color:#6ee7b7;font-size:12px;"></div>
-        <button type="submit" id="sendResetLinkBtn" class="emp-btn-primary" style="justify-content:center;">ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
-        <button type="button" id="backToLoginBtn" class="emp-btn-ghost" style="justify-content:center;">กลับไปหน้าเข้าสู่ระบบ</button>
-      </form>
+      <!-- ปุ่มแคปซูลกระจกแยกชิ้นด้านล่างการ์ด -->
+      <div class="gm-dock-pill-wrap">
+        <button id="gmSubmitActionBtn" type="button" class="gm-glass-pill-btn">
+          <span id="gmSubmitActionLabel">เข้าสู่ระบบ</span>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -146,7 +173,7 @@
         </nav>
       </div>
 
-      <!-- SUPABASE STORAGE WIDGET (สีโลโก้ Supabase ล็อกคงที่ ไม่เปลี่ยนตาม Accent) -->
+      <!-- SUPABASE STORAGE WIDGET (สีของ Supabase คงที่ ไม่เปลี่ยนตาม Accent) -->
       <div id="pro" class="pro dock" data-tip="Supabase Storage">
         <div class="sb-logo-box" aria-hidden="true">
           <svg class="supabase-mark" viewBox="0 0 109 113" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -172,7 +199,7 @@
       </div>
 
       <div id="meRow" class="me-row">
-        <button id="me" class="me dock" type="button" aria-expanded="false">
+        <button id="me" class="me dock" type="button" data-tip="บัญชีผู้ใช้งาน">
           <div class="avatar">PT<i></i></div>
           <div class="me-meta">
             <strong id="currentUserName">P.Thapwarit</strong>
@@ -203,6 +230,11 @@
         </div>
 
         <div class="topbar-right">
+          <div class="live-clock-pill" title="เวลาปัจจุบันระบบ">
+            <span class="pulse-dot"></span>
+            <span id="liveClockText">ONLINE · 18:52</span>
+          </div>
+
           <div id="appearanceDropdownWrap" class="appearance-wrap">
             <button id="appearanceToggleBtn" class="top-btn appearance-trigger" type="button" aria-expanded="false" aria-haspopup="true">
               <span class="accent-dot-preview" aria-hidden="true"></span>
@@ -272,41 +304,120 @@
         </div>
       </header>
 
-      <!-- DASHBOARD VIEW -->
+      <!-- DASHBOARD VIEW (iOS 26 Liquid Glass Homelab Style) -->
       <section id="homeView" class="view-panel">
+        <!-- แถวบน: KPI 4 สีสดใสพร้อมแถบสถานะ -->
         <div class="stats-grid">
-          <div class="stat-card vision-glass">
-            <small>รายการอุปกรณ์ในคลัง</small>
+          <div class="stat-card vision-glass tone-blue">
+            <div class="stat-head">
+              <small>รายการอุปกรณ์ในคลัง</small>
+              <span class="stat-badge">INVENTORY</span>
+            </div>
             <strong id="dashKpiItems">—</strong>
-            <span>article_id active</span>
+            <span>article_id active · พร้อมเบิกจ่าย</span>
           </div>
-          <div class="stat-card vision-glass">
-            <small>ยอดคงคลังรวม (onhand)</small>
+
+          <div class="stat-card vision-glass tone-emerald">
+            <div class="stat-head">
+              <small>ยอดคงคลังรวม (onhand)</small>
+              <span class="stat-badge">HEALTHY</span>
+            </div>
             <strong id="dashKpiOnhand">—</strong>
-            <span>พร้อมใช้งาน</span>
+            <span>หน่วยคงเหลือในชั้นวาง</span>
           </div>
-          <div class="stat-card vision-glass">
-            <small>กำลังยืม / ส่งซ่อม</small>
+
+          <div class="stat-card vision-glass tone-amber">
+            <div class="stat-head">
+              <small>กำลังยืม / ส่งซ่อม</small>
+              <span class="stat-badge">IN USE</span>
+            </div>
             <strong id="dashKpiActiveTx">—</strong>
-            <span>borrowed &amp; repair</span>
+            <span>borrowed &amp; repair tracking</span>
           </div>
-          <div class="stat-card vision-glass">
-            <small>ประวัติธุรกรรมล่าสุด</small>
+
+          <div class="stat-card vision-glass tone-violet">
+            <div class="stat-head">
+              <small>ธุรกรรมคลังทั้งหมด</small>
+              <span class="stat-badge">LIVE LOG</span>
+            </div>
             <strong id="dashKpiTxCount">—</strong>
             <span>inventory_transactions</span>
           </div>
         </div>
 
+        <!-- แถวกลาง: Homelab Service / Module Status Tiles -->
+        <div class="homelab-tiles-grid">
+          <button type="button" class="hl-tile vision-glass tile-cyan" data-jump-module="อุปกรณ์คงเหลือ">
+            <div class="hl-tile-top">
+              <span class="hl-icon-pill" data-i="measure"></span>
+              <span class="hl-status"><i class="dot-on"></i> ONLINE</span>
+            </div>
+            <div class="hl-tile-body">
+              <strong>คลังอุปกรณ์ &amp; เบิก-ยืม</strong>
+              <span id="tileInvSub">ตรวจสอบยอด onhand และชั้นวาง</span>
+            </div>
+            <div class="hl-meter"><div class="hl-meter-fill" style="width:84%;"></div></div>
+          </button>
+
+          <button type="button" class="hl-tile vision-glass tile-purple" data-jump-module="ทะเบียนทรัพย์สิน">
+            <div class="hl-tile-top">
+              <span class="hl-icon-pill" data-i="analyze"></span>
+              <span class="hl-status"><i class="dot-on"></i> SYNCED</span>
+            </div>
+            <div class="hl-tile-body">
+              <strong>ทะเบียนทรัพย์สิน</strong>
+              <span>ติดตามผู้ถือครองและรหัสครุภัณฑ์</span>
+            </div>
+            <div class="hl-meter"><div class="hl-meter-fill" style="width:72%;"></div></div>
+          </button>
+
+          <button type="button" class="hl-tile vision-glass tile-orange" data-jump-module="ระบบส่งซ่อม (Repair)">
+            <div class="hl-tile-top">
+              <span class="hl-icon-pill" data-i="reduce"></span>
+              <span class="hl-status"><i class="dot-warn"></i> ACTIVE</span>
+            </div>
+            <div class="hl-tile-body">
+              <strong>ระบบส่งซ่อม (Repair)</strong>
+              <span>ติดตามใบส่งซ่อมและอุปกรณ์ส่งเคลม</span>
+            </div>
+            <div class="hl-meter"><div class="hl-meter-fill" style="width:46%;"></div></div>
+          </button>
+
+          <button type="button" class="hl-tile vision-glass tile-pink" data-jump-module="แผนบำรุงรักษา (PM)">
+            <div class="hl-tile-top">
+              <span class="hl-icon-pill" data-i="bars"></span>
+              <span class="hl-status"><i class="dot-on"></i> SCHEDULED</span>
+            </div>
+            <div class="hl-tile-body">
+              <strong>แผนบำรุงรักษา (PM)</strong>
+              <span>ตารางตรวจเช็กอุปกรณ์โครงข่ายประจำเดือน</span>
+            </div>
+            <div class="hl-meter"><div class="hl-meter-fill" style="width:91%;"></div></div>
+          </button>
+        </div>
+
+        <!-- แถวล่าง: กราฟ 3D Donut หลากสี + กราฟแท่งเปรียบเทียบ -->
         <div class="charts-grid">
           <div class="chart-card vision-glass">
-            <h3>สัดส่วนสถานะงานระบบ (Liquid Glass 3D)</h3>
+            <div class="chart-card-head">
+              <h3>สัดส่วนสถานะอุปกรณ์ (3D Liquid Glass)</h3>
+              <div class="legend-pills">
+                <span class="lg-pill"><i style="background:#38bdf8;"></i>พร้อมใช้</span>
+                <span class="lg-pill"><i style="background:#34d399;"></i>ยืมออก</span>
+                <span class="lg-pill"><i style="background:#fb923c;"></i>ส่งซ่อม</span>
+                <span class="lg-pill"><i style="background:#f472b6;"></i>จำหน่าย</span>
+              </div>
+            </div>
             <div class="chart-canvas-wrap" style="display:grid;place-items:center;">
-              <svg id="donut3dSvg" viewBox="0 0 320 230" style="width:100%;max-width:340px;height:225px;"></svg>
+              <svg id="donut3dSvg" viewBox="0 0 320 230" style="width:100%;max-width:350px;height:225px;"></svg>
             </div>
           </div>
 
           <div class="chart-card vision-glass">
-            <h3>แนวโน้มการเบิก-ยืมและส่งซ่อมรายเดือน</h3>
+            <div class="chart-card-head">
+              <h3>สถิติการเบิก-ยืม และรับคืนรายเดือน</h3>
+              <span class="emp-code-badge">Real-time Metrics</span>
+            </div>
             <div class="chart-canvas-wrap">
               <canvas id="homeBarChart"></canvas>
             </div>
@@ -565,7 +676,7 @@
           <div class="inv-top-row">
             <div>
               <h3 style="margin:0;font-size:16px;">ข้อมูลพนักงาน (employees)</h3>
-              <p id="empRoleBanner" style="margin:4px 0 0;font-size:12px;color:var(--text-sub);">กำลังตรวจสอบสิทธิ์...</p>
+              <p id="empRoleBanner" style="margin:4px 0 0;font-size:12px;color:var(--text-sub);">รายชื่อบุคลากรในระบบ BBFMN Portal</p>
             </div>
             <div style="display:flex;gap:8px;">
               <button id="empRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรช</button>
@@ -626,6 +737,7 @@
     </div>
   </div>
 
+  <div id="tip" class="tip vision-glass"></div>
   <div id="toast" class="toast vision-glass"></div>
 
   <div id="logoutModal" class="modal-backdrop" aria-hidden="true">
@@ -638,7 +750,7 @@
       </div>
     </div>
   </div>
-  <div id="tip" class="tip vision-glass"></div>
+
   <script src="app.js"></script>
 </body>
 </html>
