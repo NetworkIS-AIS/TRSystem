@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BBFMN Portal V.1.0 · Network Workspace</title>
+  <title>BBFNM Portal V.1.0 · Network Workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -12,10 +12,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <!-- visionOS SPATIAL ROOM BACKDROP (เปลี่ยนภาพสว่าง/มืดตามโหมดอัตโนมัติ) -->
   <div class="space-backdrop" aria-hidden="true"></div>
 
-  <!-- LOGIN / RESET SCREEN (visionOS FROSTED GLASS) -->
+  <!-- LOGIN / RESET SCREEN -->
   <section id="loginScreen" class="login-screen">
     <div class="login-theme-float">
       <button type="button" id="loginThemeToggleBtn" class="vision-pill-mini" title="สลับโหมด Dark / Light">
@@ -27,13 +26,13 @@
     <div class="gm-login-stage">
       <header class="gm-login-header">
         <span class="gm-kicker">Network Workspace</span>
-        <h1 class="gm-brand-title">BBFMN Portal</h1>
+        <h1 class="gm-brand-title">BBFNM Portal</h1>
       </header>
 
       <div class="gm-glass-shell">
         <div class="gm-glass-inner">
           <div class="gm-card-head">
-            <div class="gm-card-badge">V.1.0 · visionOS Spatial</div>
+            <div class="gm-card-badge">V.1.0 · Liquid Glass Tinted</div>
             <h2 id="authCardTitle">เข้าสู่ระบบผู้ใช้งาน</h2>
             <p id="authCardSub">BBFNM Portal V.1.0 · Network Workspace</p>
           </div>
@@ -84,10 +83,10 @@
       <div id="band" class="band"></div>
 
       <div class="sb-top">
-        <div id="logo" class="logo dock" data-tip="BBFMN Portal V.1.0 (คลิกเพื่อขยาย)">
+        <div id="logo" class="logo dock" data-tip="BBFNM Portal V.1.0 (คลิกเพื่อขยาย)">
           <div class="face" data-i="leaf"></div>
           <div class="brand-txt">
-            <strong>BBFMN Portal V.1.0</strong>
+            <strong>BBFNM Portal V.1.0</strong>
             <span>Network Workspace</span>
           </div>
         </div>
@@ -228,15 +227,8 @@
           </button>
           <div class="topbar-heading">
             <h1 id="contentTitle">แดชบอร์ดภาพรวม</h1>
-            <p id="contentSub">BBFMN Portal V.1.0 · Network Workspace</p>
+            <p id="contentSub">BBFNM Portal V.1.0 · Network Workspace</p>
           </div>
-
-          <nav class="top-tabs" aria-label="ทางลัดด่วน">
-            <button type="button" class="top-tab is-active" data-top-jump="แดชบอร์ดภาพรวม">ภาพรวม</button>
-            <button type="button" class="top-tab" data-top-jump="อุปกรณ์คงเหลือ">คลังอุปกรณ์</button>
-            <button type="button" class="top-tab" data-top-jump="เบิก-ยืม-คืน">เบิก-ยืม</button>
-            <button type="button" class="top-tab" data-top-jump="ประวัติเบิก-ยืม-คืน">ประวัติ</button>
-          </nav>
         </div>
 
         <div class="topbar-right">
@@ -255,7 +247,7 @@
             <div id="appearanceMenu" class="appearance-menu vision-glass" role="menu" aria-label="ตั้งค่าโหมดแสดงผลและฟอนต์">
               <div class="dd-section">
                 <div class="dd-title">
-                  <span>โหมดแสดงผล (visionOS)</span>
+                  <span>โหมดแสดงผล (Liquid Glass)</span>
                   <strong id="activeThemeName">Dark</strong>
                 </div>
                 <div class="theme-switch-grid">
@@ -316,9 +308,8 @@
         </div>
       </header>
 
-      <!-- DASHBOARD VIEW (visionOS NEUTRAL GLASS + VIVID WIDGET ACCENTS) -->
+      <!-- DASHBOARD VIEW -->
       <section id="homeView" class="view-panel">
-        <!-- แถบ Status Pills ทรงแคปซูลเหนือการ์ด เหมือน visionOS ต้นฉบับ -->
         <div class="vision-status-strip">
           <div class="v-chip vision-glass">
             <span class="v-chip-icon c-green" data-i="home"></span>
@@ -728,7 +719,7 @@
           <div class="inv-top-row">
             <div>
               <h3 style="margin:0;font-size:16px;">ข้อมูลพนักงาน (employees)</h3>
-              <p id="empRoleBanner" style="margin:4px 0 0;font-size:12px;color:var(--text-sub);">รายชื่อบุคลากรในระบบ BBFMN Portal</p>
+              <p id="empRoleBanner" style="margin:4px 0 0;font-size:12px;color:var(--text-sub);">รายชื่อบุคลากรในระบบ BBFNM Portal</p>
             </div>
             <div style="display:flex;gap:8px;">
               <button id="empRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรช</button>
@@ -775,7 +766,7 @@
       <p style="margin:8px 0 0;font-size:13px;color:var(--text-sub);">ต้องการออกจากเซสชัน BBFNM Portal V.1.0 ใช่หรือไม่</p>
       <div class="modal-actions">
         <button id="cancelLogoutBtn" type="button" class="emp-btn-ghost">ยกเลิก</button>
-        <button id="confirmLogoutBtn" type="button" class="emp-btn-primary">ยืนยันออกจากระบบ</button>
+        <button id="confirmLogoutBtn" type="button" class="emp-btn-primary danger">ยืนยันออกจากระบบ</button>
       </div>
     </div>
   </div>
