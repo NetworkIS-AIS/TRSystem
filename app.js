@@ -844,116 +844,94 @@
     $('#railLabel').textContent = page.toUpperCase();
   }
 
-  /* ---------- Inventory Module State & Logic (V.8) ---------- */
+  /* ---------- Inventory Module (Supabase Live Only · No Demo) ---------- */
   const INV_PAGES = ['คลังอุปกรณ์', 'เบิก-ยืม-คืน', 'ประวัติเบิก-ยืม-คืน', 'เพิ่มอุปกรณ์ในคลัง', 'อุปกรณ์คงเหลือ'];
-  const INV_STORAGE_KEY_ITEMS = 'bbfnm_v8_inv_items';
-  const INV_STORAGE_KEY_TX = 'bbfnm_v8_inv_tx';
-
-  const DEFAULT_INV_ITEMS = [
-    { item_code: 'NET-SFP-001', item_name: 'SFP+ 10G LR 1310nm 10km (Single Mode)', category: 'Optical & SFP', serial_no: 'SFP-LR-10G', qty: 18, min_qty: 5, unit: 'ชิ้น', location: 'คลังหลัก ลาดกระบัง · ชั้น A1' },
-    { item_code: 'NET-SFP-002', item_name: 'SFP 1.25G BiDi 20km TX1310/RX1550', category: 'Optical & SFP', serial_no: 'SFP-BIDI-20', qty: 3, min_qty: 5, unit: 'ชิ้น', location: 'คลังหลัก ลาดกระบัง · ชั้น A1' },
-    { item_code: 'NET-RTR-014', item_name: 'Huawei NetEngine AR6140-9G-2AC Router', category: 'Router & Switch', serial_no: '2102353GTH10N80012', qty: 2, min_qty: 1, unit: 'เครื่อง', location: 'คลังอุปกรณ์หลัก · ตู้ R2' },
-    { item_code: 'NET-SW-022', item_name: 'Cisco Catalyst 2960-X 24-Port PoE+', category: 'Router & Switch', serial_no: 'FCW2145L09K', qty: 0, min_qty: 2, unit: 'เครื่อง', location: 'คลังอุปกรณ์หลัก · ตู้ R1' },
-    { item_code: 'FIB-PC-008', item_name: 'Fiber Patch Cord LC-LC Duplex SM 5m', category: 'Fiber & Patch Cord', serial_no: 'PC-LCLC-5M', qty: 45, min_qty: 15, unit: 'เส้น', location: 'คลังหลัก ลาดกระบัง · กล่อง B3' },
-    { item_code: 'PWR-PSU-005', item_name: 'Redundant AC Power Supply Module 600W', category: 'Power & Battery', serial_no: 'PSU-600W-AC', qty: 4, min_qty: 2, unit: 'ชุด', location: 'คลังหลัก ลาดกระบัง · ชั้น C1' },
-    { item_code: 'TLS-OTDR-02', item_name: 'EXFO MaxTester 715B OTDR (1310/1550nm)', category: 'Tools & Tester', serial_no: 'EXFO-994120', qty: 2, min_qty: 1, unit: 'เครื่อง', location: 'ห้องเครื่องมือวัด · ตู้ T1' }
-  ];
-
-  const DEFAULT_INV_TX = [
-    {
-      id: 'TX-20261210-01',
-      created_at: '2026-12-10T14:20:00+07:00',
-      tx_type: 'borrow',
-      item_code: 'TLS-OTDR-02',
-      item_name: 'EXFO MaxTester 715B OTDR (1310/1550nm)',
-      qty: 1,
-      person_name: 'ธนพล วัฒนากูล',
-      site_ref: 'Node บางพลี · ตรวจแก้ค่า Loss',
-      due_date: '2026-12-15',
-      note: 'ยืมออกตรวจเส้นใยแก้วนำแสง',
-      status: 'borrowing'
-    },
-    {
-      id: 'TX-20261209-02',
-      created_at: '2026-12-09T10:05:00+07:00',
-      tx_type: 'withdraw',
-      item_code: 'FIB-PC-008',
-      item_name: 'Fiber Patch Cord LC-LC Duplex SM 5m',
-      qty: 6,
-      person_name: 'กิตติพงษ์ ศรีสุข',
-      site_ref: 'Node รังสิต · ขยายวงจรลูกค้าองค์กร',
-      due_date: '',
-      note: 'เบิกติดตั้ง Rack ใหม่',
-      status: 'completed'
-    }
-  ];
 
   const invState = {
     activeTab: 'อุปกรณ์คงเหลือ',
     items: [],
     txList: [],
+    directoryEmployees: [],
     loading: false,
-    useSupabase: false,
+    dbError: '',
     search: '',
     category: '',
     stockStatus: 'all',
     kpiFilter: 'all',
     histSearch: '',
     histType: 'all',
+    txItemQuery: '',
+    txEmpQuery: '',
     editingCode: null
   };
 
-  function loadLocalInventory() {
-    try {
-      const savedItems = JSON.parse(localStorage.getItem(INV_STORAGE_KEY_ITEMS) || 'null');
-      const savedTx = JSON.parse(localStorage.getItem(INV_STORAGE_KEY_TX) || 'null');
-      invState.items = Array.isArray(savedItems) && savedItems.length ? savedItems : [...DEFAULT_INV_ITEMS];
-      invState.txList = Array.isArray(savedTx) ? savedTx : [...DEFAULT_INV_TX];
-    } catch {
-      invState.items = [...DEFAULT_INV_ITEMS];
-      invState.txList = [...DEFAULT_INV_TX];
-    }
+  function setInventoryBanner(message, isError = false) {
+    const banner = $('#invStatusBanner');
+    if (!banner) return;
+    banner.textContent = message;
+    banner.style.color = isError ? '#fecaca' : '';
+    banner.style.borderColor = isError ? 'rgba(248,113,113,.45)' : '';
+    banner.style.background = isError ? 'rgba(127,29,29,.25)' : '';
   }
 
-  function saveLocalInventory() {
-    try {
-      localStorage.setItem(INV_STORAGE_KEY_ITEMS, JSON.stringify(invState.items));
-      localStorage.setItem(INV_STORAGE_KEY_TX, JSON.stringify(invState.txList));
-    } catch (e) {
-      console.warn('localStorage save warning:', e);
+  async function loadEmployeeDirectoryForTx() {
+    if (!supabaseClient) return;
+    const { data, error } = await supabaseClient
+      .from('employees')
+      .select('emp_id, fullname_th, fullname_en, section, team, location_name, is_active')
+      .order('emp_id', { ascending: true });
+
+    if (!error && Array.isArray(data)) {
+      invState.directoryEmployees = data;
+    } else if (Array.isArray(empState.rows) && empState.rows.length) {
+      invState.directoryEmployees = empState.rows;
     }
   }
 
   async function loadInventoryData(showToast = false) {
     invState.loading = true;
+    invState.dbError = '';
     renderInventoryTable();
 
-    if (supabaseClient) {
-      try {
-        const [itemsRes, txRes] = await Promise.all([
-          supabaseClient.from('inventory_items').select('*').order('item_code', { ascending: true }),
-          supabaseClient.from('inventory_transactions').select('*').order('created_at', { ascending: false }).limit(100)
-        ]);
-
-        if (!itemsRes.error && Array.isArray(itemsRes.data)) {
-          invState.useSupabase = true;
-          invState.items = itemsRes.data;
-          invState.txList = (!txRes.error && Array.isArray(txRes.data)) ? txRes.data : [];
-          invState.loading = false;
-          syncInventoryUI();
-          if (showToast) notify('โหลดข้อมูลคลังอุปกรณ์จาก Supabase แล้ว');
-          return;
-        }
-      } catch (err) {
-        console.warn('Supabase inventory fallback to local:', err);
-      }
+    if (!supabaseClient) {
+      invState.loading = false;
+      invState.dbError = 'ยังไม่ได้ตั้งค่า Supabase Client';
+      setInventoryBanner(invState.dbError, true);
+      renderInventoryTable();
+      return;
     }
 
-    invState.useSupabase = false;
-    loadLocalInventory();
-    invState.loading = false;
-    syncInventoryUI();
-    if (showToast) notify('รีเฟรชข้อมูลคลังอุปกรณ์แล้ว');
+    try {
+      const [itemsRes, txRes] = await Promise.all([
+        supabaseClient.from('inventory_items').select('*').order('item_code', { ascending: true }),
+        supabaseClient.from('inventory_transactions').select('*').order('created_at', { ascending: false }).limit(200)
+      ]);
+
+      if (itemsRes.error) throw itemsRes.error;
+      if (txRes.error) throw txRes.error;
+
+      invState.items = Array.isArray(itemsRes.data) ? itemsRes.data : [];
+      invState.txList = Array.isArray(txRes.data) ? txRes.data : [];
+      await loadEmployeeDirectoryForTx();
+
+      setInventoryBanner(
+        `เชื่อมต่อ Supabase สำเร็จ · อุปกรณ์ ${invState.items.length} รายการ · ประวัติ ${invState.txList.length} รายการ`,
+        false
+      );
+      syncInventoryUI();
+      if (showToast) notify('รีเฟรชข้อมูลคลังอุปกรณ์จาก Supabase แล้ว');
+    } catch (err) {
+      console.error('loadInventoryData error:', err);
+      invState.items = [];
+      invState.txList = [];
+      invState.dbError = `เชื่อมต่อตารางคลังใน Supabase ไม่สำเร็จ: ${err?.message || 'ตรวจสอบตาราง inventory_items / inventory_transactions และ RLS'}`;
+      setInventoryBanner(invState.dbError, true);
+      syncInventoryUI();
+      if (showToast) notify('โหลดข้อมูลคลังจาก Supabase ไม่สำเร็จ');
+    } finally {
+      invState.loading = false;
+      renderInventoryTable();
+    }
   }
 
   function switchInventoryTab(tabName) {
@@ -978,11 +956,13 @@
     if (secAdd) secAdd.style.display = targetTab === 'เพิ่มอุปกรณ์ในคลัง' ? 'flex' : 'none';
 
     if (targetTab === 'เบิก-ยืม-คืน') {
-      populateInventorySelect();
-      const personInput = $('#invTxPerson');
-      if (personInput && !personInput.value && authState.employee?.fullname_th) {
-        personInput.value = authState.employee.fullname_th;
+      if (!invState.directoryEmployees.length) {
+        loadEmployeeDirectoryForTx().then(() => renderTxEmployeeSearchResults());
+      } else {
+        renderTxEmployeeSearchResults();
       }
+      renderFilteredInventorySelect();
+      $('#invTxItemSearch')?.focus();
     } else if (targetTab === 'ประวัติเบิก-ยืม-คืน') {
       renderInventoryHistoryTable();
     } else if (targetTab === 'อุปกรณ์คงเหลือ') {
@@ -993,10 +973,9 @@
   function syncInventoryUI() {
     const badge = $('#invDataSourceBadge');
     if (badge) {
-      badge.textContent = invState.useSupabase ? 'Supabase Live DB' : 'Local / Demo Mode';
+      badge.textContent = invState.dbError ? 'Supabase Error' : 'Supabase Live';
     }
 
-    // Categories
     const catSel = $('#invCategoryFilter');
     if (catSel) {
       const prev = invState.category;
@@ -1006,7 +985,6 @@
       catSel.value = cats.includes(prev) ? prev : '';
     }
 
-    // KPIs
     const totalItems = invState.items.length;
     const totalQty = invState.items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
     const lowCount = invState.items.filter(i => Number(i.qty || 0) <= Number(i.min_qty || 0)).length;
@@ -1021,21 +999,96 @@
       c.classList.toggle('is-active', c.dataset.invKpi === invState.kpiFilter);
     });
 
-    populateInventorySelect();
+    renderFilteredInventorySelect();
     renderInventoryTable();
     renderInventoryHistoryTable();
   }
 
-  function populateInventorySelect() {
+  /* --- ค้นหาอุปกรณ์ในฟอร์ม เบิก-ยืม-คืน --- */
+  function renderFilteredInventorySelect(preferredCode = '') {
     const sel = $('#invTxItemSelect');
     if (!sel) return;
-    const prev = sel.value;
-    sel.innerHTML = '<option value="">-- เลือกรายการอุปกรณ์ --</option>' +
-      invState.items.map(item => {
-        const q = Number(item.qty || 0);
-        return `<option value="${escapeHtml(item.item_code)}">[${escapeHtml(item.item_code)}] ${escapeHtml(item.item_name)} (คงเหลือ ${q} ${escapeHtml(item.unit || 'ชิ้น')})</option>`;
-      }).join('');
-    if (prev) sel.value = prev;
+
+    const currentSelection = preferredCode || sel.value;
+    const q = (invState.txItemQuery || '').trim().toLowerCase();
+
+    const matches = invState.items.filter(item => {
+      if (!q) return true;
+      const hay = [
+        item.item_code,
+        item.item_name,
+        item.category,
+        item.serial_no,
+        item.location
+      ].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!matches.length) {
+      sel.innerHTML = '<option value="" disabled>-- ไม่พบอุปกรณ์ที่ตรงกับคำค้นหา --</option>';
+      updateTxStockHint('');
+      return;
+    }
+
+    sel.innerHTML = matches.map(item => {
+      const qty = Number(item.qty || 0);
+      const unit = item.unit || 'ชิ้น';
+      return `<option value="${escapeHtml(item.item_code)}">[${escapeHtml(item.item_code)}] ${escapeHtml(item.item_name)} · คงเหลือ ${qty} ${escapeHtml(unit)}</option>`;
+    }).join('');
+
+    const hasPrev = matches.some(m => m.item_code === currentSelection);
+    sel.value = hasPrev ? currentSelection : matches[0].item_code;
+    updateTxStockHint(sel.value);
+  }
+
+  function updateTxStockHint(code) {
+    const hint = $('#invTxStockHint');
+    if (!hint) return;
+    if (!code) {
+      hint.textContent = 'ยังไม่ได้เลือกรายการอุปกรณ์';
+      return;
+    }
+    const item = invState.items.find(i => i.item_code === code);
+    if (!item) {
+      hint.textContent = 'ไม่พบข้อมูลอุปกรณ์';
+      return;
+    }
+    hint.textContent = `เลือกแล้ว: [${item.item_code}] ${item.item_name} — คงเหลือ ${Number(item.qty || 0)} ${item.unit || 'ชิ้น'} (จุดสั่งซื้อขั้นต่ำ ${Number(item.min_qty || 0)})`;
+  }
+
+  /* --- ค้นหาพนักงานจาก emp_id หรือ fullname_th --- */
+  function renderTxEmployeeSearchResults() {
+    const box = $('#invTxEmpResults');
+    if (!box) return;
+
+    const q = (invState.txEmpQuery || '').trim().toLowerCase();
+    if (!q) {
+      box.innerHTML = '';
+      box.style.display = 'none';
+      return;
+    }
+
+    const matches = invState.directoryEmployees.filter(emp => {
+      const empId = String(emp.emp_id || '').toLowerCase();
+      const nameTh = String(emp.fullname_th || '').toLowerCase();
+      const nameEn = String(emp.fullname_en || '').toLowerCase();
+      return empId.includes(q) || nameTh.includes(q) || nameEn.includes(q);
+    }).slice(0, 8);
+
+    if (!matches.length) {
+      box.innerHTML = '<div class="emp-search-empty">ไม่พบพนักงานที่ตรงกับ emp_id หรือชื่อ-นามสกุล</div>';
+      box.style.display = 'block';
+      return;
+    }
+
+    box.innerHTML = matches.map(emp => `
+      <button type="button" class="emp-search-option" data-pick-emp-id="${escapeHtml(emp.emp_id)}" data-pick-emp-name="${escapeHtml(emp.fullname_th || '')}">
+        <strong>${escapeHtml(emp.emp_id || '-')}</strong>
+        <span>${escapeHtml(emp.fullname_th || '-')}</span>
+        <small>${escapeHtml(emp.section || '')}${emp.team ? ` · ${escapeHtml(emp.team)}` : ''}</small>
+      </button>
+    `).join('');
+    box.style.display = 'flex';
   }
 
   function renderInventoryTable() {
@@ -1043,7 +1096,12 @@
     if (!tbody) return;
 
     if (invState.loading) {
-      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">กำลังดึงข้อมูลคลังอุปกรณ์...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">กำลังดึงข้อมูลคลังอุปกรณ์จาก Supabase...</td></tr>';
+      return;
+    }
+
+    if (invState.dbError) {
+      tbody.innerHTML = `<tr><td colspan="7" class="emp-empty-cell">${escapeHtml(invState.dbError)}</td></tr>`;
       return;
     }
 
@@ -1072,7 +1130,7 @@
     });
 
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">ไม่พบรายการอุปกรณ์ตามเงื่อนไขที่เลือก</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">ไม่พบรายการอุปกรณ์ในตาราง inventory_items</td></tr>';
       return;
     }
 
@@ -1112,17 +1170,22 @@
     const tbody = $('#invHistTableBody');
     if (!tbody) return;
 
+    if (invState.dbError) {
+      tbody.innerHTML = `<tr><td colspan="8" class="emp-empty-cell">${escapeHtml(invState.dbError)}</td></tr>`;
+      return;
+    }
+
     const q = invState.histSearch.trim().toLowerCase();
     const filtered = invState.txList.filter(tx => {
       if (invState.histType !== 'all' && tx.tx_type !== invState.histType) return false;
       if (!q) return true;
-      const hay = [tx.id, tx.item_code, tx.item_name, tx.person_name, tx.site_ref, tx.note]
+      const hay = [tx.id, tx.item_code, tx.item_name, tx.emp_id, tx.person_name, tx.site_ref, tx.note]
         .filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
     });
 
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">ยังไม่มีประวัติการเบิก-ยืม-คืน</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">ไม่พบประวัติการเบิก-ยืม-คืนในตาราง inventory_transactions</td></tr>';
       return;
     }
 
@@ -1149,7 +1212,10 @@
             <div class="emp-name-en">${escapeHtml(tx.item_code)}</div>
           </td>
           <td><strong>${Number(tx.qty || 0)}</strong></td>
-          <td>${escapeHtml(tx.person_name || '-')}</td>
+          <td>
+            <div class="emp-name-th">${escapeHtml(tx.person_name || '-')}</div>
+            <div class="emp-name-en">${escapeHtml(tx.emp_id || '-')}</div>
+          </td>
           <td>
             <div>${escapeHtml(tx.site_ref || '-')}</div>
             <div class="emp-sub-txt">${escapeHtml(tx.note || '')}${tx.due_date ? ` · กำหนดคืน ${escapeHtml(tx.due_date)}` : ''}</div>
@@ -1175,7 +1241,7 @@
     invState.editingCode = item.item_code;
 
     $('#invItemFormTitle').textContent = `แก้ไขข้อมูลอุปกรณ์ (${item.item_code})`;
-    $('#invItemFormSub').textContent = 'อัปเดตรายละเอียดหรือจำนวนคงเหลือในคลัง';
+    $('#invItemFormSub').textContent = 'อัปเดตรายละเอียดหรือจำนวนคงเหลือในตาราง inventory_items';
     const codeInput = $('#invNewCode');
     codeInput.value = item.item_code;
     codeInput.disabled = true;
@@ -1194,7 +1260,7 @@
   function resetAddItemForm() {
     invState.editingCode = null;
     $('#invItemFormTitle').textContent = 'เพิ่มอุปกรณ์ใหม่เข้าคลัง';
-    $('#invItemFormSub').textContent = 'ลงทะเบียนอุปกรณ์ใหม่หรืออัปเดตข้อมูลรายการที่มีอยู่';
+    $('#invItemFormSub').textContent = 'บันทึกลงตาราง inventory_items บน Supabase';
     const codeInput = $('#invNewCode');
     if (codeInput) {
       codeInput.value = '';
@@ -1228,9 +1294,7 @@
       initHomeBarChart();
     } else if (INV_PAGES.includes(title)) {
       if (invView) invView.style.display = 'flex';
-      if (!invState.items.length) {
-        loadInventoryData(false);
-      }
+      loadInventoryData(false);
       const targetTab = title === 'คลังอุปกรณ์' ? 'อุปกรณ์คงเหลือ' : title;
       switchInventoryTab(targetTab);
     } else if (title === 'ข้อมูลพนักงาน') {
@@ -1414,7 +1478,7 @@
     }
   });
 
-  /* ---------- Inventory Events (V.8) ---------- */
+  /* ---------- Inventory Events (Supabase Live) ---------- */
   $$('[data-inv-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.invTab;
@@ -1460,14 +1524,39 @@
       const code = txBtn.dataset.invQuickTx;
       $('#contentTitle').textContent = 'เบิก-ยืม-คืน';
       switchInventoryTab('เบิก-ยืม-คืน');
-      const sel = $('#invTxItemSelect');
-      if (sel) sel.value = code;
+      renderFilteredInventorySelect(code);
       return;
     }
     const editBtn = e.target.closest('[data-inv-edit-item]');
     if (editBtn) {
       openEditInventoryItem(editBtn.dataset.invEditItem);
     }
+  });
+
+  $('#invTxItemSearch')?.addEventListener('input', e => {
+    invState.txItemQuery = e.target.value;
+    renderFilteredInventorySelect();
+  });
+
+  $('#invTxItemSelect')?.addEventListener('change', e => {
+    updateTxStockHint(e.target.value);
+  });
+
+  $('#invTxEmpSearch')?.addEventListener('input', e => {
+    invState.txEmpQuery = e.target.value;
+    renderTxEmployeeSearchResults();
+  });
+
+  $('#invTxEmpResults')?.addEventListener('click', e => {
+    const opt = e.target.closest('[data-pick-emp-id]');
+    if (!opt) return;
+    const pickedId = opt.dataset.pickEmpId || '';
+    const pickedName = opt.dataset.pickEmpName || '';
+    if ($('#invTxEmpId')) $('#invTxEmpId').value = pickedId;
+    if ($('#invTxPerson')) $('#invTxPerson').value = pickedName;
+    if ($('#invTxEmpSearch')) $('#invTxEmpSearch').value = `${pickedId} — ${pickedName}`;
+    invState.txEmpQuery = '';
+    renderTxEmployeeSearchResults();
   });
 
   $('#invTxType')?.addEventListener('change', e => {
@@ -1479,6 +1568,10 @@
 
   $('#invTxResetBtn')?.addEventListener('click', () => {
     $('#invTxForm')?.reset();
+    invState.txItemQuery = '';
+    invState.txEmpQuery = '';
+    renderTxEmployeeSearchResults();
+    renderFilteredInventorySelect();
     const dueGroup = $('#invTxDueDateGroup');
     if (dueGroup) dueGroup.style.display = 'none';
     const err = $('#invTxError');
@@ -1495,19 +1588,24 @@
     };
     if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
 
+    if (!supabaseClient) {
+      return showErr('ไม่พบการเชื่อมต่อ Supabase');
+    }
+
     const txType = $('#invTxType')?.value || 'withdraw';
     const itemCode = $('#invTxItemSelect')?.value || '';
     const qty = Math.max(1, parseInt($('#invTxQty')?.value || '1', 10));
+    const empId = ($('#invTxEmpId')?.value || '').trim() || null;
     const personName = ($('#invTxPerson')?.value || '').trim();
-    const siteRef = ($('#invTxSite')?.value || '').trim();
-    const dueDate = $('#invTxDueDate')?.value || '';
-    const note = ($('#invTxNote')?.value || '').trim();
+    const siteRef = ($('#invTxSite')?.value || '').trim() || null;
+    const dueDate = $('#invTxDueDate')?.value || null;
+    const note = ($('#invTxNote')?.value || '').trim() || null;
 
     if (!itemCode) return showErr('กรุณาเลือกรายการอุปกรณ์');
-    if (!personName) return showErr('กรุณาระบุชื่อผู้ทำรายการ');
+    if (!personName) return showErr('กรุณาค้นหาหรือระบุชื่อพนักงาน (fullname_th)');
 
     const item = invState.items.find(i => i.item_code === itemCode);
-    if (!item) return showErr('ไม่พบข้อมูลอุปกรณ์ในคลัง');
+    if (!item) return showErr('ไม่พบข้อมูลอุปกรณ์ในตาราง inventory_items');
 
     const currentQty = Number(item.qty || 0);
     if ((txType === 'withdraw' || txType === 'borrow') && qty > currentQty) {
@@ -1522,42 +1620,44 @@
       item_code: item.item_code,
       item_name: item.item_name,
       qty,
+      emp_id: empId,
       person_name: personName,
       site_ref: siteRef,
-      due_date: txType === 'borrow' ? dueDate : '',
+      due_date: txType === 'borrow' ? dueDate : null,
       note,
       status: txType === 'borrow' ? 'borrowing' : 'completed'
     };
 
-    if (invState.useSupabase && supabaseClient) {
-      try {
-        const { error: uErr } = await supabaseClient
-          .from('inventory_items')
-          .update({ qty: nextQty, updated_at: new Date().toISOString() })
-          .eq('item_code', item.item_code);
-        if (uErr) throw uErr;
+    const submitBtn = $('#invTxSubmitBtn');
+    if (submitBtn) submitBtn.disabled = true;
 
-        const { error: iErr } = await supabaseClient
-          .from('inventory_transactions')
-          .insert([newTx]);
-        if (iErr) throw iErr;
+    try {
+      const { error: uErr } = await supabaseClient
+        .from('inventory_items')
+        .update({ qty: nextQty, updated_at: new Date().toISOString() })
+        .eq('item_code', item.item_code);
+      if (uErr) throw uErr;
 
-        await loadInventoryData(false);
-      } catch (err) {
-        return showErr(err.message || 'บันทึกข้อมูลลง Supabase ไม่สำเร็จ');
-      }
-    } else {
-      item.qty = nextQty;
-      invState.txList.unshift(newTx);
-      saveLocalInventory();
-      syncInventoryUI();
+      const { error: iErr } = await supabaseClient
+        .from('inventory_transactions')
+        .insert([newTx]);
+      if (iErr) throw iErr;
+
+      await loadInventoryData(false);
+      $('#invTxForm')?.reset();
+      invState.txItemQuery = '';
+      invState.txEmpQuery = '';
+      renderTxEmployeeSearchResults();
+      const dueGroup = $('#invTxDueDateGroup');
+      if (dueGroup) dueGroup.style.display = 'none';
+      notify('บันทึกรายการลง Supabase เรียบร้อยแล้ว');
+      switchInventoryTab('ประวัติเบิก-ยืม-คืน');
+    } catch (err) {
+      console.error('invTxForm error:', err);
+      showErr(err?.message || 'บันทึกรายการลง Supabase ไม่สำเร็จ');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-
-    $('#invTxForm')?.reset();
-    const dueGroup = $('#invTxDueDateGroup');
-    if (dueGroup) dueGroup.style.display = 'none';
-    notify('บันทึกรายการคลังอุปกรณ์เรียบร้อยแล้ว');
-    switchInventoryTab('ประวัติเบิก-ยืม-คืน');
   });
 
   $('#invHistSearchInput')?.addEventListener('input', e => {
@@ -1571,7 +1671,7 @@
 
   $('#invHistTableBody')?.addEventListener('click', async e => {
     const retBtn = e.target.closest('[data-inv-return-tx]');
-    if (!retBtn) return;
+    if (!retBtn || !supabaseClient) return;
     const txId = retBtn.dataset.invReturnTx;
     const tx = invState.txList.find(t => t.id === txId);
     if (!tx || tx.status !== 'borrowing') return;
@@ -1587,33 +1687,40 @@
       item_code: tx.item_code,
       item_name: tx.item_name,
       qty: returnQty,
+      emp_id: tx.emp_id || authState.employee?.emp_id || null,
       person_name: authState.employee?.fullname_th || tx.person_name,
       site_ref: tx.site_ref || 'รับคืนเข้าคลัง',
-      due_date: '',
+      due_date: null,
       note: `รับคืนจากรายการยืม ${tx.id}`,
       status: 'completed'
     };
 
-    if (invState.useSupabase && supabaseClient) {
-      try {
-        await supabaseClient.from('inventory_transactions').update({ status: 'returned' }).eq('id', tx.id);
-        if (item) {
-          await supabaseClient.from('inventory_items').update({ qty: nextQty }).eq('item_code', item.item_code);
-        }
-        await supabaseClient.from('inventory_transactions').insert([returnLog]);
-        await loadInventoryData(false);
-      } catch (err) {
-        notify(err.message || 'บันทึกการรับคืนไม่สำเร็จ');
-        return;
+    try {
+      const { error: tErr } = await supabaseClient
+        .from('inventory_transactions')
+        .update({ status: 'returned' })
+        .eq('id', tx.id);
+      if (tErr) throw tErr;
+
+      if (item) {
+        const { error: iErr } = await supabaseClient
+          .from('inventory_items')
+          .update({ qty: nextQty, updated_at: new Date().toISOString() })
+          .eq('item_code', item.item_code);
+        if (iErr) throw iErr;
       }
-    } else {
-      tx.status = 'returned';
-      if (item) item.qty = nextQty;
-      invState.txList.unshift(returnLog);
-      saveLocalInventory();
-      syncInventoryUI();
+
+      const { error: lErr } = await supabaseClient
+        .from('inventory_transactions')
+        .insert([returnLog]);
+      if (lErr) throw lErr;
+
+      await loadInventoryData(false);
+      notify(`รับคืน ${tx.item_code} จำนวน ${returnQty} เรียบร้อยแล้ว`);
+    } catch (err) {
+      console.error('return tx error:', err);
+      notify(err?.message || 'บันทึกการรับคืนไม่สำเร็จ');
     }
-    notify(`รับคืน ${tx.item_code} จำนวน ${returnQty} เรียบร้อยแล้ว`);
   });
 
   $('#invAddItemCancelBtn')?.addEventListener('click', () => {
@@ -1631,10 +1738,14 @@
     };
     if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
 
+    if (!supabaseClient) {
+      return showErr('ไม่พบการเชื่อมต่อ Supabase');
+    }
+
     const code = ($('#invNewCode')?.value || '').trim().toUpperCase();
     const category = $('#invNewCategory')?.value || 'Optical & SFP';
     const name = ($('#invNewName')?.value || '').trim();
-    const serial = ($('#invNewSerial')?.value || '').trim();
+    const serial = ($('#invNewSerial')?.value || '').trim() || null;
     const qty = Math.max(0, parseInt($('#invNewQty')?.value || '0', 10));
     const minQty = Math.max(0, parseInt($('#invNewMinQty')?.value || '0', 10));
     const unit = ($('#invNewUnit')?.value || 'ชิ้น').trim() || 'ชิ้น';
@@ -1652,44 +1763,40 @@
       qty,
       min_qty: minQty,
       unit,
-      location
+      location,
+      updated_at: new Date().toISOString()
     };
 
-    if (invState.useSupabase && supabaseClient) {
-      try {
-        if (invState.editingCode) {
-          const { error } = await supabaseClient
-            .from('inventory_items')
-            .update(payload)
-            .eq('item_code', invState.editingCode);
-          if (error) throw error;
-        } else {
-          const { error } = await supabaseClient
-            .from('inventory_items')
-            .insert([payload]);
-          if (error) throw error;
-        }
-        await loadInventoryData(false);
-      } catch (err) {
-        return showErr(err.message || 'บันทึกข้อมูลอุปกรณ์ไม่สำเร็จ');
-      }
-    } else {
-      if (invState.editingCode) {
-        const idx = invState.items.findIndex(i => i.item_code === invState.editingCode);
-        if (idx >= 0) invState.items[idx] = payload;
-      } else {
-        if (invState.items.some(i => i.item_code === code)) {
-          return showErr(`รหัสอุปกรณ์ ${code} มีอยู่ในคลังแล้ว`);
-        }
-        invState.items.unshift(payload);
-      }
-      saveLocalInventory();
-      syncInventoryUI();
-    }
+    const submitBtn = $('#invAddItemSubmitBtn');
+    if (submitBtn) submitBtn.disabled = true;
 
-    notify(invState.editingCode ? `อัปเดตข้อมูล ${code} แล้ว` : `เพิ่มอุปกรณ์ ${code} เข้าคลังแล้ว`);
-    resetAddItemForm();
-    switchInventoryTab('อุปกรณ์คงเหลือ');
+    try {
+      if (invState.editingCode) {
+        const { error } = await supabaseClient
+          .from('inventory_items')
+          .update(payload)
+          .eq('item_code', invState.editingCode);
+        if (error) throw error;
+      } else {
+        const { error } = await supabaseClient
+          .from('inventory_items')
+          .insert([payload]);
+        if (error) throw error;
+      }
+
+      await loadInventoryData(false);
+      notify(invState.editingCode ? `อัปเดตข้อมูล ${code} บน Supabase แล้ว` : `เพิ่มอุปกรณ์ ${code} ลง Supabase แล้ว`);
+      resetAddItemForm();
+      switchInventoryTab('อุปกรณ์คงเหลือ');
+    } catch (err) {
+      console.error('invAddItemForm error:', err);
+      const msg = err?.code === '23505'
+        ? `รหัสอุปกรณ์ ${code} มีอยู่ในระบบแล้ว`
+        : (err?.message || 'บันทึกข้อมูลอุปกรณ์ลง Supabase ไม่สำเร็จ');
+      showErr(msg);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   /* ---------- dashboard events ---------- */
@@ -1763,6 +1870,10 @@
   });
   document.addEventListener('click', e => {
     if (!e.target.closest('#meRow') && !e.target.closest('#pop')) closePop();
+    if (!e.target.closest('#invTxEmpSearch') && !e.target.closest('#invTxEmpResults')) {
+      const box = $('#invTxEmpResults');
+      if (box) box.style.display = 'none';
+    }
   });
 
   sidebar.addEventListener('pointermove', e => {
@@ -2071,6 +2182,7 @@
       if (error) throw error;
 
       empState.rows = Array.isArray(data) ? data : [];
+      invState.directoryEmployees = empState.rows;
       populateSectionFilterOptions();
       updateEmployeeKpis();
       if (showSuccessToast) notify('รีเฟรชข้อมูลพนักงานแล้ว');
