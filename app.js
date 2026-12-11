@@ -130,17 +130,6 @@
   updateLiveClock();
   setInterval(updateLiveClock, 15000);
 
-  /* ---------- Stars ---------- */
-  (() => {
-    const box = $('#stars'); if (!box) return;
-    let h = '';
-    for (let i = 0; i < 85; i++) {
-      const s = Math.random() < 0.14 ? 2 : 1;
-      h += `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${s}px;height:${s}px;--d:${3 + Math.random() * 6}s;animation-delay:-${Math.random() * 6}s"></i>`;
-    }
-    box.innerHTML = h;
-  })();
-
   /* ---------- 3D Donut (Dark & Light Adaptive) ---------- */
   function render3DDonut() {
     const svgEl = $('#donut3dSvg');
@@ -332,7 +321,7 @@
     if ($('#authCardSub')) {
       $('#authCardSub').textContent = isReset
         ? 'กรอกอีเมลเพื่อรับลิงก์สำหรับตั้งรหัสผ่านใหม่'
-        : 'BBFMN Portal V.1.0 · Network Workspace';
+        : 'BBFNM Portal V.1.0 · Network Workspace';
     }
     if ($('#gmSubmitActionLabel')) {
       $('#gmSubmitActionLabel').textContent = isReset ? 'ส่งลิงก์รีเซ็ต' : 'เข้าสู่ระบบ';
@@ -370,7 +359,6 @@
     if ($('#modalUserAv')) $('#modalUserAv').textContent = initials;
   }
 
-  /* ---------- Popover Modal ใกล้ปุ่มสามจุด (⋯) ---------- */
   function toggleUserMenuPopover(forceOpen) {
     if (!userMenuModal) return;
     const nextOpen = typeof forceOpen === 'boolean'
@@ -632,9 +620,12 @@
     if (!supabaseClient) return;
     const { data, error } = await supabaseClient
       .from('employees')
-      .select('emp_id, fullname_th, fullname_en, section, team, location_name, role, is_active')
+      .select('emp_id, fullname_th, fullname_en, email, phone, section, team, location_name, role, is_active')
       .order('emp_id', { ascending: true });
-    if (!error && Array.isArray(data)) invState.directoryEmployees = data;
+    if (!error && Array.isArray(data)) {
+      invState.directoryEmployees = data;
+      empDtState.items = data;
+    }
   }
 
   function updateDashboardKpisFromInventory() {
@@ -965,29 +956,401 @@
     }).join('');
   }
 
-  function renderEmployeeTable(rows = invState.directoryEmployees) {
-    const tbody = $('#empTableBody');
-    if (!tbody) return;
-    if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">ไม่พบข้อมูลพนักงาน</td></tr>';
-      return;
-    }
-    tbody.innerHTML = rows.map(emp => `
-      <tr>
-        <td><span class="emp-code-badge">${escapeHtml(emp.emp_id || '-')}</span></td>
-        <td>
-          <div class="emp-name-th">${escapeHtml(emp.fullname_th || '-')}</div>
-          <div class="emp-name-en">${escapeHtml(emp.fullname_en || '-')}</div>
-        </td>
-        <td>${escapeHtml(emp.email || '-')}</td>
-        <td>${escapeHtml(emp.section || '-')}</td>
-        <td>${escapeHtml(emp.location_name || '-')}</td>
-        <td><span class="emp-role-pill is-staff">${escapeHtml(emp.role || 'employee')}</span></td>
-        <td><span class="emp-status-pill ${emp.is_active ? 'is-active' : 'is-inactive'}">${emp.is_active ? 'Active' : 'Inactive'}</span></td>
-      </tr>
-    `).join('');
+  /* ---------- Employee Bulma Responsive DataTable (10, 20, 50, 100) + CRUD Modal ---------- */
+  const empDtState = {
+    items: [],
+    page: 1,
+    pageSize: 10,
+    search: '',
+    role: 'all',
+    status: 'all',
+    mode: 'create',
+    editingEmpId: null,
+    deletingEmp: null,
+    bound: false
+  };
+
+  function getFilteredEmployees() {
+    const q = empDtState.search.trim().toLowerCase();
+    return empDtState.items.filter(row => {
+      const roleVal = String(row.role || 'EMPLOYEE').toUpperCase();
+      const isActive = typeof row.is_active === 'boolean'
+        ? row.is_active
+        : String(row.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+      const statusVal = isActive ? 'ACTIVE' : 'INACTIVE';
+
+      if (empDtState.role !== 'all' && roleVal !== empDtState.role) return false;
+      if (empDtState.status !== 'all' && statusVal !== empDtState.status) return false;
+      if (!q) return true;
+
+      return [
+        row.emp_id,
+        row.fullname_th,
+        row.fullname_en,
+        row.email,
+        row.phone,
+        row.section,
+        row.team,
+        row.location_name,
+        roleVal,
+        statusVal
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
   }
 
+  function syncEmployeePageSizeControl() {
+    const sel = $('#empPageSizeSelect');
+    if (!sel) return;
+    if (![10, 20, 50, 100].includes(Number(empDtState.pageSize))) {
+      empDtState.pageSize = 10;
+    }
+    sel.value = String(empDtState.pageSize);
+  }
+
+  async function loadEmployeesData(showToast = false) {
+    const tbody = $('#empTableBody');
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">กำลังโหลดข้อมูลพนักงานจาก Supabase...</td></tr>';
+    }
+
+    syncEmployeePageSizeControl();
+
+    if (supabaseClient) {
+      const { data, error } = await supabaseClient
+        .from('employees')
+        .select('emp_id, fullname_th, fullname_en, email, phone, section, team, location_name, role, is_active')
+        .order('emp_id', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        empDtState.items = data;
+        invState.directoryEmployees = data;
+        renderEmployeeDataTable();
+        if (showToast) notify('รีเฟรชข้อมูลพนักงานแล้ว');
+        return;
+      }
+    }
+
+    if (!empDtState.items.length) {
+      empDtState.items = invState.directoryEmployees.length ? [...invState.directoryEmployees] : [];
+    }
+    renderEmployeeDataTable();
+    if (showToast) notify('รีเฟรชข้อมูลพนักงานแล้ว');
+  }
+
+  function renderEmployeeDataTable() {
+    const tbody = $('#empTableBody');
+    const infoEl = $('#empDtInfo');
+    const pageListEl = $('#empPageList');
+    const prevBtn = $('#empPrevPageBtn');
+    const nextBtn = $('#empNextPageBtn');
+    if (!tbody) return;
+
+    syncEmployeePageSizeControl();
+    const filtered = getFilteredEmployees();
+    const total = filtered.length;
+    const size = Number(empDtState.pageSize) || 10;
+    const totalPages = Math.max(1, Math.ceil(total / size));
+
+    if (empDtState.page > totalPages) empDtState.page = totalPages;
+    if (empDtState.page < 1) empDtState.page = 1;
+
+    const startIdx = (empDtState.page - 1) * size;
+    const endIdx = Math.min(total, startIdx + size);
+    const pageRows = filtered.slice(startIdx, endIdx);
+
+    if (infoEl) {
+      infoEl.textContent = total === 0
+        ? 'แสดง 0 ถึง 0 จาก 0 รายการ'
+        : `แสดง ${startIdx + 1} ถึง ${endIdx} จาก ${total} รายการ (หน้าละ ${size} แถว · หน้า ${empDtState.page}/${totalPages})`;
+    }
+
+    if (prevBtn) prevBtn.disabled = empDtState.page <= 1;
+    if (nextBtn) nextBtn.disabled = empDtState.page >= totalPages;
+
+    if (pageListEl) {
+      pageListEl.innerHTML = '';
+      for (let p = 1; p <= totalPages; p++) {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `pagination-link ${p === empDtState.page ? 'is-current' : ''}`;
+        btn.textContent = String(p);
+        btn.addEventListener('click', () => {
+          empDtState.page = p;
+          renderEmployeeDataTable();
+        });
+        li.appendChild(btn);
+        pageListEl.appendChild(li);
+      }
+    }
+
+    if (!pageRows.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">ไม่พบข้อมูลพนักงานตามเงื่อนไขที่เลือก</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = pageRows.map(row => {
+      const roleUpper = String(row.role || 'EMPLOYEE').toUpperCase();
+      const isActive = typeof row.is_active === 'boolean'
+        ? row.is_active
+        : String(row.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+      const statusLabel = isActive ? 'ACTIVE' : 'INACTIVE';
+      const roleClass = roleUpper === 'ADMIN' ? 'is-admin' : 'is-staff';
+      const statusClass = isActive ? 'is-active' : 'is-inactive';
+      const safeId = escapeHtml(row.emp_id || '');
+      const sectionTeam = [row.section, row.team].filter(Boolean).join(' / ') || '-';
+
+      return `
+        <tr data-emp-id="${safeId}">
+          <td data-label="รหัส (emp_id)"><span class="emp-code-badge">${safeId}</span></td>
+          <td data-label="ชื่อ-นามสกุล">
+            <div class="emp-name-th">${escapeHtml(row.fullname_th || '-')}</div>
+            <div class="emp-name-en">${escapeHtml(row.fullname_en || '-')}</div>
+          </td>
+          <td data-label="อีเมล / โทรศัพท์">
+            <div>${escapeHtml(row.email || '-')}</div>
+            <div class="emp-sub-txt">${escapeHtml(row.phone || '-')}</div>
+          </td>
+          <td data-label="Section / Team">${escapeHtml(sectionTeam)}</td>
+          <td data-label="Location">${escapeHtml(row.location_name || '-')}</td>
+          <td data-label="Role"><span class="emp-role-pill ${roleClass}">${escapeHtml(roleUpper)}</span></td>
+          <td data-label="Status"><span class="emp-status-pill ${statusClass}">${escapeHtml(statusLabel)}</span></td>
+          <td data-label="จัดการ" style="text-align:right;white-space:nowrap;">
+            <div class="emp-action-group">
+              <button type="button" class="emp-act-btn is-edit" data-emp-edit="${safeId}">แก้ไข</button>
+              <button type="button" class="emp-act-btn is-delete" data-emp-delete="${safeId}">ลบ</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-emp-edit]').forEach(btn => {
+      btn.addEventListener('click', () => openEmpCrudModal('edit', btn.getAttribute('data-emp-edit')));
+    });
+    tbody.querySelectorAll('[data-emp-delete]').forEach(btn => {
+      btn.addEventListener('click', () => openEmpDeleteModal(btn.getAttribute('data-emp-delete')));
+    });
+  }
+
+  function openEmpCrudModal(mode, empId = null) {
+    const modal = $('#empCrudModal');
+    const titleEl = $('#empCrudModalTitle');
+    const subEl = $('#empCrudModalSub');
+    const errEl = $('#empCrudError');
+    const form = $('#empCrudForm');
+    if (!modal || !form) return;
+
+    empDtState.mode = mode;
+    empDtState.editingEmpId = empId;
+    form.reset();
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+
+    const idInput = $('#empFormId');
+    if (mode === 'edit' && empId) {
+      const target = empDtState.items.find(r => String(r.emp_id) === String(empId));
+      const isActive = typeof target?.is_active === 'boolean'
+        ? target.is_active
+        : String(target?.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+
+      if (titleEl) titleEl.textContent = `แก้ไขข้อมูลพนักงาน (${empId})`;
+      if (subEl) subEl.textContent = 'อัปเดตข้อมูลในตาราง employees บน Supabase';
+      if (idInput) {
+        idInput.value = target?.emp_id || empId;
+        idInput.disabled = true;
+      }
+      if ($('#empFormNameTh')) $('#empFormNameTh').value = target?.fullname_th || '';
+      if ($('#empFormNameEn')) $('#empFormNameEn').value = target?.fullname_en || '';
+      if ($('#empFormEmail')) $('#empFormEmail').value = target?.email || '';
+      if ($('#empFormPhone')) $('#empFormPhone').value = target?.phone || '';
+      if ($('#empFormSection')) $('#empFormSection').value = target?.section || '';
+      if ($('#empFormLocation')) $('#empFormLocation').value = target?.location_name || '';
+      if ($('#empFormRole')) $('#empFormRole').value = String(target?.role || 'EMPLOYEE').toUpperCase();
+      if ($('#empFormStatus')) $('#empFormStatus').value = isActive ? 'ACTIVE' : 'INACTIVE';
+    } else {
+      if (titleEl) titleEl.textContent = 'เพิ่มข้อมูลพนักงานใหม่';
+      if (subEl) subEl.textContent = 'สร้างรายการใหม่ในตาราง employees บน Supabase';
+      if (idInput) idInput.disabled = false;
+    }
+
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeEmpCrudModal() {
+    const modal = $('#empCrudModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function openEmpDeleteModal(empId) {
+    const target = empDtState.items.find(r => String(r.emp_id) === String(empId));
+    empDtState.deletingEmp = target || { emp_id: empId };
+    const modal = $('#empDeleteModal');
+    const desc = $('#empDeleteDesc');
+    const errEl = $('#empDeleteError');
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+    if (desc) {
+      desc.textContent = `ต้องการลบพนักงานรหัส ${empId} (${target?.fullname_th || ''}) ออกจากระบบใช่หรือไม่`;
+    }
+    if (modal) {
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function closeEmpDeleteModal() {
+    const modal = $('#empDeleteModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+    empDtState.deletingEmp = null;
+  }
+
+  function initEmployeeDataTable() {
+    syncEmployeePageSizeControl();
+
+    if (!empDtState.bound) {
+      empDtState.bound = true;
+
+      $('#empRefreshBtn')?.addEventListener('click', () => loadEmployeesData(true));
+      $('#empOpenCreateBtn')?.addEventListener('click', () => openEmpCrudModal('create'));
+
+      $('#empSearchInput')?.addEventListener('input', e => {
+        empDtState.search = e.target.value || '';
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empPageSizeSelect')?.addEventListener('change', e => {
+        empDtState.pageSize = Number(e.target.value) || 10;
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empRoleFilter')?.addEventListener('change', e => {
+        empDtState.role = e.target.value || 'all';
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empStatusFilter')?.addEventListener('change', e => {
+        empDtState.status = e.target.value || 'all';
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empPrevPageBtn')?.addEventListener('click', () => {
+        if (empDtState.page > 1) {
+          empDtState.page -= 1;
+          renderEmployeeDataTable();
+        }
+      });
+
+      $('#empNextPageBtn')?.addEventListener('click', () => {
+        empDtState.page += 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empCrudCloseBtn')?.addEventListener('click', closeEmpCrudModal);
+      $('#empCrudCancelBtn')?.addEventListener('click', closeEmpCrudModal);
+
+      $('#empCrudForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const errEl = $('#empCrudError');
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.remove('show');
+        }
+
+        const isActiveVal = ($('#empFormStatus')?.value || 'ACTIVE').toUpperCase() === 'ACTIVE';
+        const payload = {
+          emp_id: ($('#empFormId')?.value || '').trim(),
+          fullname_th: ($('#empFormNameTh')?.value || '').trim(),
+          fullname_en: ($('#empFormNameEn')?.value || '').trim() || null,
+          email: ($('#empFormEmail')?.value || '').trim(),
+          phone: ($('#empFormPhone')?.value || '').trim() || null,
+          section: ($('#empFormSection')?.value || '').trim() || null,
+          location_name: ($('#empFormLocation')?.value || '').trim() || null,
+          role: ($('#empFormRole')?.value || 'EMPLOYEE').toLowerCase(),
+          is_active: isActiveVal
+        };
+
+        if (!payload.emp_id || !payload.fullname_th || !payload.email) {
+          if (errEl) {
+            errEl.textContent = 'กรุณากรอกรหัสพนักงาน ชื่อภาษาไทย และอีเมลให้ครบถ้วน';
+            errEl.classList.add('show');
+          }
+          return;
+        }
+
+        if (supabaseClient) {
+          const res = empDtState.mode === 'edit'
+            ? await supabaseClient.from('employees').update(payload).eq('emp_id', empDtState.editingEmpId)
+            : await supabaseClient.from('employees').insert([payload]);
+
+          if (res.error) {
+            if (errEl) {
+              errEl.textContent = res.error.message || 'บันทึกข้อมูลไม่สำเร็จ';
+              errEl.classList.add('show');
+            }
+            return;
+          }
+          await loadEmployeesData(false);
+        } else {
+          if (empDtState.mode === 'edit') {
+            empDtState.items = empDtState.items.map(r => (r.emp_id === empDtState.editingEmpId ? { ...r, ...payload } : r));
+          } else {
+            empDtState.items.unshift(payload);
+          }
+          renderEmployeeDataTable();
+        }
+
+        closeEmpCrudModal();
+        notify(empDtState.mode === 'edit' ? 'อัปเดตข้อมูลพนักงานเรียบร้อยแล้ว' : 'เพิ่มพนักงานใหม่เรียบร้อยแล้ว');
+      });
+
+      $('#empDeleteCancelBtn')?.addEventListener('click', closeEmpDeleteModal);
+      $('#empDeleteConfirmBtn')?.addEventListener('click', async () => {
+        const target = empDtState.deletingEmp;
+        const errEl = $('#empDeleteError');
+        if (!target?.emp_id) return;
+
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('employees').delete().eq('emp_id', target.emp_id);
+          if (error) {
+            if (errEl) {
+              errEl.textContent = error.message || 'ลบข้อมูลไม่สำเร็จ';
+              errEl.classList.add('show');
+            }
+            return;
+          }
+          await loadEmployeesData(false);
+        } else {
+          empDtState.items = empDtState.items.filter(r => r.emp_id !== target.emp_id);
+          renderEmployeeDataTable();
+        }
+
+        closeEmpDeleteModal();
+        notify(`ลบพนักงาน ${target.emp_id} เรียบร้อยแล้ว`);
+      });
+    }
+
+    loadEmployeesData(false);
+  }
+
+  /* ---------- Navigation & View Render ---------- */
   function syncTopTabs(title) {
     $$('[data-top-jump]').forEach(tab => {
       const target = tab.dataset.topJump;
@@ -1018,7 +1381,7 @@
       switchInventoryTab(title === 'ระบบคลัง & เบิก-ยืม' ? 'อุปกรณ์คงเหลือ' : title);
     } else if (title === 'ข้อมูลพนักงาน') {
       if ($('#employeeView')) $('#employeeView').style.display = 'flex';
-      loadEmployeeDirectoryForTx().then(() => renderEmployeeTable());
+      initEmployeeDataTable();
     } else {
       if ($('#otherView')) $('#otherView').style.display = 'flex';
       if ($('#otherViewTitle')) $('#otherViewTitle').textContent = title;
@@ -1059,7 +1422,7 @@
   function activate(btn) {
     const page = btn.dataset.page;
     setActive(btn);
-    renderView(page, `${page} · BBFMN Portal V.1.0 · Network Workspace`, page === 'แดชบอร์ดภาพรวม');
+    renderView(page, `${page} · BBFNM Portal V.1.0 · Network Workspace`, page === 'แดชบอร์ดภาพรวม');
 
     const subMap = {
       inventoryBtn: '#inventorySub',
@@ -1069,7 +1432,6 @@
       dataMgmtBtn: '#dataMgmtSub'
     };
     if (subMap[btn.id]) toggleSubmenu('#' + btn.id, subMap[btn.id]);
-    /* ไม่มี notify(...) ตอนเปลี่ยนหน้าเมนูตามที่ต้องการ */
   }
 
   /* ---------- Events ---------- */
@@ -1124,7 +1486,7 @@
       const target = tile.dataset.jumpModule;
       const matchNav = $(`.nav[data-page="${target}"]`) || $('#inventoryBtn');
       if (matchNav) setActive(matchNav);
-      renderView(target, `${target} · BBFMN Portal V.1.0 · Network Workspace`, false);
+      renderView(target, `${target} · BBFNM Portal V.1.0 · Network Workspace`, false);
     });
   });
 
@@ -1187,7 +1549,6 @@
     await signOutEmployee();
   });
 
-  /* Popover ใกล้ปุ่มสามจุด */
   meDotsBtn?.addEventListener('click', e => {
     e.stopPropagation();
     toggleUserMenuPopover();
@@ -1244,6 +1605,8 @@
       toggleAppearanceMenu(false);
       toggleUserMenuPopover(false);
       logoutModal?.classList.remove('show');
+      closeEmpCrudModal();
+      closeEmpDeleteModal();
     }
   });
 
@@ -1454,392 +1817,3 @@
   kick(800);
   restoreSessionOnLoad();
 })();
-
-/* ==========================================================================
-   EMPLOYEE RESPONSIVE DATATABLE (10, 20, 50, 100) + CRUD MODAL
-   ========================================================================== */
-const empDtState = {
-  items: [],
-  page: 1,
-  pageSize: 10,
-  search: "",
-  role: "all",
-  status: "all",
-  mode: "create", // "create" | "edit"
-  editingEmpId: null,
-  deletingEmp: null,
-  bound: false
-};
-
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function getFilteredEmployees() {
-  const q = empDtState.search.trim().toLowerCase();
-  return empDtState.items.filter((row) => {
-    const roleVal = String(row.role || "STAFF").toUpperCase();
-    const statusVal = String(row.status || "ACTIVE").toUpperCase();
-    if (empDtState.role !== "all" && roleVal !== empDtState.role) return false;
-    if (empDtState.status !== "all" && statusVal !== empDtState.status) return false;
-    if (!q) return true;
-    const hay = [
-      row.emp_id,
-      row.full_name_th,
-      row.full_name_en,
-      row.email,
-      row.phone,
-      row.section_team,
-      row.location,
-      roleVal,
-      statusVal
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return hay.includes(q);
-  });
-}
-
-async function loadEmployeesData() {
-  const tbody = document.getElementById("empTableBody");
-  if (tbody) {
-    tbody.innerHTML = `<tr><td colspan="8" class="emp-empty-cell">กำลังโหลดข้อมูลพนักงาน...</td></tr>`;
-  }
-
-  if (typeof supabase !== "undefined" && supabase?.from) {
-    const { data, error } = await supabase
-      .from("employees")
-      .select("emp_id, full_name_th, full_name_en, email, phone, section_team, location, role, status")
-      .order("emp_id", { ascending: true });
-
-    if (!error && Array.isArray(data)) {
-      empDtState.items = data;
-      renderEmployeeDataTable();
-      return;
-    }
-  }
-
-  // Fallback ตัวอย่างเริ่มต้นหากยังไม่ได้เชื่อมต่อ Supabase client หรือยังไม่เปิดสิทธิ์ตาราง
-  if (!empDtState.items.length) {
-    empDtState.items = [
-      {
-        emp_id: "EMP-001",
-        full_name_th: "นายทัพพ์วริศ พฤกษ์ครานนท์",
-        full_name_en: "Thapwarit Pruekkranon",
-        email: "thapwarit@bbfnm.local",
-        phone: "080-000-0001",
-        section_team: "Network Operations",
-        location: "Pathum Thani",
-        role: "ADMIN",
-        status: "ACTIVE"
-      }
-    ];
-  }
-  renderEmployeeDataTable();
-}
-
-function renderEmployeeDataTable() {
-  const tbody = document.getElementById("empTableBody");
-  const infoEl = document.getElementById("empDtInfo");
-  const pageListEl = document.getElementById("empPageList");
-  const prevBtn = document.getElementById("empPrevPageBtn");
-  const nextBtn = document.getElementById("empNextPageBtn");
-  if (!tbody) return;
-
-  const filtered = getFilteredEmployees();
-  const total = filtered.length;
-  const size = Number(empDtState.pageSize) || 10;
-  const totalPages = Math.max(1, Math.ceil(total / size));
-
-  if (empDtState.page > totalPages) empDtState.page = totalPages;
-  if (empDtState.page < 1) empDtState.page = 1;
-
-  const startIdx = (empDtState.page - 1) * size;
-  const endIdx = Math.min(total, startIdx + size);
-  const pageRows = filtered.slice(startIdx, endIdx);
-
-  if (infoEl) {
-    infoEl.textContent = total === 0
-      ? "แสดง 0 ถึง 0 จาก 0 รายการ"
-      : `แสดง ${startIdx + 1} ถึง ${endIdx} จาก ${total} รายการ (หน้า ${empDtState.page}/${totalPages})`;
-  }
-
-  if (prevBtn) prevBtn.disabled = empDtState.page <= 1;
-  if (nextBtn) nextBtn.disabled = empDtState.page >= totalPages;
-
-  if (pageListEl) {
-    pageListEl.innerHTML = "";
-    for (let p = 1; p <= totalPages; p++) {
-      const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `pagination-link ${p === empDtState.page ? "is-current" : ""}`;
-      btn.textContent = String(p);
-      btn.addEventListener("click", () => {
-        empDtState.page = p;
-        renderEmployeeDataTable();
-      });
-      li.appendChild(btn);
-      pageListEl.appendChild(li);
-    }
-  }
-
-  if (pageRows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="emp-empty-cell">ไม่พบข้อมูลพนักงานตามเงื่อนไขที่เลือก</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = pageRows.map((row) => {
-    const roleUpper = String(row.role || "STAFF").toUpperCase();
-    const statusUpper = String(row.status || "ACTIVE").toUpperCase();
-    const roleClass = roleUpper === "ADMIN" ? "is-admin" : "is-staff";
-    const statusClass = statusUpper === "ACTIVE" ? "is-active" : "is-inactive";
-    const safeId = escapeHtml(row.emp_id);
-
-    return `
-      <tr>
-        <td data-label="รหัส (emp_id)"><span class="emp-code-badge">${safeId}</span></td>
-        <td data-label="ชื่อ-นามสกุล">
-          <div class="emp-name-th">${escapeHtml(row.full_name_th || "-")}</div>
-          <div class="emp-name-en">${escapeHtml(row.full_name_en || "")}</div>
-        </td>
-        <td data-label="อีเมล / โทรศัพท์">
-          <div>${escapeHtml(row.email || "-")}</div>
-          <div class="emp-sub-txt">${escapeHtml(row.phone || "-")}</div>
-        </td>
-        <td data-label="Section / Team">${escapeHtml(row.section_team || "-")}</td>
-        <td data-label="Location">${escapeHtml(row.location || "-")}</td>
-        <td data-label="Role"><span class="emp-role-pill ${roleClass}">${escapeHtml(roleUpper)}</span></td>
-        <td data-label="Status"><span class="emp-status-pill ${statusClass}">${escapeHtml(statusUpper)}</span></td>
-        <td data-label="จัดการ" style="text-align:right;">
-          <div class="emp-action-group">
-            <button type="button" class="emp-act-btn is-edit" data-emp-edit="${safeId}">แก้ไข</button>
-            <button type="button" class="emp-act-btn is-delete" data-emp-delete="${safeId}">ลบ</button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  tbody.querySelectorAll("[data-emp-edit]").forEach((btn) => {
-    btn.addEventListener("click", () => openEmpCrudModal("edit", btn.getAttribute("data-emp-edit")));
-  });
-  tbody.querySelectorAll("[data-emp-delete]").forEach((btn) => {
-    btn.addEventListener("click", () => openEmpDeleteModal(btn.getAttribute("data-emp-delete")));
-  });
-}
-
-function openEmpCrudModal(mode, empId = null) {
-  const modal = document.getElementById("empCrudModal");
-  const titleEl = document.getElementById("empCrudModalTitle");
-  const subEl = document.getElementById("empCrudModalSub");
-  const errEl = document.getElementById("empCrudError");
-  const form = document.getElementById("empCrudForm");
-  if (!modal || !form) return;
-
-  empDtState.mode = mode;
-  empDtState.editingEmpId = empId;
-  form.reset();
-  if (errEl) {
-    errEl.textContent = "";
-    errEl.classList.remove("show");
-  }
-
-  const idInput = document.getElementById("empFormId");
-  if (mode === "edit" && empId) {
-    const target = empDtState.items.find((r) => String(r.emp_id) === String(empId));
-    if (titleEl) titleEl.textContent = `แก้ไขข้อมูลพนักงาน (${empId})`;
-    if (subEl) subEl.textContent = "อัปเดตข้อมูลในตาราง employees บน Supabase";
-    if (idInput) {
-      idInput.value = target?.emp_id || empId;
-      idInput.disabled = true;
-    }
-    document.getElementById("empFormNameTh").value = target?.full_name_th || "";
-    document.getElementById("empFormNameEn").value = target?.full_name_en || "";
-    document.getElementById("empFormEmail").value = target?.email || "";
-    document.getElementById("empFormPhone").value = target?.phone || "";
-    document.getElementById("empFormSection").value = target?.section_team || "";
-    document.getElementById("empFormLocation").value = target?.location || "";
-    document.getElementById("empFormRole").value = String(target?.role || "STAFF").toUpperCase();
-    document.getElementById("empFormStatus").value = String(target?.status || "ACTIVE").toUpperCase();
-  } else {
-    if (titleEl) titleEl.textContent = "เพิ่มข้อมูลพนักงานใหม่";
-    if (subEl) subEl.textContent = "สร้างรายการใหม่ในตาราง employees บน Supabase";
-    if (idInput) idInput.disabled = false;
-  }
-
-  modal.classList.add("show");
-  modal.setAttribute("aria-hidden", "false");
-}
-
-function closeEmpCrudModal() {
-  const modal = document.getElementById("empCrudModal");
-  if (!modal) return;
-  modal.classList.remove("show");
-  modal.setAttribute("aria-hidden", "true");
-}
-
-function openEmpDeleteModal(empId) {
-  const target = empDtState.items.find((r) => String(r.emp_id) === String(empId));
-  empDtState.deletingEmp = target || { emp_id: empId };
-  const modal = document.getElementById("empDeleteModal");
-  const desc = document.getElementById("empDeleteDesc");
-  const errEl = document.getElementById("empDeleteError");
-  if (errEl) {
-    errEl.textContent = "";
-    errEl.classList.remove("show");
-  }
-  if (desc) {
-    desc.textContent = `ต้องการลบพนักงานรหัส ${empId} (${target?.full_name_th || ""}) ออกจากระบบใช่หรือไม่`;
-  }
-  if (modal) {
-    modal.classList.add("show");
-    modal.setAttribute("aria-hidden", "false");
-  }
-}
-
-function closeEmpDeleteModal() {
-  const modal = document.getElementById("empDeleteModal");
-  if (!modal) return;
-  modal.classList.remove("show");
-  modal.setAttribute("aria-hidden", "true");
-  empDtState.deletingEmp = null;
-}
-
-function initEmployeeDataTable() {
-  if (!empDtState.bound) {
-    empDtState.bound = true;
-
-    document.getElementById("empRefreshBtn")?.addEventListener("click", () => loadEmployeesData());
-    document.getElementById("empOpenCreateBtn")?.addEventListener("click", () => openEmpCrudModal("create"));
-
-    document.getElementById("empSearchInput")?.addEventListener("input", (e) => {
-      empDtState.search = e.target.value || "";
-      empDtState.page = 1;
-      renderEmployeeDataTable();
-    });
-
-    document.getElementById("empPageSizeSelect")?.addEventListener("change", (e) => {
-      empDtState.pageSize = Number(e.target.value) || 10;
-      empDtState.page = 1;
-      renderEmployeeDataTable();
-    });
-
-    document.getElementById("empRoleFilter")?.addEventListener("change", (e) => {
-      empDtState.role = e.target.value || "all";
-      empDtState.page = 1;
-      renderEmployeeDataTable();
-    });
-
-    document.getElementById("empStatusFilter")?.addEventListener("change", (e) => {
-      empDtState.status = e.target.value || "all";
-      empDtState.page = 1;
-      renderEmployeeDataTable();
-    });
-
-    document.getElementById("empPrevPageBtn")?.addEventListener("click", () => {
-      if (empDtState.page > 1) {
-        empDtState.page -= 1;
-        renderEmployeeDataTable();
-      }
-    });
-
-    document.getElementById("empNextPageBtn")?.addEventListener("click", () => {
-      empDtState.page += 1;
-      renderEmployeeDataTable();
-    });
-
-    document.getElementById("empCrudCloseBtn")?.addEventListener("click", closeEmpCrudModal);
-    document.getElementById("empCrudCancelBtn")?.addEventListener("click", closeEmpCrudModal);
-
-    document.getElementById("empCrudForm")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errEl = document.getElementById("empCrudError");
-      if (errEl) {
-        errEl.textContent = "";
-        errEl.classList.remove("show");
-      }
-
-      const payload = {
-        emp_id: document.getElementById("empFormId").value.trim(),
-        full_name_th: document.getElementById("empFormNameTh").value.trim(),
-        full_name_en: document.getElementById("empFormNameEn").value.trim(),
-        email: document.getElementById("empFormEmail").value.trim(),
-        phone: document.getElementById("empFormPhone").value.trim(),
-        section_team: document.getElementById("empFormSection").value.trim(),
-        location: document.getElementById("empFormLocation").value.trim(),
-        role: document.getElementById("empFormRole").value,
-        status: document.getElementById("empFormStatus").value
-      };
-
-      if (!payload.emp_id || !payload.full_name_th || !payload.email) {
-        if (errEl) {
-          errEl.textContent = "กรุณากรอกรหัสพนักงาน ชื่อภาษาไทย และอีเมลให้ครบถ้วน";
-          errEl.classList.add("show");
-        }
-        return;
-      }
-
-      if (typeof supabase !== "undefined" && supabase?.from) {
-        const res = empDtState.mode === "edit"
-          ? await supabase.from("employees").update(payload).eq("emp_id", empDtState.editingEmpId)
-          : await supabase.from("employees").insert([payload]);
-
-        if (res.error) {
-          if (errEl) {
-            errEl.textContent = res.error.message || "บันทึกข้อมูลไม่สำเร็จ";
-            errEl.classList.add("show");
-          }
-          return;
-        }
-        await loadEmployeesData();
-      } else {
-        if (empDtState.mode === "edit") {
-          empDtState.items = empDtState.items.map((r) => (r.emp_id === empDtState.editingEmpId ? payload : r));
-        } else {
-          empDtState.items.unshift(payload);
-        }
-        renderEmployeeDataTable();
-      }
-
-      closeEmpCrudModal();
-      if (typeof showToast === "function") {
-        showToast(empDtState.mode === "edit" ? "อัปเดตข้อมูลพนักงานเรียบร้อยแล้ว" : "เพิ่มพนักงานใหม่เรียบร้อยแล้ว");
-      }
-    });
-
-    document.getElementById("empDeleteCancelBtn")?.addEventListener("click", closeEmpDeleteModal);
-    document.getElementById("empDeleteConfirmBtn")?.addEventListener("click", async () => {
-      const target = empDtState.deletingEmp;
-      const errEl = document.getElementById("empDeleteError");
-      if (!target?.emp_id) return;
-
-      if (typeof supabase !== "undefined" && supabase?.from) {
-        const { error } = await supabase.from("employees").delete().eq("emp_id", target.emp_id);
-        if (error) {
-          if (errEl) {
-            errEl.textContent = error.message || "ลบข้อมูลไม่สำเร็จ";
-            errEl.classList.add("show");
-          }
-          return;
-        }
-        await loadEmployeesData();
-      } else {
-        empDtState.items = empDtState.items.filter((r) => r.emp_id !== target.emp_id);
-        renderEmployeeDataTable();
-      }
-
-      closeEmpDeleteModal();
-      if (typeof showToast === "function") {
-        showToast(`ลบพนักงาน ${target.emp_id} เรียบร้อยแล้ว`);
-      }
-    });
-  }
-
-  loadEmployeesData();
-}
