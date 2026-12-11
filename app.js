@@ -5,10 +5,10 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- ONE-ACCENT & FONT ENGINE ---------- */
-  const ACCENT_STORAGE_KEY = 'bbfmn_one_accent_hex';
+  /* ---------- visionOS DARK / LIGHT & FONT ENGINE ---------- */
+  const THEME_STORAGE_KEY = 'bbfmn_vision_theme';
   const FONT_STORAGE_KEY = 'bbfmn_font_family';
-  const DEFAULT_ACCENT = '#5ba4ff';
+  const DEFAULT_THEME = 'dark';
   const DEFAULT_FONT = 'Prompt';
   const ALLOWED_FONTS = [
     'Prompt',
@@ -19,60 +19,38 @@
     'Noto Sans Thai'
   ];
 
-  function hexToRgbTuple(hex) {
-    const clean = String(hex || '').replace('#', '').trim();
-    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '91, 164, 255';
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return `${r}, ${g}, ${b}`;
+  function getActiveTheme() {
+    return document.documentElement.getAttribute('data-theme') || DEFAULT_THEME;
   }
 
   function getActiveFont() {
     return localStorage.getItem(FONT_STORAGE_KEY) || DEFAULT_FONT;
   }
 
-  function syncAppearanceButtonLabel(fontName = getActiveFont()) {
-    const lbl = $('#appearanceBtnLabel');
-    if (lbl) lbl.textContent = `ธีม & ฟอนต์ · ${fontName}`;
+  function syncAppearanceLabels(theme = getActiveTheme(), fontName = getActiveFont()) {
+    const modeLabel = theme === 'light' ? 'Light' : 'Dark';
+    if ($('#appearanceBtnLabel')) $('#appearanceBtnLabel').textContent = `${modeLabel} · ${fontName}`;
+    if ($('#activeThemeName')) $('#activeThemeName').textContent = modeLabel;
+    if ($('#loginThemeLabel')) $('#loginThemeLabel').textContent = `${modeLabel} Mode`;
   }
 
-  function applyOneAccent(hex, accentLabel = '', persist = true, rebuildCharts = true) {
-    const normalized = /^#[0-9a-fA-F]{6}$/.test(String(hex || '').trim())
-      ? String(hex).trim()
-      : DEFAULT_ACCENT;
-    const rgb = hexToRgbTuple(normalized);
-    const root = document.documentElement;
-
-    root.style.setProperty('--accent-hex', normalized);
-    root.style.setProperty('--accent-rgb', rgb);
-    root.style.setProperty('--accent-soft', `rgba(${rgb}, 0.16)`);
-    root.style.setProperty('--accent-mid', `rgba(${rgb}, 0.28)`);
-    root.style.setProperty('--accent-strong', `rgba(${rgb}, 0.45)`);
-    root.style.setProperty('--accent-border', `rgba(${rgb}, 0.56)`);
-    root.style.setProperty(
-      '--accent-glow',
-      `0 0 24px rgba(${rgb}, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28)`
-    );
+  function applyVisionTheme(themeName, persist = true, rebuildCharts = true) {
+    const theme = themeName === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
 
     if (persist) {
-      try { localStorage.setItem(ACCENT_STORAGE_KEY, normalized); } catch {}
+      try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch {}
     }
 
-    let resolvedName = accentLabel;
-    $$('#accentPicker .accent-swatch').forEach(btn => {
-      const match = (btn.dataset.accent || '').toLowerCase() === normalized.toLowerCase();
-      btn.classList.toggle('is-selected', match);
-      if (match && !resolvedName) resolvedName = btn.dataset.accentName || normalized;
+    $$('[data-set-theme]').forEach(btn => {
+      btn.classList.toggle('is-selected', btn.dataset.setTheme === theme);
     });
 
-    if ($('#activeAccentName') && resolvedName) {
-      $('#activeAccentName').textContent = resolvedName;
-    }
+    syncAppearanceLabels(theme, getActiveFont());
 
     if (rebuildCharts) {
       render3DDonut();
-      rebuildHomeBarChartWithAccent();
+      rebuildHomeBarChart();
     }
   }
 
@@ -90,11 +68,11 @@
     });
 
     if ($('#activeFontName')) $('#activeFontName').textContent = selected;
-    syncAppearanceButtonLabel(selected);
+    syncAppearanceLabels(getActiveTheme(), selected);
 
     if (rebuildCharts) {
       render3DDonut();
-      rebuildHomeBarChartWithAccent();
+      rebuildHomeBarChart();
     }
   }
 
@@ -163,17 +141,21 @@
     box.innerHTML = h;
   })();
 
-  /* ---------- Vivid Multi-Color 3D Donut ---------- */
+  /* ---------- 3D Donut (Dark & Light Adaptive) ---------- */
   function render3DDonut() {
     const svgEl = $('#donut3dSvg');
     if (!svgEl) return;
 
     const activeFont = getActiveFont();
+    const isLight = getActiveTheme() === 'light';
+    const labelColor = isLight ? '#0f172a' : '#f8fafc';
+    const strokeColor = isLight ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.30)';
+
     const donutData = [
-      { label: 'คงคลังพร้อมใช้', pct: 44, color: '#38bdf8', dark: '#0369a1' },
-      { label: 'ยืมออก',        pct: 25, color: '#34d399', dark: '#047857' },
-      { label: 'ส่งซ่อม',        pct: 19, color: '#fb923c', dark: '#c2410c' },
-      { label: 'จำหน่ายออก',    pct: 12, color: '#f472b6', dark: '#be185d' }
+      { label: 'คงคลังพร้อมใช้', pct: 44, color: '#0ea5e9', dark: '#0369a1' },
+      { label: 'ยืมออก',        pct: 25, color: '#10b981', dark: '#047857' },
+      { label: 'ส่งซ่อม',        pct: 19, color: '#f97316', dark: '#c2410c' },
+      { label: 'จำหน่ายออก',    pct: 12, color: '#ec4899', dark: '#be185d' }
     ];
 
     const cx = 152, cy = 112;
@@ -238,12 +220,12 @@
       return { ...item, a0, a1, isRightSide, startPt, elbowPt, endPt };
     });
 
-    let markup = `<ellipse cx="${cx}" cy="${cy + depth + 5}" rx="${rxOuter + 6}" ry="${ryOuter + 3}" fill="rgba(56, 189, 248, 0.14)"/>`;
+    let markup = `<ellipse cx="${cx}" cy="${cy + depth + 5}" rx="${rxOuter + 6}" ry="${ryOuter + 3}" fill="rgba(14, 165, 233, 0.14)"/>`;
     slices.forEach(s => {
-      markup += `<path d="${outerWallPath(s.a0, s.a1)}" fill="${s.dark}" stroke="rgba(255,255,255,0.14)" stroke-width="0.6"/>`;
+      markup += `<path d="${outerWallPath(s.a0, s.a1)}" fill="${s.dark}" stroke="${strokeColor}" stroke-width="0.6"/>`;
     });
     slices.forEach(s => {
-      markup += `<path d="${ringSlicePath(s.a0, s.a1, 0)}" fill="${s.color}" stroke="rgba(255,255,255,0.32)" stroke-width="1"/>`;
+      markup += `<path d="${ringSlicePath(s.a0, s.a1, 0)}" fill="${s.color}" stroke="${strokeColor}" stroke-width="1"/>`;
     });
     slices.forEach(s => {
       const textX = s.isRightSide ? s.endPt.x + 6 : s.endPt.x - 6;
@@ -251,7 +233,7 @@
       markup += `
         <polyline points="${s.startPt.x.toFixed(1)},${s.startPt.y.toFixed(1)} ${s.elbowPt.x.toFixed(1)},${s.elbowPt.y.toFixed(1)} ${s.endPt.x.toFixed(1)},${s.endPt.y.toFixed(1)}" fill="none" stroke="${s.color}" stroke-width="1.6"/>
         <circle cx="${s.endPt.x.toFixed(1)}" cy="${s.endPt.y.toFixed(1)}" r="3" fill="${s.color}"/>
-        <text x="${textX.toFixed(1)}" y="${(s.endPt.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="#f3f7ff" font-family="${activeFont}, sans-serif" font-size="11.5" font-weight="700">${s.pct}%</text>
+        <text x="${textX.toFixed(1)}" y="${(s.endPt.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="${labelColor}" font-family="${activeFont}, sans-serif" font-size="11.5" font-weight="700">${s.pct}%</text>
       `;
     });
 
@@ -259,10 +241,13 @@
   }
 
   let barChart = null;
-  function rebuildHomeBarChartWithAccent() {
+  function rebuildHomeBarChart() {
     const canvas = $('#homeBarChart');
     if (!canvas || !window.Chart) return;
     const activeFont = getActiveFont();
+    const isLight = getActiveTheme() === 'light';
+    const textColor = isLight ? '#334155' : '#cbd5e1';
+    const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)';
 
     if (barChart) {
       barChart.destroy();
@@ -277,16 +262,16 @@
           {
             label: 'WITHDRAW / BORROW',
             data: [14, 19, 12, 17, 21, 16],
-            backgroundColor: 'rgba(56, 189, 248, 0.78)',
-            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(14, 165, 233, 0.78)',
+            borderColor: '#0ea5e9',
             borderWidth: 1,
             borderRadius: 8
           },
           {
             label: 'RETURN / REPAIR',
             data: [9, 13, 15, 11, 14, 18],
-            backgroundColor: 'rgba(52, 211, 153, 0.74)',
-            borderColor: '#34d399',
+            backgroundColor: 'rgba(16, 185, 129, 0.74)',
+            borderColor: '#10b981',
             borderWidth: 1,
             borderRadius: 8
           }
@@ -296,11 +281,11 @@
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#dce8f8', font: { family: `${activeFont}, sans-serif`, size: 11 } } }
+          legend: { labels: { color: textColor, font: { family: `${activeFont}, sans-serif`, size: 11 } } }
         },
         scales: {
-          x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#bdd2f2', font: { family: `${activeFont}, sans-serif`, size: 11 } } },
-          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: '#bdd2f2', font: { family: `${activeFont}, sans-serif`, size: 11 } } }
+          x: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: `${activeFont}, sans-serif`, size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, font: { family: `${activeFont}, sans-serif`, size: 11 } } }
         }
       }
     });
@@ -310,6 +295,7 @@
   const sidebar = $('#sidebar'), band = $('#band');
   const appShell = $('#appShell'), loginScreen = $('#loginScreen');
   const toastEl = $('#toast'), userMenuModal = $('#userMenuModal'), logoutModal = $('#logoutModal');
+  const meDotsBtn = $('#meDotsBtn');
   const W_COL = 78, W_EXP = 316, OVERLAP = 8, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
@@ -328,7 +314,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    toastT = setTimeout(() => toastEl.classList.remove('show'), 2000);
   }
 
   function setLoginError(msg = '') {
@@ -384,22 +370,25 @@
     if ($('#modalUserAv')) $('#modalUserAv').textContent = initials;
   }
 
-  function openUserMenuModal() {
+  /* ---------- Popover Modal ใกล้ปุ่มสามจุด (⋯) ---------- */
+  function toggleUserMenuPopover(forceOpen) {
     if (!userMenuModal) return;
-    const currentName = $('#currentUserName')?.textContent || 'P.Thapwarit';
-    const currentRole = $('#currentUserRole')?.textContent || 'STAFF';
-    const initials = currentName.replace(/^(นาย|นาง|นางสาว|น\.ส\.|ดร\.)\s*/g, '').slice(0, 2).toUpperCase() || 'PT';
-    if ($('#modalUserName')) $('#modalUserName').textContent = currentName;
-    if ($('#modalUserMeta')) $('#modalUserMeta').textContent = `${currentRole} · Network Workspace`;
-    if ($('#modalUserAv')) $('#modalUserAv').textContent = initials;
-    userMenuModal.classList.add('show');
-    userMenuModal.setAttribute('aria-hidden', 'false');
-  }
+    const nextOpen = typeof forceOpen === 'boolean'
+      ? forceOpen
+      : !userMenuModal.classList.contains('show');
 
-  function closeUserMenuModal() {
-    if (!userMenuModal) return;
-    userMenuModal.classList.remove('show');
-    userMenuModal.setAttribute('aria-hidden', 'true');
+    if (nextOpen) {
+      const currentName = $('#currentUserName')?.textContent || 'P.Thapwarit';
+      const currentRole = $('#currentUserRole')?.textContent || 'STAFF';
+      const initials = currentName.replace(/^(นาย|นาง|นางสาว|น\.ส\.|ดร\.)\s*/g, '').slice(0, 2).toUpperCase() || 'PT';
+      if ($('#modalUserName')) $('#modalUserName').textContent = currentName;
+      if ($('#modalUserMeta')) $('#modalUserMeta').textContent = `${currentRole} · Network Workspace`;
+      if ($('#modalUserAv')) $('#modalUserAv').textContent = initials;
+    }
+
+    userMenuModal.classList.toggle('show', nextOpen);
+    userMenuModal.setAttribute('aria-hidden', String(!nextOpen));
+    meDotsBtn?.setAttribute('aria-expanded', String(nextOpen));
   }
 
   function enterAppShell(employee, showToast = false) {
@@ -409,7 +398,7 @@
     renderEmployeeInfo(employee);
     refreshStorageUsage(false);
     render3DDonut();
-    rebuildHomeBarChartWithAccent();
+    rebuildHomeBarChart();
     loadInventoryData(false);
     if (!authState.shellInitialized) {
       buildDock();
@@ -422,6 +411,7 @@
   function exitToLoginScreen(clearPassword = true) {
     authState.session = null;
     authState.employee = null;
+    toggleUserMenuPopover(false);
     if ($('#loginPass') && clearPassword) $('#loginPass').value = '';
     setAuthMode('login');
     appShell?.classList.add('locked');
@@ -488,7 +478,7 @@
       b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 40,
       s: 1,
       t: 1,
-      max: el.classList.contains('logo') ? 1.18 : 1.32
+      max: el.classList.contains('logo') ? 1.16 : 1.30
     }));
   }
   const ptr = { y: 0, in: false };
@@ -585,12 +575,12 @@
 
   sidebar?.addEventListener('mouseover', e => {
     if (!isCollapsed()) return hideTip();
-    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    const item = e.target.closest('.nav, .logo, .pro, .me');
     if (item) showTipForTarget(item);
   });
 
   sidebar?.addEventListener('mouseout', e => {
-    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    const item = e.target.closest('.nav, .logo, .pro, .me');
     if (!item) return;
     if (!item.contains(e.relatedTarget)) hideTip();
   });
@@ -635,7 +625,7 @@
     const banner = $('#invStatusBanner');
     if (!banner) return;
     banner.textContent = message;
-    banner.style.color = isError ? '#fca5a5' : 'var(--text-sub)';
+    banner.style.color = isError ? '#ef4444' : 'var(--text-sub)';
   }
 
   async function loadEmployeeDirectoryForTx() {
@@ -1021,7 +1011,7 @@
     if (isHome) {
       if ($('#homeView')) $('#homeView').style.display = 'flex';
       render3DDonut();
-      rebuildHomeBarChartWithAccent();
+      rebuildHomeBarChart();
     } else if (INV_PAGES.includes(title)) {
       if ($('#inventoryView')) $('#inventoryView').style.display = 'flex';
       loadInventoryData(false);
@@ -1039,6 +1029,7 @@
     if (!sidebar || on === !isCollapsed()) return;
     sidebar.classList.toggle('expanded', on);
     sidebar.classList.toggle('collapsed', !on);
+    hideTip();
     kick(1000);
   }
 
@@ -1078,7 +1069,7 @@
       dataMgmtBtn: '#dataMgmtSub'
     };
     if (subMap[btn.id]) toggleSubmenu('#' + btn.id, subMap[btn.id]);
-    notify(`${page}`);
+    /* ไม่มี notify(...) ตอนเปลี่ยนหน้าเมนูตามที่ต้องการ */
   }
 
   /* ---------- Events ---------- */
@@ -1097,21 +1088,21 @@
     toggleAppearanceMenu();
   });
 
-  $('#accentPicker')?.addEventListener('click', e => {
-    const sw = e.target.closest('.accent-swatch');
-    if (!sw) return;
-    const hex = sw.dataset.accent;
-    const name = sw.dataset.accentName || hex;
-    applyOneAccent(hex, name, true, true);
-    notify(`Accent: ${name}`);
+  $$('[data-set-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyVisionTheme(btn.dataset.setTheme, true, true);
+    });
+  });
+
+  $('#loginThemeToggleBtn')?.addEventListener('click', () => {
+    const next = getActiveTheme() === 'dark' ? 'light' : 'dark';
+    applyVisionTheme(next, true, true);
   });
 
   $('#fontPicker')?.addEventListener('click', e => {
     const opt = e.target.closest('.font-option');
     if (!opt) return;
-    const fontName = opt.dataset.font;
-    applyAppFont(fontName, true, true);
-    notify(`เปลี่ยนฟอนต์เป็น ${fontName}`);
+    applyAppFont(opt.dataset.font, true, true);
   });
 
   $$('[data-top-jump]').forEach(tab => {
@@ -1196,27 +1187,26 @@
     await signOutEmployee();
   });
 
-  $('#meDotsBtn')?.addEventListener('click', e => {
+  /* Popover ใกล้ปุ่มสามจุด */
+  meDotsBtn?.addEventListener('click', e => {
     e.stopPropagation();
-    openUserMenuModal();
+    toggleUserMenuPopover();
   });
-  $('#closeUserMenuModalBtn')?.addEventListener('click', closeUserMenuModal);
-  userMenuModal?.addEventListener('click', e => {
-    if (e.target === userMenuModal) closeUserMenuModal();
-  });
+  userMenuModal?.addEventListener('click', e => e.stopPropagation());
+
   $('#modalProfileBtn')?.addEventListener('click', () => {
-    closeUserMenuModal();
+    toggleUserMenuPopover(false);
     const name = $('#currentUserName')?.textContent || 'P.Thapwarit';
     const role = $('#currentUserRole')?.textContent || 'STAFF';
     notify(`${name} (${role})`);
   });
   $('#modalResetPassBtn')?.addEventListener('click', () => {
-    closeUserMenuModal();
+    toggleUserMenuPopover(false);
     exitToLoginScreen(true);
     setAuthMode('reset');
   });
   $('#modalSignOutBtn')?.addEventListener('click', () => {
-    closeUserMenuModal();
+    toggleUserMenuPopover(false);
     logoutModal?.classList.add('show');
   });
 
@@ -1246,12 +1236,13 @@
 
   document.addEventListener('click', e => {
     if (!e.target.closest('#appearanceDropdownWrap')) toggleAppearanceMenu(false);
+    if (!e.target.closest('#meRow')) toggleUserMenuPopover(false);
   });
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       toggleAppearanceMenu(false);
-      closeUserMenuModal();
+      toggleUserMenuPopover(false);
       logoutModal?.classList.remove('show');
     }
   });
@@ -1446,19 +1437,19 @@
     }
   });
 
-  const savedAccent = (() => {
-    try { return localStorage.getItem(ACCENT_STORAGE_KEY) || DEFAULT_ACCENT; }
-    catch { return DEFAULT_ACCENT; }
+  const savedTheme = (() => {
+    try { return localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_THEME; }
+    catch { return DEFAULT_THEME; }
   })();
   const savedFont = (() => {
     try { return localStorage.getItem(FONT_STORAGE_KEY) || DEFAULT_FONT; }
     catch { return DEFAULT_FONT; }
   })();
 
-  applyOneAccent(savedAccent, '', false, false);
+  applyVisionTheme(savedTheme, false, false);
   applyAppFont(savedFont, false, false);
   render3DDonut();
-  rebuildHomeBarChartWithAccent();
+  rebuildHomeBarChart();
   buildDock();
   kick(800);
   restoreSessionOnLoad();
