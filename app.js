@@ -5,14 +5,14 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Supabase Auth Config & State ---------- */
+  /* ---------- Supabase Auth Config & State (V.8) ---------- */
   const SUPABASE_URL = 'https://fsxyvpcamnskexkrflpi.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzeHl2cGNhbW5za2V4a3JmbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjA2MTAsImV4cCI6MjExMTc5NjYxMH0.gLqkBY4C1WmhszzhZTUvOU6hXK5tx4b4vhml2Pw0XaM';
   const RECOVERY_REDIRECT_URL = 'https://networkis-ais.github.io/TRSystem/';
 
   const STORAGE_QUOTA_GB = 1.0;
   const STORAGE_QUOTA_BYTES = STORAGE_QUOTA_GB * 1024 * 1024 * 1024;
-  const STORAGE_RING_CIRCUMFERENCE = 2 * Math.PI * 19; // r = 19 -> ~119.38
+  const STORAGE_RING_CIRCUMFERENCE = 2 * Math.PI * 19;
 
   const hasValidConfig =
     Boolean(window.supabase) &&
@@ -27,7 +27,8 @@
     session: null,
     employee: null,
     isTransitioning: false,
-    isRecoveryFlow: false
+    isRecoveryFlow: false,
+    shellInitialized: false
   };
 
   /* ---------- icons ---------- */
@@ -49,15 +50,12 @@
     upload:'<path d="M12 16V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2"/>',
     download:'<path d="M12 4.5V16M7.5 11.5 12 16l4.5-4.5"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2"/>',
     filter:'<path d="M4 6h16M7 12h10M10.5 18h3"/>',
-    target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.6"/>',
     print:'<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
-    bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
-    crown:'<path d="m4 8.5 4.2 3.4L12 5.5l3.8 6.4L20 8.5 18.4 18H5.6z"/><path d="M6 21h12"/>'
+    bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>'
   };
   const svg = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
   const fillIcons = (root = document) => {
     $$('[data-i]', root).forEach(el => { if (!el.firstChild) el.innerHTML = svg(el.dataset.i); });
-    $$('[data-i-raw]', root).forEach(el => { el.innerHTML = ICON[el.dataset.iRaw]; });
   };
   fillIcons();
 
@@ -150,16 +148,7 @@
         ? { x: Math.max(elbowPt.x + 14, 248), y: elbowPt.y }
         : { x: Math.min(elbowPt.x - 14, 18), y: elbowPt.y };
 
-      return {
-        ...item,
-        idx,
-        a0,
-        a1,
-        isRightSide,
-        startPt,
-        elbowPt,
-        endPt
-      };
+      return { ...item, idx, a0, a1, isRightSide, startPt, elbowPt, endPt };
     });
 
     let markup = `
@@ -214,7 +203,10 @@
   function initHomeBarChart() {
     const canvas = $('#homeBarChart');
     if (!canvas || !window.Chart) return;
-    if (barChart) barChart.destroy();
+    if (barChart) {
+      barChart.resize();
+      return;
+    }
     barChart = new Chart(canvas.getContext('2d'), {
       type: 'bar',
       data: {
@@ -270,7 +262,6 @@
   const W_COL = 100, W_EXP = 350, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
-  /* ---------- Auth View Switcher & New Password Modal ---------- */
   function switchAuthMode(mode = 'login') {
     const isReset = mode === 'reset';
     const titleEl = $('#authCardTitle');
@@ -282,7 +273,7 @@
     setResetRequestMessage('');
 
     if (titleEl) {
-      titleEl.textContent = isReset ? 'ส่งลิงก์รีเซ็ตรหัสผ่าน' : 'เข้าสู่ระบบ BBFNM Portal';
+      titleEl.textContent = isReset ? 'ส่งลิงก์รีเซ็ตรหัสผ่าน' : 'เข้าสู่ระบบ BBFNM Portal V.8';
     }
     if (subEl) {
       subEl.textContent = isReset
@@ -411,13 +402,13 @@
     }
   }
 
-  /* ---------- Supabase Storage Usage ---------- */
   async function refreshStorageUsage(showToastOnClick = false) {
     if (!supabaseClient) return;
 
     const { data, error } = await supabaseClient.rpc('get_storage_usage');
     if (error || !data) {
       console.warn('get_storage_usage error:', error);
+      if (showToastOnClick) notify('ไม่สามารถตรวจสอบพื้นที่จัดเก็บได้ในขณะนี้');
       return;
     }
 
@@ -450,7 +441,6 @@
     }
   }
 
-  /* ---------- Supabase Auth & Employee Profile Helpers ---------- */
   function normalizeEmployeeRecord(raw) {
     if (!raw) return null;
     if (Array.isArray(raw)) return raw[0] || null;
@@ -541,10 +531,13 @@
     refreshStorageUsage(false);
     render3DDonut();
     initHomeBarChart();
-    buildDock();
+    if (!authState.shellInitialized) {
+      buildDock();
+      authState.shellInitialized = true;
+    }
     kick(1000);
     if (showToast) {
-      notify(`เข้าสู่ระบบสำเร็จ (${employee.fullname_th || employee.email})`);
+      notify(`เข้าสู่ระบบ V.8 สำเร็จ (${employee.fullname_th || employee.email})`);
     }
   }
 
@@ -868,7 +861,6 @@
     }
   }
 
-  /* ---------- actions ---------- */
   let morphT;
   function setExpanded(on) {
     if (on === !isCollapsed()) return;
@@ -925,7 +917,7 @@
   function activate(btn) {
     const page = btn.dataset.page;
     setActive(btn); renderRail(page);
-    renderView(page, page === 'หน้าหลัก' ? 'ภาพรวมระบบและสถานะการทำงานล่าสุด' : `กำลังแสดงหน้า ${page}`, page === 'หน้าหลัก');
+    renderView(page, page === 'หน้าหลัก' ? 'ภาพรวมระบบและสถานะการทำงานล่าสุด · V.8' : `กำลังแสดงหน้า ${page} · V.8`, page === 'หน้าหลัก');
 
     const subMap = {
       inventoryBtn: '#inventorySub',
@@ -945,20 +937,18 @@
     kick(900); notify(`${page} selected`);
   }
 
-  /* ---------- login, reset request & new password events ---------- */
-  $('#togglePassBtn')?.addEventListener('click', () => {
-    const passInput = $('#loginPass');
-    if (!passInput) return;
-    passInput.type = passInput.type === 'password' ? 'text' : 'password';
+  /* ---------- password visibility toggles (V.8) ---------- */
+  $$('[data-target-pass]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.targetPass;
+      const input = targetId ? $(`#${targetId}`) : null;
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
   });
 
-  $('#openResetViewBtn')?.addEventListener('click', () => {
-    switchAuthMode('reset');
-  });
-
-  $('#backToLoginBtn')?.addEventListener('click', () => {
-    switchAuthMode('login');
-  });
+  $('#openResetViewBtn')?.addEventListener('click', () => switchAuthMode('reset'));
+  $('#backToLoginBtn')?.addEventListener('click', () => switchAuthMode('login'));
 
   $('#loginForm')?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -1057,7 +1047,7 @@
   $('#navs').addEventListener('click', e => {
     const sub = e.target.closest('[data-sub]');
     if (sub) {
-      renderView(sub.dataset.sub, `เมนูย่อย: ${sub.dataset.sub}`, false);
+      renderView(sub.dataset.sub, `เมนูย่อย: ${sub.dataset.sub} · V.8`, false);
       notify(`${sub.dataset.sub} opened`);
       return;
     }
@@ -1134,7 +1124,6 @@
     kick(400);
   });
 
-  /* ---------- init & session restore ---------- */
   async function restoreSessionOnLoad() {
     const recoveryFromUrl = hasRecoveryTokenInUrl();
     if (recoveryFromUrl) {
@@ -1158,6 +1147,8 @@
       openNewPasswordModal();
       return;
     }
+
+    if (authState.employee) return;
 
     try {
       const employee = await fetchAndLinkEmployeeProfile();
@@ -1197,7 +1188,6 @@
     }
   });
 
-
   /* ---------- Employee Management CRUD + Search + RBAC ---------- */
   const EMP_PAGE_SIZE = 10;
   const empState = {
@@ -1208,9 +1198,9 @@
     status: 'all',
     kpiCard: 'all',
     page: 1,
-    mode: 'create', // 'create' | 'edit'
+    mode: 'create',
     editingEmpId: null,
-    pendingAction: null // { type: 'toggle' | 'delete', emp }
+    pendingAction: null
   };
 
   let empSearchTimer = null;
@@ -1262,15 +1252,6 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-  }
-
-  function getEmployeeInitials(emp) {
-    const src = emp.fullname_th || emp.fullname_en || emp.email || 'EM';
-    return src
-      .replace(/^(นาย|นาง|นางสาว|น\.ส\.|ดร\.)\s*/g, '')
-      .replace(/[^A-Za-zก-๙]/g, '')
-      .slice(0, 2)
-      .toUpperCase() || 'EM';
   }
 
   function updateEmployeeKpis() {
@@ -1660,7 +1641,6 @@
     }
   }
 
-  /* Bind Employee UI Events */
   $('#empSearchInput')?.addEventListener('input', e => {
     clearTimeout(empSearchTimer);
     const val = e.target.value;
@@ -1738,7 +1718,8 @@
     renderEmployeeTable();
   });
 
-    renderRail('หน้าหลัก'); render3DDonut();
+  renderRail('หน้าหลัก');
+  render3DDonut();
   const init = () => { buildDock(); kick(800); };
   init();
   restoreSessionOnLoad();
