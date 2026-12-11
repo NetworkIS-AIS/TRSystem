@@ -713,36 +713,84 @@
         </div>
       </section>
 
-      <!-- EMPLOYEE VIEW -->
+<!-- EMPLOYEE VIEW (BULMA RESPONSIVE DATATABLE + CRUD MODAL) -->
       <section id="employeeView" class="view-panel" style="display:none;">
-        <div class="emp-toolbar-card vision-glass">
+        <div class="emp-toolbar-card vision-glass bulma-dt-header">
           <div class="inv-top-row">
             <div>
-              <h3 style="margin:0;font-size:16px;">ข้อมูลพนักงาน (employees)</h3>
+              <h3 style="margin:0;font-size:16px;">ข้อมูลพนักงาน (Employees) <span class="emp-code-badge" style="margin-left:8px;">Bulma DataTable</span></h3>
               <p id="empRoleBanner" style="margin:4px 0 0;font-size:12px;color:var(--text-sub);">รายชื่อบุคลากรในระบบ BBFNM Portal</p>
             </div>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="empRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรช</button>
+              <button id="empOpenCreateBtn" type="button" class="emp-btn-primary">+ เพิ่มพนักงาน</button>
+            </div>
+          </div>
+
+          <div class="emp-filter-row" style="margin-top:14px;align-items:center;">
+            <div class="emp-search-box">
+              <span data-i="search"></span>
+              <input id="empSearchInput" type="search" placeholder="ค้นหารหัสพนักงาน, ชื่อไทย/อังกฤษ, อีเมล, Section, Location..." />
+            </div>
+
+            <div class="bulma-dt-length">
+              <span>แสดง</span>
+              <div class="select is-small">
+                <select id="empPageSizeSelect" class="emp-select bulma-select" aria-label="จำนวนแถวต่อหน้า">
+                  <option value="10" selected>10</option>
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
+              <span>แถว</span>
+            </div>
+
+            <div class="select is-small">
+              <select id="empRoleFilter" class="emp-select bulma-select" style="max-width:165px;" aria-label="กรองตาม Role">
+                <option value="all">ทุก Role</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="STAFF">STAFF</option>
+                <option value="EMPLOYEE">EMPLOYEE</option>
+              </select>
+            </div>
+
+            <div class="select is-small">
+              <select id="empStatusFilter" class="emp-select bulma-select" style="max-width:165px;" aria-label="กรองตามสถานะ">
+                <option value="all">ทุกสถานะ</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+              </select>
             </div>
           </div>
         </div>
 
-        <div class="emp-table-card vision-glass">
-          <div class="emp-table-wrap">
-            <table class="emp-table">
+        <div class="emp-table-card vision-glass bulma-dt-card">
+          <div class="emp-table-wrap table-container">
+            <table id="empDataTable" class="emp-table table is-fullwidth is-hoverable is-striped">
               <thead>
                 <tr>
-                  <th>รหัส (emp_id)</th>
+                  <th>รหัสพนักงาน</th>
                   <th>ชื่อ-นามสกุล</th>
                   <th>อีเมล / โทรศัพท์</th>
-                  <th>Section / Team</th>
-                  <th>Location</th>
-                  <th>Role</th>
-                  <th>Status</th>
+                  <th>ส่วนงาน / ทีม</th>
+                  <th>สถานที่ทำงาน</th>
+                  <th>บทบาท</th>
+                  <th>สถานะ</th>
+                  <th style="text-align:right;">จัดการ</th>
                 </tr>
               </thead>
               <tbody id="empTableBody"></tbody>
             </table>
+          </div>
+
+          <div class="bulma-dt-footer">
+            <div id="empDtInfo" class="bulma-dt-info">แสดง 0 ถึง 0 จาก 0 รายการ</div>
+            <nav id="empPagination" class="pagination is-small is-rounded" role="navigation" aria-label="pagination">
+              <button type="button" id="empPrevPageBtn" class="pagination-previous emp-btn-ghost">ก่อนหน้า</button>
+              <button type="button" id="empNextPageBtn" class="pagination-next emp-btn-ghost">ถัดไป</button>
+              <ul id="empPageList" class="pagination-list"></ul>
+            </nav>
           </div>
         </div>
       </section>
@@ -760,10 +808,97 @@
   <div id="tip" class="tip vision-glass"></div>
   <div id="toast" class="toast vision-glass"></div>
 
+  <!-- EMPLOYEE CRUD MODAL (BULMA + VISIONOS GLASS) -->
+  <div id="empCrudModal" class="modal-backdrop bulma-modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="empCrudModalTitle">
+    <div class="modal-card vision-glass bulma-modal-card" style="max-width:620px;">
+      <div class="bulma-modal-head">
+        <div>
+          <h3 id="empCrudModalTitle" style="margin:0;font-size:17px;">เพิ่มข้อมูลพนักงาน</h3>
+          <p id="empCrudModalSub" style="margin:4px 0 0;font-size:12px;color:var(--text-sub);">บันทึกข้อมูลลงตาราง employees บน Supabase</p>
+        </div>
+        <button type="button" id="empCrudCloseBtn" class="icon-btn delete" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+
+      <form id="empCrudForm" class="emp-form-grid" style="margin-top:14px;">
+        <div class="emp-field">
+          <label for="empFormId">รหัสพนักงาน (emp_id) *</label>
+          <input id="empFormId" type="text" placeholder="เช่น EMP-001" required />
+        </div>
+
+        <div class="emp-field">
+          <label for="empFormRole">สิทธิ์ผู้ใช้งาน (role)</label>
+          <select id="empFormRole">
+            <option value="STAFF">STAFF</option>
+            <option value="EMPLOYEE">EMPLOYEE</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+
+        <div class="emp-field">
+          <label for="empFormNameTh">ชื่อ-นามสกุล (ภาษาไทย) *</label>
+          <input id="empFormNameTh" type="text" placeholder="เช่น นายทัพพ์วริศ พฤกษ์ครานนท์" required />
+        </div>
+
+        <div class="emp-field">
+          <label for="empFormNameEn">ชื่อ-นามสกุล (ภาษาอังกฤษ)</label>
+          <input id="empFormNameEn" type="text" placeholder="เช่น Thapwarit Pruekkranon" />
+        </div>
+
+        <div class="emp-field">
+          <label for="empFormEmail">อีเมล (email) *</label>
+          <input id="empFormEmail" type="email" placeholder="name@bbfnm.local" required />
+        </div>
+
+        <div class="emp-field">
+          <label for="empFormPhone">เบอร์โทรศัพท์ (phone)</label>
+          <input id="empFormPhone" type="text" placeholder="08x-xxx-xxxx" />
+        </div>
+
+        <div class="emp-field">
+          <label for="empFormSection">แผนก / ทีม (section_team)</label>
+          <input id="empFormSection" type="text" placeholder="เช่น Network Operations / BBFNM" />
+        </div>
+
+        <div class="emp-field">
+          <label for="empFormLocation">พื้นที่ปฏิบัติงาน (location)</label>
+          <input id="empFormLocation" type="text" placeholder="เช่น Pathum Thani / HQ" />
+        </div>
+
+        <div class="emp-field span-2">
+          <label for="empFormStatus">สถานะพนักงาน (status)</label>
+          <select id="empFormStatus">
+            <option value="ACTIVE">ACTIVE (ปฏิบัติงาน)</option>
+            <option value="INACTIVE">INACTIVE (พักใช้งาน)</option>
+          </select>
+        </div>
+
+        <div id="empCrudError" class="emp-form-error span-2"></div>
+
+        <div class="modal-actions span-2" style="margin-top:8px;">
+          <button type="button" id="empCrudCancelBtn" class="emp-btn-ghost">ยกเลิก</button>
+          <button type="submit" id="empCrudSaveBtn" class="emp-btn-primary">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EMPLOYEE DELETE CONFIRM MODAL -->
+  <div id="empDeleteModal" class="modal-backdrop bulma-modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-card vision-glass bulma-modal-card" style="max-width:420px;">
+      <h3 style="margin:0;font-size:16px;">ยืนยันการลบข้อมูลพนักงาน</h3>
+      <p id="empDeleteDesc" style="margin:8px 0 0;font-size:13px;color:var(--text-sub);">ต้องการลบรายชื่อพนักงานออกจากระบบใช่หรือไม่?</p>
+      <div id="empDeleteError" class="emp-form-error" style="margin-top:10px;"></div>
+      <div class="modal-actions">
+        <button type="button" id="empDeleteCancelBtn" class="emp-btn-ghost">ยกเลิก</button>
+        <button type="button" id="empDeleteConfirmBtn" class="emp-btn-primary danger">ยืนยันลบข้อมูล</button>
+      </div>
+    </div>
+  </div>
+  
   <div id="logoutModal" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card vision-glass">
       <h3 style="margin:0;font-size:16px;">ยืนยันการออกจากระบบ</h3>
-      <p style="margin:8px 0 0;font-size:13px;color:var(--text-sub);">ต้องการออกจากเซสชัน BBFNM Portal V.1.0 ใช่หรือไม่</p>
+      <p style="margin:8px 0 0;font-size:13px;color:var(--text-sub);">ต้องการออกจากระบบ BBFNM Portal ใช่หรือไม่?</p>
       <div class="modal-actions">
         <button id="cancelLogoutBtn" type="button" class="emp-btn-ghost">ยกเลิก</button>
         <button id="confirmLogoutBtn" type="button" class="emp-btn-primary danger">ยืนยันออกจากระบบ</button>
