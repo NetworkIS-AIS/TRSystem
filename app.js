@@ -5,9 +5,19 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- ONE-ACCENT ENGINE (เปลี่ยนสี Accent เดียว เปลี่ยนทั้งหน้า) ---------- */
+  /* ---------- ONE-ACCENT & FONT ENGINE (ตั้งต้น Prompt + 6 ตัวเลือกฟอนต์) ---------- */
   const ACCENT_STORAGE_KEY = 'bbfmn_one_accent_hex';
+  const FONT_STORAGE_KEY = 'bbfmn_font_family';
   const DEFAULT_ACCENT = '#5ba4ff';
+  const DEFAULT_FONT = 'Prompt';
+  const ALLOWED_FONTS = [
+    'Prompt',
+    'Sarabun',
+    'Kanit',
+    'Bai Jamjuree',
+    'IBM Plex Sans Thai',
+    'Noto Sans Thai'
+  ];
 
   function hexToRgbTuple(hex) {
     const clean = String(hex || '').replace('#', '').trim();
@@ -19,16 +29,23 @@
   }
 
   function getAccentHex() {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--accent-hex').trim();
-    return val || DEFAULT_ACCENT;
+    return getComputedStyle(document.documentElement).getPropertyValue('--accent-hex').trim() || DEFAULT_ACCENT;
   }
 
   function getAccentRgb() {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim();
-    return val || hexToRgbTuple(getAccentHex());
+    return getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || hexToRgbTuple(getAccentHex());
   }
 
-  function applyOneAccent(hex, persist = true, rebuildCharts = true) {
+  function getActiveFont() {
+    return localStorage.getItem(FONT_STORAGE_KEY) || DEFAULT_FONT;
+  }
+
+  function syncAppearanceButtonLabel(fontName = getActiveFont()) {
+    const lbl = $('#appearanceBtnLabel');
+    if (lbl) lbl.textContent = `ธีม & ฟอนต์ · ${fontName}`;
+  }
+
+  function applyOneAccent(hex, accentLabel = '', persist = true, rebuildCharts = true) {
     const normalized = /^#[0-9a-fA-F]{6}$/.test(String(hex || '').trim())
       ? String(hex).trim()
       : DEFAULT_ACCENT;
@@ -40,20 +57,48 @@
     root.style.setProperty('--accent-soft', `rgba(${rgb}, 0.16)`);
     root.style.setProperty('--accent-mid', `rgba(${rgb}, 0.28)`);
     root.style.setProperty('--accent-strong', `rgba(${rgb}, 0.45)`);
-    root.style.setProperty('--accent-border', `rgba(${rgb}, 0.52)`);
+    root.style.setProperty('--accent-border', `rgba(${rgb}, 0.54)`);
     root.style.setProperty(
       '--accent-glow',
-      `0 0 24px rgba(${rgb}, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22)`
+      `0 0 24px rgba(${rgb}, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24)`
     );
 
     if (persist) {
       try { localStorage.setItem(ACCENT_STORAGE_KEY, normalized); } catch {}
     }
 
+    let resolvedName = accentLabel;
     $$('#accentPicker .accent-swatch').forEach(btn => {
       const match = (btn.dataset.accent || '').toLowerCase() === normalized.toLowerCase();
       btn.classList.toggle('is-selected', match);
+      if (match && !resolvedName) resolvedName = btn.dataset.accentName || normalized;
     });
+
+    if ($('#activeAccentName') && resolvedName) {
+      $('#activeAccentName').textContent = resolvedName;
+    }
+
+    if (rebuildCharts) {
+      render3DDonut();
+      rebuildHomeBarChartWithAccent();
+    }
+  }
+
+  function applyAppFont(fontName, persist = true, rebuildCharts = true) {
+    const selected = ALLOWED_FONTS.includes(fontName) ? fontName : DEFAULT_FONT;
+    const stack = `"${selected}", "Inter", -apple-system, BlinkMacSystemFont, sans-serif`;
+    document.documentElement.style.setProperty('--app-font', stack);
+
+    if (persist) {
+      try { localStorage.setItem(FONT_STORAGE_KEY, selected); } catch {}
+    }
+
+    $$('#fontPicker .font-option').forEach(btn => {
+      btn.classList.toggle('is-selected', btn.dataset.font === selected);
+    });
+
+    if ($('#activeFontName')) $('#activeFontName').textContent = selected;
+    syncAppearanceButtonLabel(selected);
 
     if (rebuildCharts) {
       render3DDonut();
@@ -64,8 +109,6 @@
   /* ---------- Supabase Config & State ---------- */
   const SUPABASE_URL = 'https://fsxyvpcamnskexkrflpi.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzeHl2cGNhbW5za2V4a3JmbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjA2MTAsImV4cCI6MjExMTc5NjYxMH0.gLqkBY4C1WmhszzhZTUvOU6hXK5tx4b4vhml2Pw0XaM';
-  const RECOVERY_REDIRECT_URL = 'https://networkis-ais.github.io/TRSystem/';
-
   const STORAGE_QUOTA_GB = 1.0;
   const STORAGE_QUOTA_BYTES = STORAGE_QUOTA_GB * 1024 * 1024 * 1024;
   const STORAGE_RING_CIRCUMFERENCE = 2 * Math.PI * 19;
@@ -83,7 +126,6 @@
     session: null,
     employee: null,
     isTransitioning: false,
-    isRecoveryFlow: false,
     shellInitialized: false
   };
 
@@ -126,13 +168,14 @@
     box.innerHTML = h;
   })();
 
-  /* ---------- visionOS 3D Donut (Driven by One Accent) ---------- */
+  /* ---------- 3D Donut (Uses Active Accent & Active Font) ---------- */
   function render3DDonut() {
     const svgEl = $('#donut3dSvg');
     if (!svgEl) return;
 
     const rgb = getAccentRgb();
     const baseHex = getAccentHex();
+    const activeFont = getActiveFont();
     const donutData = [
       { label: 'คงคลังพร้อมใช้', pct: 42, color: `rgba(${rgb}, 0.95)`, dark: `rgba(${rgb}, 0.35)` },
       { label: 'ยืมออก',        pct: 26, color: `rgba(${rgb}, 0.68)`, dark: `rgba(${rgb}, 0.24)` },
@@ -215,20 +258,21 @@
       markup += `
         <polyline points="${s.startPt.x.toFixed(1)},${s.startPt.y.toFixed(1)} ${s.elbowPt.x.toFixed(1)},${s.elbowPt.y.toFixed(1)} ${s.endPt.x.toFixed(1)},${s.endPt.y.toFixed(1)}" fill="none" stroke="${baseHex}" stroke-width="1.6"/>
         <circle cx="${s.endPt.x.toFixed(1)}" cy="${s.endPt.y.toFixed(1)}" r="3" fill="${baseHex}"/>
-        <text x="${textX.toFixed(1)}" y="${(s.endPt.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="#f3f7ff" font-size="11.5" font-weight="700">${s.pct}%</text>
+        <text x="${textX.toFixed(1)}" y="${(s.endPt.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="#f3f7ff" font-family="${activeFont}, sans-serif" font-size="11.5" font-weight="700">${s.pct}%</text>
       `;
     });
 
     svgEl.innerHTML = markup;
   }
 
-  /* ---------- Home Bar Chart (Driven by One Accent) ---------- */
+  /* ---------- Home Bar Chart (Uses Active Accent & Active Font) ---------- */
   let barChart = null;
   function rebuildHomeBarChartWithAccent() {
     const canvas = $('#homeBarChart');
     if (!canvas || !window.Chart) return;
     const rgb = getAccentRgb();
     const hex = getAccentHex();
+    const activeFont = getActiveFont();
 
     if (barChart) {
       barChart.destroy();
@@ -262,11 +306,11 @@
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#dce8f8', font: { size: 11 } } }
+          legend: { labels: { color: '#dce8f8', font: { family: `${activeFont}, sans-serif`, size: 11 } } }
         },
         scales: {
-          x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#bdd2f2', font: { size: 11 } } },
-          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: '#bdd2f2', font: { size: 11 } } }
+          x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#bdd2f2', font: { family: `${activeFont}, sans-serif`, size: 11 } } },
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: '#bdd2f2', font: { family: `${activeFont}, sans-serif`, size: 11 } } }
         }
       }
     });
@@ -275,7 +319,7 @@
   /* ---------- DOM Refs & Helpers ---------- */
   const sidebar = $('#sidebar'), band = $('#band'), rail = $('#rail');
   const appShell = $('#appShell'), loginScreen = $('#loginScreen');
-  const toastEl = $('#toast'), tip = $('#tip'), pop = $('#pop');
+  const toastEl = $('#toast'), pop = $('#pop');
   const logoutModal = $('#logoutModal');
   const W_COL = 100, W_EXP = 350, RAIL_R = 6, OVERLAP = 16, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
@@ -540,7 +584,7 @@
     if (!supabaseClient) return;
     const { data, error } = await supabaseClient
       .from('employees')
-      .select('emp_id, fullname_th, fullname_en, section, team, location_name, is_active')
+      .select('emp_id, fullname_th, fullname_en, section, team, location_name, role, is_active')
       .order('emp_id', { ascending: true });
     if (!error && Array.isArray(data)) invState.directoryEmployees = data;
   }
@@ -731,7 +775,6 @@
     box.style.display = 'flex';
   }
 
-  /* ตารางคลังอุปกรณ์: แสดงเป็นข้อมูลล้วน ๆ ไม่มีคอลัมน์จัดการ */
   function renderInventoryTable() {
     const tbody = $('#invTableBody');
     if (!tbody) return;
@@ -819,7 +862,6 @@
     }).join('');
   }
 
-  /* ตารางประวัติธุรกรรม: แสดงเป็นข้อมูลล้วน ๆ ไม่มีคอลัมน์จัดการ */
   function renderInventoryHistoryTable() {
     const tbody = $('#invHistTableBody');
     if (!tbody) return;
@@ -878,7 +920,7 @@
     const tbody = $('#empTableBody');
     if (!tbody) return;
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">ไม่พบข้อมูลพนักงาน</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">ไม่พบข้อมูลพนักงาน</td></tr>';
       return;
     }
     tbody.innerHTML = rows.map(emp => `
@@ -893,14 +935,24 @@
         <td>${escapeHtml(emp.location_name || '-')}</td>
         <td><span class="emp-role-pill is-staff">${escapeHtml(emp.role || 'employee')}</span></td>
         <td><span class="emp-status-pill ${emp.is_active ? 'is-active' : 'is-inactive'}">${emp.is_active ? 'Active' : 'Inactive'}</span></td>
-        <td><span class="emp-sub-txt">ข้อมูลระบบ</span></td>
       </tr>
     `).join('');
+  }
+
+  function syncTopTabs(title) {
+    $$('[data-top-jump]').forEach(tab => {
+      const target = tab.dataset.topJump;
+      const isMatch =
+        target === title ||
+        (target === 'อุปกรณ์คงเหลือ' && title === 'ระบบคลัง & เบิก-ยืม');
+      tab.classList.toggle('is-active', isMatch);
+    });
   }
 
   function renderView(title, sub, isHome = false) {
     if ($('#contentTitle')) $('#contentTitle').textContent = title;
     if (sub && $('#contentSub')) $('#contentSub').textContent = sub;
+    syncTopTabs(title);
 
     if ($('#homeView')) $('#homeView').style.display = 'none';
     if ($('#inventoryView')) $('#inventoryView').style.display = 'none';
@@ -971,13 +1023,53 @@
     notify(`${page}`);
   }
 
-  /* ---------- Event Bindings ---------- */
+  /* ---------- Unified Appearance Dropdown (Accent + Font) Events ---------- */
+  const appearanceBtn = $('#appearanceToggleBtn');
+  const appearanceMenu = $('#appearanceMenu');
+
+  function toggleAppearanceMenu(forceOpen) {
+    if (!appearanceMenu || !appearanceBtn) return;
+    const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !appearanceMenu.classList.contains('show');
+    appearanceMenu.classList.toggle('show', nextOpen);
+    appearanceBtn.setAttribute('aria-expanded', String(nextOpen));
+  }
+
+  appearanceBtn?.addEventListener('click', e => {
+    e.stopPropagation();
+    toggleAppearanceMenu();
+  });
+
   $('#accentPicker')?.addEventListener('click', e => {
     const sw = e.target.closest('.accent-swatch');
     if (!sw) return;
     const hex = sw.dataset.accent;
-    applyOneAccent(hex, true, true);
-    notify(`Accent: ${sw.dataset.accentName || hex}`);
+    const name = sw.dataset.accentName || hex;
+    applyOneAccent(hex, name, true, true);
+    notify(`Accent: ${name}`);
+  });
+
+  $('#fontPicker')?.addEventListener('click', e => {
+    const opt = e.target.closest('.font-option');
+    if (!opt) return;
+    const fontName = opt.dataset.font;
+    applyAppFont(fontName, true, true);
+    notify(`เปลี่ยนฟอนต์เป็น ${fontName}`);
+  });
+
+  /* Top Nav Quick Tabs */
+  $$('[data-top-jump]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.topJump;
+      if (target === 'แดชบอร์ดภาพรวม') {
+        const homeBtn = $('.nav[data-page="แดชบอร์ดภาพรวม"]');
+        if (homeBtn) activate(homeBtn);
+      } else {
+        const invBtn = $('#inventoryBtn');
+        if (invBtn) setActive(invBtn);
+        renderRail('ระบบคลัง & เบิก-ยืม');
+        renderView(target, `ระบบคลัง & เบิก-ยืม · ${target}`, false);
+      }
+    });
   });
 
   $$('[data-target-pass]').forEach(btn => {
@@ -1059,8 +1151,18 @@
     pop.classList.remove('show');
     if (btn.dataset.pop === 'Sign out') logoutModal?.classList.add('show');
   });
+
   document.addEventListener('click', e => {
     if (!e.target.closest('#meRow') && !e.target.closest('#pop')) pop?.classList.remove('show');
+    if (!e.target.closest('#appearanceDropdownWrap')) toggleAppearanceMenu(false);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      toggleAppearanceMenu(false);
+      pop?.classList.remove('show');
+      logoutModal?.classList.remove('show');
+    }
   });
 
   /* Inventory Events */
@@ -1257,7 +1359,13 @@
     try { return localStorage.getItem(ACCENT_STORAGE_KEY) || DEFAULT_ACCENT; }
     catch { return DEFAULT_ACCENT; }
   })();
-  applyOneAccent(savedAccent, false, false);
+  const savedFont = (() => {
+    try { return localStorage.getItem(FONT_STORAGE_KEY) || DEFAULT_FONT; }
+    catch { return DEFAULT_FONT; }
+  })();
+
+  applyOneAccent(savedAccent, '', false, false);
+  applyAppFont(savedFont, false, false);
   renderRail('แดชบอร์ดภาพรวม');
   render3DDonut();
   rebuildHomeBarChartWithAccent();
