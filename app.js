@@ -5,10 +5,10 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- ONE-ACCENT & FONT ENGINE ---------- */
-  const ACCENT_STORAGE_KEY = 'bbfmn_one_accent_hex';
+  /* ---------- visionOS DARK / LIGHT & FONT ENGINE ---------- */
+  const THEME_STORAGE_KEY = 'bbfmn_vision_theme';
   const FONT_STORAGE_KEY = 'bbfmn_font_family';
-  const DEFAULT_ACCENT = '#5ba4ff';
+  const DEFAULT_THEME = 'dark';
   const DEFAULT_FONT = 'Prompt';
   const ALLOWED_FONTS = [
     'Prompt',
@@ -19,60 +19,38 @@
     'Noto Sans Thai'
   ];
 
-  function hexToRgbTuple(hex) {
-    const clean = String(hex || '').replace('#', '').trim();
-    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '91, 164, 255';
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return `${r}, ${g}, ${b}`;
+  function getActiveTheme() {
+    return document.documentElement.getAttribute('data-theme') || DEFAULT_THEME;
   }
 
   function getActiveFont() {
     return localStorage.getItem(FONT_STORAGE_KEY) || DEFAULT_FONT;
   }
 
-  function syncAppearanceButtonLabel(fontName = getActiveFont()) {
-    const lbl = $('#appearanceBtnLabel');
-    if (lbl) lbl.textContent = `ธีม & ฟอนต์ · ${fontName}`;
+  function syncAppearanceLabels(theme = getActiveTheme(), fontName = getActiveFont()) {
+    const modeLabel = theme === 'light' ? 'Light' : 'Dark';
+    if ($('#appearanceBtnLabel')) $('#appearanceBtnLabel').textContent = `${modeLabel} · ${fontName}`;
+    if ($('#activeThemeName')) $('#activeThemeName').textContent = modeLabel;
+    if ($('#loginThemeLabel')) $('#loginThemeLabel').textContent = `${modeLabel} Mode`;
   }
 
-  function applyOneAccent(hex, accentLabel = '', persist = true, rebuildCharts = true) {
-    const normalized = /^#[0-9a-fA-F]{6}$/.test(String(hex || '').trim())
-      ? String(hex).trim()
-      : DEFAULT_ACCENT;
-    const rgb = hexToRgbTuple(normalized);
-    const root = document.documentElement;
-
-    root.style.setProperty('--accent-hex', normalized);
-    root.style.setProperty('--accent-rgb', rgb);
-    root.style.setProperty('--accent-soft', `rgba(${rgb}, 0.16)`);
-    root.style.setProperty('--accent-mid', `rgba(${rgb}, 0.28)`);
-    root.style.setProperty('--accent-strong', `rgba(${rgb}, 0.45)`);
-    root.style.setProperty('--accent-border', `rgba(${rgb}, 0.56)`);
-    root.style.setProperty(
-      '--accent-glow',
-      `0 0 24px rgba(${rgb}, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28)`
-    );
+  function applyVisionTheme(themeName, persist = true, rebuildCharts = true) {
+    const theme = themeName === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
 
     if (persist) {
-      try { localStorage.setItem(ACCENT_STORAGE_KEY, normalized); } catch {}
+      try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch {}
     }
 
-    let resolvedName = accentLabel;
-    $$('#accentPicker .accent-swatch').forEach(btn => {
-      const match = (btn.dataset.accent || '').toLowerCase() === normalized.toLowerCase();
-      btn.classList.toggle('is-selected', match);
-      if (match && !resolvedName) resolvedName = btn.dataset.accentName || normalized;
+    $$('[data-set-theme]').forEach(btn => {
+      btn.classList.toggle('is-selected', btn.dataset.setTheme === theme);
     });
 
-    if ($('#activeAccentName') && resolvedName) {
-      $('#activeAccentName').textContent = resolvedName;
-    }
+    syncAppearanceLabels(theme, getActiveFont());
 
     if (rebuildCharts) {
       render3DDonut();
-      rebuildHomeBarChartWithAccent();
+      rebuildHomeBarChart();
     }
   }
 
@@ -90,11 +68,11 @@
     });
 
     if ($('#activeFontName')) $('#activeFontName').textContent = selected;
-    syncAppearanceButtonLabel(selected);
+    syncAppearanceLabels(getActiveTheme(), selected);
 
     if (rebuildCharts) {
       render3DDonut();
-      rebuildHomeBarChartWithAccent();
+      rebuildHomeBarChart();
     }
   }
 
@@ -145,35 +123,95 @@
     const el = $('#liveClockText');
     if (!el) return;
     const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    el.textContent = `ONLINE · ${hh}:${mm}`;
+    const datePart = now.toLocaleDateString('th-TH', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+    const timePart = now.toLocaleTimeString('th-TH', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+    el.textContent = `${datePart} · ${timePart}`;
   }
   updateLiveClock();
   setInterval(updateLiveClock, 15000);
 
-  /* ---------- Stars ---------- */
-  (() => {
-    const box = $('#stars'); if (!box) return;
-    let h = '';
-    for (let i = 0; i < 85; i++) {
-      const s = Math.random() < 0.14 ? 2 : 1;
-      h += `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${s}px;height:${s}px;--d:${3 + Math.random() * 6}s;animation-delay:-${Math.random() * 6}s"></i>`;
-    }
-    box.innerHTML = h;
-  })();
+  /* ---------- กรอบสีเหลือง / แดง / เขียว: เมนูหลัก + ซ่อนส่วนที่เอาออก ---------- */
+  function resolveMainMenuTitle(title) {
+    const subToMain = {
+      'อุปกรณ์คงเหลือ': 'ระบบคลัง & เบิก-ยืม',
+      'เบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
+      'ประวัติเบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
+      'เพิ่มอุปกรณ์ในคลัง': 'ระบบคลัง & เบิก-ยืม',
+      'ข้อมูลพนักงาน': 'ระบบผู้ดูแล'
+    };
+    if (subToMain[title]) return subToMain[title];
 
-  /* ---------- Vivid Multi-Color 3D Donut ---------- */
+    const activeNav = $('.nav.on');
+    const mainFromNav = activeNav?.dataset?.page || activeNav?.querySelector('.nav-label')?.textContent?.trim();
+    return mainFromNav || title;
+  }
+
+  function stripMinStockNotes() {
+    const tbody = $('#invTableBody');
+    if (!tbody) return;
+    tbody.querySelectorAll('td').forEach(td => {
+      if (td.dataset.minStripped) return;
+      if (td.textContent && td.textContent.includes('ขั้นต่ำ')) {
+        td.innerHTML = td.innerHTML.replace(/\s*\(?\s*ขั้นต่ำ[^)<]*/g, '');
+        td.dataset.minStripped = '1';
+      }
+    });
+  }
+
+  if (typeof renderView === 'function') {
+    const _origRenderView = renderView;
+    renderView = function (title, sub, isHome = false) {
+      const isInv = INV_PAGES.includes(title);
+      document.body.classList.toggle('is-inv-clean', Boolean(isInv));
+
+      const mainTitle = resolveMainMenuTitle(title);
+      const cleanSub = isInv ? `${mainTitle} · BBFMN Portal V.1.0` : (sub || `${mainTitle} · BBFMN Portal V.1.0`);
+
+      const res = _origRenderView.call(this, mainTitle, cleanSub, isHome);
+
+      if ($('#contentTitle')) $('#contentTitle').textContent = mainTitle;
+      if ($('#contentSub')) $('#contentSub').textContent = cleanSub;
+
+      if (isInv) {
+        setTimeout(stripMinStockNotes, 0);
+        setTimeout(stripMinStockNotes, 250);
+      }
+      return res;
+    };
+  }
+
+  if (typeof renderInventoryTable === 'function') {
+    const _origRenderInvTable = renderInventoryTable;
+    renderInventoryTable = function (...args) {
+      const res = _origRenderInvTable.apply(this, args);
+      stripMinStockNotes();
+      return res;
+    };
+  }
+  
+  /* ---------- 3D Donut (Dark & Light Adaptive) ---------- */
   function render3DDonut() {
     const svgEl = $('#donut3dSvg');
     if (!svgEl) return;
 
     const activeFont = getActiveFont();
+    const isLight = getActiveTheme() === 'light';
+    const labelColor = isLight ? '#0f172a' : '#f8fafc';
+    const strokeColor = isLight ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.30)';
+
     const donutData = [
-      { label: 'คงคลังพร้อมใช้', pct: 44, color: '#38bdf8', dark: '#0369a1' },
-      { label: 'ยืมออก',        pct: 25, color: '#34d399', dark: '#047857' },
-      { label: 'ส่งซ่อม',        pct: 19, color: '#fb923c', dark: '#c2410c' },
-      { label: 'จำหน่ายออก',    pct: 12, color: '#f472b6', dark: '#be185d' }
+      { label: 'คงคลังพร้อมใช้', pct: 44, color: '#0ea5e9', dark: '#0369a1' },
+      { label: 'ยืมออก',        pct: 25, color: '#10b981', dark: '#047857' },
+      { label: 'ส่งซ่อม',        pct: 19, color: '#f97316', dark: '#c2410c' },
+      { label: 'จำหน่ายออก',    pct: 12, color: '#ec4899', dark: '#be185d' }
     ];
 
     const cx = 152, cy = 112;
@@ -238,12 +276,12 @@
       return { ...item, a0, a1, isRightSide, startPt, elbowPt, endPt };
     });
 
-    let markup = `<ellipse cx="${cx}" cy="${cy + depth + 5}" rx="${rxOuter + 6}" ry="${ryOuter + 3}" fill="rgba(56, 189, 248, 0.14)"/>`;
+    let markup = `<ellipse cx="${cx}" cy="${cy + depth + 5}" rx="${rxOuter + 6}" ry="${ryOuter + 3}" fill="rgba(14, 165, 233, 0.14)"/>`;
     slices.forEach(s => {
-      markup += `<path d="${outerWallPath(s.a0, s.a1)}" fill="${s.dark}" stroke="rgba(255,255,255,0.14)" stroke-width="0.6"/>`;
+      markup += `<path d="${outerWallPath(s.a0, s.a1)}" fill="${s.dark}" stroke="${strokeColor}" stroke-width="0.6"/>`;
     });
     slices.forEach(s => {
-      markup += `<path d="${ringSlicePath(s.a0, s.a1, 0)}" fill="${s.color}" stroke="rgba(255,255,255,0.32)" stroke-width="1"/>`;
+      markup += `<path d="${ringSlicePath(s.a0, s.a1, 0)}" fill="${s.color}" stroke="${strokeColor}" stroke-width="1"/>`;
     });
     slices.forEach(s => {
       const textX = s.isRightSide ? s.endPt.x + 6 : s.endPt.x - 6;
@@ -251,7 +289,7 @@
       markup += `
         <polyline points="${s.startPt.x.toFixed(1)},${s.startPt.y.toFixed(1)} ${s.elbowPt.x.toFixed(1)},${s.elbowPt.y.toFixed(1)} ${s.endPt.x.toFixed(1)},${s.endPt.y.toFixed(1)}" fill="none" stroke="${s.color}" stroke-width="1.6"/>
         <circle cx="${s.endPt.x.toFixed(1)}" cy="${s.endPt.y.toFixed(1)}" r="3" fill="${s.color}"/>
-        <text x="${textX.toFixed(1)}" y="${(s.endPt.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="#f3f7ff" font-family="${activeFont}, sans-serif" font-size="11.5" font-weight="700">${s.pct}%</text>
+        <text x="${textX.toFixed(1)}" y="${(s.endPt.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="${labelColor}" font-family="${activeFont}, sans-serif" font-size="11.5" font-weight="700">${s.pct}%</text>
       `;
     });
 
@@ -259,10 +297,13 @@
   }
 
   let barChart = null;
-  function rebuildHomeBarChartWithAccent() {
+  function rebuildHomeBarChart() {
     const canvas = $('#homeBarChart');
     if (!canvas || !window.Chart) return;
     const activeFont = getActiveFont();
+    const isLight = getActiveTheme() === 'light';
+    const textColor = isLight ? '#334155' : '#cbd5e1';
+    const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)';
 
     if (barChart) {
       barChart.destroy();
@@ -277,16 +318,16 @@
           {
             label: 'WITHDRAW / BORROW',
             data: [14, 19, 12, 17, 21, 16],
-            backgroundColor: 'rgba(56, 189, 248, 0.78)',
-            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(14, 165, 233, 0.78)',
+            borderColor: '#0ea5e9',
             borderWidth: 1,
             borderRadius: 8
           },
           {
             label: 'RETURN / REPAIR',
             data: [9, 13, 15, 11, 14, 18],
-            backgroundColor: 'rgba(52, 211, 153, 0.74)',
-            borderColor: '#34d399',
+            backgroundColor: 'rgba(16, 185, 129, 0.74)',
+            borderColor: '#10b981',
             borderWidth: 1,
             borderRadius: 8
           }
@@ -296,11 +337,11 @@
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#dce8f8', font: { family: `${activeFont}, sans-serif`, size: 11 } } }
+          legend: { labels: { color: textColor, font: { family: `${activeFont}, sans-serif`, size: 11 } } }
         },
         scales: {
-          x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#bdd2f2', font: { family: `${activeFont}, sans-serif`, size: 11 } } },
-          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: '#bdd2f2', font: { family: `${activeFont}, sans-serif`, size: 11 } } }
+          x: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: `${activeFont}, sans-serif`, size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, font: { family: `${activeFont}, sans-serif`, size: 11 } } }
         }
       }
     });
@@ -310,6 +351,7 @@
   const sidebar = $('#sidebar'), band = $('#band');
   const appShell = $('#appShell'), loginScreen = $('#loginScreen');
   const toastEl = $('#toast'), userMenuModal = $('#userMenuModal'), logoutModal = $('#logoutModal');
+  const meDotsBtn = $('#meDotsBtn');
   const W_COL = 78, W_EXP = 316, OVERLAP = 8, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
@@ -328,7 +370,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    toastT = setTimeout(() => toastEl.classList.remove('show'), 2000);
   }
 
   function setLoginError(msg = '') {
@@ -346,7 +388,7 @@
     if ($('#authCardSub')) {
       $('#authCardSub').textContent = isReset
         ? 'กรอกอีเมลเพื่อรับลิงก์สำหรับตั้งรหัสผ่านใหม่'
-        : 'BBFMN Portal V.1.0 · Network Workspace';
+        : 'BBFNM Portal V.1.0 · Network Workspace';
     }
     if ($('#gmSubmitActionLabel')) {
       $('#gmSubmitActionLabel').textContent = isReset ? 'ส่งลิงก์รีเซ็ต' : 'เข้าสู่ระบบ';
@@ -384,22 +426,24 @@
     if ($('#modalUserAv')) $('#modalUserAv').textContent = initials;
   }
 
-  function openUserMenuModal() {
+  function toggleUserMenuPopover(forceOpen) {
     if (!userMenuModal) return;
-    const currentName = $('#currentUserName')?.textContent || 'P.Thapwarit';
-    const currentRole = $('#currentUserRole')?.textContent || 'STAFF';
-    const initials = currentName.replace(/^(นาย|นาง|นางสาว|น\.ส\.|ดร\.)\s*/g, '').slice(0, 2).toUpperCase() || 'PT';
-    if ($('#modalUserName')) $('#modalUserName').textContent = currentName;
-    if ($('#modalUserMeta')) $('#modalUserMeta').textContent = `${currentRole} · Network Workspace`;
-    if ($('#modalUserAv')) $('#modalUserAv').textContent = initials;
-    userMenuModal.classList.add('show');
-    userMenuModal.setAttribute('aria-hidden', 'false');
-  }
+    const nextOpen = typeof forceOpen === 'boolean'
+      ? forceOpen
+      : !userMenuModal.classList.contains('show');
 
-  function closeUserMenuModal() {
-    if (!userMenuModal) return;
-    userMenuModal.classList.remove('show');
-    userMenuModal.setAttribute('aria-hidden', 'true');
+    if (nextOpen) {
+      const currentName = $('#currentUserName')?.textContent || 'P.Thapwarit';
+      const currentRole = $('#currentUserRole')?.textContent || 'STAFF';
+      const initials = currentName.replace(/^(นาย|นาง|นางสาว|น\.ส\.|ดร\.)\s*/g, '').slice(0, 2).toUpperCase() || 'PT';
+      if ($('#modalUserName')) $('#modalUserName').textContent = currentName;
+      if ($('#modalUserMeta')) $('#modalUserMeta').textContent = `${currentRole} · Network Workspace`;
+      if ($('#modalUserAv')) $('#modalUserAv').textContent = initials;
+    }
+
+    userMenuModal.classList.toggle('show', nextOpen);
+    userMenuModal.setAttribute('aria-hidden', String(!nextOpen));
+    meDotsBtn?.setAttribute('aria-expanded', String(nextOpen));
   }
 
   function enterAppShell(employee, showToast = false) {
@@ -409,7 +453,7 @@
     renderEmployeeInfo(employee);
     refreshStorageUsage(false);
     render3DDonut();
-    rebuildHomeBarChartWithAccent();
+    rebuildHomeBarChart();
     loadInventoryData(false);
     if (!authState.shellInitialized) {
       buildDock();
@@ -422,6 +466,7 @@
   function exitToLoginScreen(clearPassword = true) {
     authState.session = null;
     authState.employee = null;
+    toggleUserMenuPopover(false);
     if ($('#loginPass') && clearPassword) $('#loginPass').value = '';
     setAuthMode('login');
     appShell?.classList.add('locked');
@@ -488,7 +533,7 @@
       b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 40,
       s: 1,
       t: 1,
-      max: el.classList.contains('logo') ? 1.18 : 1.32
+      max: el.classList.contains('logo') ? 1.16 : 1.30
     }));
   }
   const ptr = { y: 0, in: false };
@@ -585,12 +630,12 @@
 
   sidebar?.addEventListener('mouseover', e => {
     if (!isCollapsed()) return hideTip();
-    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    const item = e.target.closest('.nav, .logo, .pro, .me');
     if (item) showTipForTarget(item);
   });
 
   sidebar?.addEventListener('mouseout', e => {
-    const item = e.target.closest('.nav, .logo, .pro, .me, #toggleSidebarBtn');
+    const item = e.target.closest('.nav, .logo, .pro, .me');
     if (!item) return;
     if (!item.contains(e.relatedTarget)) hideTip();
   });
@@ -635,16 +680,19 @@
     const banner = $('#invStatusBanner');
     if (!banner) return;
     banner.textContent = message;
-    banner.style.color = isError ? '#fca5a5' : 'var(--text-sub)';
+    banner.style.color = isError ? '#ef4444' : 'var(--text-sub)';
   }
 
   async function loadEmployeeDirectoryForTx() {
     if (!supabaseClient) return;
     const { data, error } = await supabaseClient
       .from('employees')
-      .select('emp_id, fullname_th, fullname_en, section, team, location_name, role, is_active')
+      .select('emp_id, fullname_th, fullname_en, email, phone, section, team, location_name, role, is_active')
       .order('emp_id', { ascending: true });
-    if (!error && Array.isArray(data)) invState.directoryEmployees = data;
+    if (!error && Array.isArray(data)) {
+      invState.directoryEmployees = data;
+      empDtState.items = data;
+    }
   }
 
   function updateDashboardKpisFromInventory() {
@@ -975,29 +1023,401 @@
     }).join('');
   }
 
-  function renderEmployeeTable(rows = invState.directoryEmployees) {
-    const tbody = $('#empTableBody');
-    if (!tbody) return;
-    if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">ไม่พบข้อมูลพนักงาน</td></tr>';
-      return;
-    }
-    tbody.innerHTML = rows.map(emp => `
-      <tr>
-        <td><span class="emp-code-badge">${escapeHtml(emp.emp_id || '-')}</span></td>
-        <td>
-          <div class="emp-name-th">${escapeHtml(emp.fullname_th || '-')}</div>
-          <div class="emp-name-en">${escapeHtml(emp.fullname_en || '-')}</div>
-        </td>
-        <td>${escapeHtml(emp.email || '-')}</td>
-        <td>${escapeHtml(emp.section || '-')}</td>
-        <td>${escapeHtml(emp.location_name || '-')}</td>
-        <td><span class="emp-role-pill is-staff">${escapeHtml(emp.role || 'employee')}</span></td>
-        <td><span class="emp-status-pill ${emp.is_active ? 'is-active' : 'is-inactive'}">${emp.is_active ? 'Active' : 'Inactive'}</span></td>
-      </tr>
-    `).join('');
+  /* ---------- Employee Bulma Responsive DataTable (10, 20, 50, 100) + CRUD Modal ---------- */
+  const empDtState = {
+    items: [],
+    page: 1,
+    pageSize: 10,
+    search: '',
+    role: 'all',
+    status: 'all',
+    mode: 'create',
+    editingEmpId: null,
+    deletingEmp: null,
+    bound: false
+  };
+
+  function getFilteredEmployees() {
+    const q = empDtState.search.trim().toLowerCase();
+    return empDtState.items.filter(row => {
+      const roleVal = String(row.role || 'EMPLOYEE').toUpperCase();
+      const isActive = typeof row.is_active === 'boolean'
+        ? row.is_active
+        : String(row.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+      const statusVal = isActive ? 'ACTIVE' : 'INACTIVE';
+
+      if (empDtState.role !== 'all' && roleVal !== empDtState.role) return false;
+      if (empDtState.status !== 'all' && statusVal !== empDtState.status) return false;
+      if (!q) return true;
+
+      return [
+        row.emp_id,
+        row.fullname_th,
+        row.fullname_en,
+        row.email,
+        row.phone,
+        row.section,
+        row.team,
+        row.location_name,
+        roleVal,
+        statusVal
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
   }
 
+  function syncEmployeePageSizeControl() {
+    const sel = $('#empPageSizeSelect');
+    if (!sel) return;
+    if (![10, 20, 50, 100].includes(Number(empDtState.pageSize))) {
+      empDtState.pageSize = 10;
+    }
+    sel.value = String(empDtState.pageSize);
+  }
+
+  async function loadEmployeesData(showToast = false) {
+    const tbody = $('#empTableBody');
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">กำลังโหลดข้อมูลพนักงานจาก Supabase...</td></tr>';
+    }
+
+    syncEmployeePageSizeControl();
+
+    if (supabaseClient) {
+      const { data, error } = await supabaseClient
+        .from('employees')
+        .select('emp_id, fullname_th, fullname_en, email, phone, section, team, location_name, role, is_active')
+        .order('emp_id', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        empDtState.items = data;
+        invState.directoryEmployees = data;
+        renderEmployeeDataTable();
+        if (showToast) notify('รีเฟรชข้อมูลพนักงานแล้ว');
+        return;
+      }
+    }
+
+    if (!empDtState.items.length) {
+      empDtState.items = invState.directoryEmployees.length ? [...invState.directoryEmployees] : [];
+    }
+    renderEmployeeDataTable();
+    if (showToast) notify('รีเฟรชข้อมูลพนักงานแล้ว');
+  }
+
+  function renderEmployeeDataTable() {
+    const tbody = $('#empTableBody');
+    const infoEl = $('#empDtInfo');
+    const pageListEl = $('#empPageList');
+    const prevBtn = $('#empPrevPageBtn');
+    const nextBtn = $('#empNextPageBtn');
+    if (!tbody) return;
+
+    syncEmployeePageSizeControl();
+    const filtered = getFilteredEmployees();
+    const total = filtered.length;
+    const size = Number(empDtState.pageSize) || 10;
+    const totalPages = Math.max(1, Math.ceil(total / size));
+
+    if (empDtState.page > totalPages) empDtState.page = totalPages;
+    if (empDtState.page < 1) empDtState.page = 1;
+
+    const startIdx = (empDtState.page - 1) * size;
+    const endIdx = Math.min(total, startIdx + size);
+    const pageRows = filtered.slice(startIdx, endIdx);
+
+    if (infoEl) {
+      infoEl.textContent = total === 0
+        ? 'แสดง 0 ถึง 0 จาก 0 รายการ'
+        : `แสดง ${startIdx + 1} ถึง ${endIdx} จาก ${total} รายการ (หน้าละ ${size} แถว · หน้า ${empDtState.page}/${totalPages})`;
+    }
+
+    if (prevBtn) prevBtn.disabled = empDtState.page <= 1;
+    if (nextBtn) nextBtn.disabled = empDtState.page >= totalPages;
+
+    if (pageListEl) {
+      pageListEl.innerHTML = '';
+      for (let p = 1; p <= totalPages; p++) {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `pagination-link ${p === empDtState.page ? 'is-current' : ''}`;
+        btn.textContent = String(p);
+        btn.addEventListener('click', () => {
+          empDtState.page = p;
+          renderEmployeeDataTable();
+        });
+        li.appendChild(btn);
+        pageListEl.appendChild(li);
+      }
+    }
+
+    if (!pageRows.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">ไม่พบข้อมูลพนักงานตามเงื่อนไขที่เลือก</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = pageRows.map(row => {
+      const roleUpper = String(row.role || 'EMPLOYEE').toUpperCase();
+      const isActive = typeof row.is_active === 'boolean'
+        ? row.is_active
+        : String(row.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+      const statusLabel = isActive ? 'ACTIVE' : 'INACTIVE';
+      const roleClass = roleUpper === 'ADMIN' ? 'is-admin' : 'is-staff';
+      const statusClass = isActive ? 'is-active' : 'is-inactive';
+      const safeId = escapeHtml(row.emp_id || '');
+      const sectionTeam = [row.section, row.team].filter(Boolean).join(' / ') || '-';
+
+      return `
+        <tr data-emp-id="${safeId}">
+          <td data-label="รหัส (emp_id)"><span class="emp-code-badge">${safeId}</span></td>
+          <td data-label="ชื่อ-นามสกุล">
+            <div class="emp-name-th">${escapeHtml(row.fullname_th || '-')}</div>
+            <div class="emp-name-en">${escapeHtml(row.fullname_en || '-')}</div>
+          </td>
+          <td data-label="อีเมล / โทรศัพท์">
+            <div>${escapeHtml(row.email || '-')}</div>
+            <div class="emp-sub-txt">${escapeHtml(row.phone || '-')}</div>
+          </td>
+          <td data-label="Section / Team">${escapeHtml(sectionTeam)}</td>
+          <td data-label="Location">${escapeHtml(row.location_name || '-')}</td>
+          <td data-label="Role"><span class="emp-role-pill ${roleClass}">${escapeHtml(roleUpper)}</span></td>
+          <td data-label="Status"><span class="emp-status-pill ${statusClass}">${escapeHtml(statusLabel)}</span></td>
+          <td data-label="จัดการ" style="text-align:right;white-space:nowrap;">
+            <div class="emp-action-group">
+              <button type="button" class="emp-act-btn is-edit" data-emp-edit="${safeId}">แก้ไข</button>
+              <button type="button" class="emp-act-btn is-delete" data-emp-delete="${safeId}">ลบ</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-emp-edit]').forEach(btn => {
+      btn.addEventListener('click', () => openEmpCrudModal('edit', btn.getAttribute('data-emp-edit')));
+    });
+    tbody.querySelectorAll('[data-emp-delete]').forEach(btn => {
+      btn.addEventListener('click', () => openEmpDeleteModal(btn.getAttribute('data-emp-delete')));
+    });
+  }
+
+  function openEmpCrudModal(mode, empId = null) {
+    const modal = $('#empCrudModal');
+    const titleEl = $('#empCrudModalTitle');
+    const subEl = $('#empCrudModalSub');
+    const errEl = $('#empCrudError');
+    const form = $('#empCrudForm');
+    if (!modal || !form) return;
+
+    empDtState.mode = mode;
+    empDtState.editingEmpId = empId;
+    form.reset();
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+
+    const idInput = $('#empFormId');
+    if (mode === 'edit' && empId) {
+      const target = empDtState.items.find(r => String(r.emp_id) === String(empId));
+      const isActive = typeof target?.is_active === 'boolean'
+        ? target.is_active
+        : String(target?.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+
+      if (titleEl) titleEl.textContent = `แก้ไขข้อมูลพนักงาน (${empId})`;
+      if (subEl) subEl.textContent = 'อัปเดตข้อมูลในตาราง employees บน Supabase';
+      if (idInput) {
+        idInput.value = target?.emp_id || empId;
+        idInput.disabled = true;
+      }
+      if ($('#empFormNameTh')) $('#empFormNameTh').value = target?.fullname_th || '';
+      if ($('#empFormNameEn')) $('#empFormNameEn').value = target?.fullname_en || '';
+      if ($('#empFormEmail')) $('#empFormEmail').value = target?.email || '';
+      if ($('#empFormPhone')) $('#empFormPhone').value = target?.phone || '';
+      if ($('#empFormSection')) $('#empFormSection').value = target?.section || '';
+      if ($('#empFormLocation')) $('#empFormLocation').value = target?.location_name || '';
+      if ($('#empFormRole')) $('#empFormRole').value = String(target?.role || 'EMPLOYEE').toUpperCase();
+      if ($('#empFormStatus')) $('#empFormStatus').value = isActive ? 'ACTIVE' : 'INACTIVE';
+    } else {
+      if (titleEl) titleEl.textContent = 'เพิ่มข้อมูลพนักงานใหม่';
+      if (subEl) subEl.textContent = 'สร้างรายการใหม่ในตาราง employees บน Supabase';
+      if (idInput) idInput.disabled = false;
+    }
+
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeEmpCrudModal() {
+    const modal = $('#empCrudModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function openEmpDeleteModal(empId) {
+    const target = empDtState.items.find(r => String(r.emp_id) === String(empId));
+    empDtState.deletingEmp = target || { emp_id: empId };
+    const modal = $('#empDeleteModal');
+    const desc = $('#empDeleteDesc');
+    const errEl = $('#empDeleteError');
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+    if (desc) {
+      desc.textContent = `ต้องการลบพนักงานรหัส ${empId} (${target?.fullname_th || ''}) ออกจากระบบใช่หรือไม่`;
+    }
+    if (modal) {
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function closeEmpDeleteModal() {
+    const modal = $('#empDeleteModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+    empDtState.deletingEmp = null;
+  }
+
+  function initEmployeeDataTable() {
+    syncEmployeePageSizeControl();
+
+    if (!empDtState.bound) {
+      empDtState.bound = true;
+
+      $('#empRefreshBtn')?.addEventListener('click', () => loadEmployeesData(true));
+      $('#empOpenCreateBtn')?.addEventListener('click', () => openEmpCrudModal('create'));
+
+      $('#empSearchInput')?.addEventListener('input', e => {
+        empDtState.search = e.target.value || '';
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empPageSizeSelect')?.addEventListener('change', e => {
+        empDtState.pageSize = Number(e.target.value) || 10;
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empRoleFilter')?.addEventListener('change', e => {
+        empDtState.role = e.target.value || 'all';
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empStatusFilter')?.addEventListener('change', e => {
+        empDtState.status = e.target.value || 'all';
+        empDtState.page = 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empPrevPageBtn')?.addEventListener('click', () => {
+        if (empDtState.page > 1) {
+          empDtState.page -= 1;
+          renderEmployeeDataTable();
+        }
+      });
+
+      $('#empNextPageBtn')?.addEventListener('click', () => {
+        empDtState.page += 1;
+        renderEmployeeDataTable();
+      });
+
+      $('#empCrudCloseBtn')?.addEventListener('click', closeEmpCrudModal);
+      $('#empCrudCancelBtn')?.addEventListener('click', closeEmpCrudModal);
+
+      $('#empCrudForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const errEl = $('#empCrudError');
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.remove('show');
+        }
+
+        const isActiveVal = ($('#empFormStatus')?.value || 'ACTIVE').toUpperCase() === 'ACTIVE';
+        const payload = {
+          emp_id: ($('#empFormId')?.value || '').trim(),
+          fullname_th: ($('#empFormNameTh')?.value || '').trim(),
+          fullname_en: ($('#empFormNameEn')?.value || '').trim() || null,
+          email: ($('#empFormEmail')?.value || '').trim(),
+          phone: ($('#empFormPhone')?.value || '').trim() || null,
+          section: ($('#empFormSection')?.value || '').trim() || null,
+          location_name: ($('#empFormLocation')?.value || '').trim() || null,
+          role: ($('#empFormRole')?.value || 'EMPLOYEE').toLowerCase(),
+          is_active: isActiveVal
+        };
+
+        if (!payload.emp_id || !payload.fullname_th || !payload.email) {
+          if (errEl) {
+            errEl.textContent = 'กรุณากรอกรหัสพนักงาน ชื่อภาษาไทย และอีเมลให้ครบถ้วน';
+            errEl.classList.add('show');
+          }
+          return;
+        }
+
+        if (supabaseClient) {
+          const res = empDtState.mode === 'edit'
+            ? await supabaseClient.from('employees').update(payload).eq('emp_id', empDtState.editingEmpId)
+            : await supabaseClient.from('employees').insert([payload]);
+
+          if (res.error) {
+            if (errEl) {
+              errEl.textContent = res.error.message || 'บันทึกข้อมูลไม่สำเร็จ';
+              errEl.classList.add('show');
+            }
+            return;
+          }
+          await loadEmployeesData(false);
+        } else {
+          if (empDtState.mode === 'edit') {
+            empDtState.items = empDtState.items.map(r => (r.emp_id === empDtState.editingEmpId ? { ...r, ...payload } : r));
+          } else {
+            empDtState.items.unshift(payload);
+          }
+          renderEmployeeDataTable();
+        }
+
+        closeEmpCrudModal();
+        notify(empDtState.mode === 'edit' ? 'อัปเดตข้อมูลพนักงานเรียบร้อยแล้ว' : 'เพิ่มพนักงานใหม่เรียบร้อยแล้ว');
+      });
+
+      $('#empDeleteCancelBtn')?.addEventListener('click', closeEmpDeleteModal);
+      $('#empDeleteConfirmBtn')?.addEventListener('click', async () => {
+        const target = empDtState.deletingEmp;
+        const errEl = $('#empDeleteError');
+        if (!target?.emp_id) return;
+
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('employees').delete().eq('emp_id', target.emp_id);
+          if (error) {
+            if (errEl) {
+              errEl.textContent = error.message || 'ลบข้อมูลไม่สำเร็จ';
+              errEl.classList.add('show');
+            }
+            return;
+          }
+          await loadEmployeesData(false);
+        } else {
+          empDtState.items = empDtState.items.filter(r => r.emp_id !== target.emp_id);
+          renderEmployeeDataTable();
+        }
+
+        closeEmpDeleteModal();
+        notify(`ลบพนักงาน ${target.emp_id} เรียบร้อยแล้ว`);
+      });
+    }
+
+    loadEmployeesData(false);
+  }
+
+  /* ---------- Navigation & View Render ---------- */
   function syncTopTabs(title) {
     $$('[data-top-jump]').forEach(tab => {
       const target = tab.dataset.topJump;
@@ -1021,14 +1441,14 @@
     if (isHome) {
       if ($('#homeView')) $('#homeView').style.display = 'flex';
       render3DDonut();
-      rebuildHomeBarChartWithAccent();
+      rebuildHomeBarChart();
     } else if (INV_PAGES.includes(title)) {
       if ($('#inventoryView')) $('#inventoryView').style.display = 'flex';
       loadInventoryData(false);
       switchInventoryTab(title === 'ระบบคลัง & เบิก-ยืม' ? 'อุปกรณ์คงเหลือ' : title);
     } else if (title === 'ข้อมูลพนักงาน') {
       if ($('#employeeView')) $('#employeeView').style.display = 'flex';
-      loadEmployeeDirectoryForTx().then(() => renderEmployeeTable());
+      initEmployeeDataTable();
     } else {
       if ($('#otherView')) $('#otherView').style.display = 'flex';
       if ($('#otherViewTitle')) $('#otherViewTitle').textContent = title;
@@ -1039,6 +1459,7 @@
     if (!sidebar || on === !isCollapsed()) return;
     sidebar.classList.toggle('expanded', on);
     sidebar.classList.toggle('collapsed', !on);
+    hideTip();
     kick(1000);
   }
 
@@ -1068,7 +1489,7 @@
   function activate(btn) {
     const page = btn.dataset.page;
     setActive(btn);
-    renderView(page, `${page} · BBFMN Portal V.1.0 · Network Workspace`, page === 'แดชบอร์ดภาพรวม');
+    renderView(page, `${page} · BBFNM Portal V.1.0 · Network Workspace`, page === 'แดชบอร์ดภาพรวม');
 
     const subMap = {
       inventoryBtn: '#inventorySub',
@@ -1078,7 +1499,6 @@
       dataMgmtBtn: '#dataMgmtSub'
     };
     if (subMap[btn.id]) toggleSubmenu('#' + btn.id, subMap[btn.id]);
-    notify(`${page}`);
   }
 
   /* ---------- Events ---------- */
@@ -1097,21 +1517,21 @@
     toggleAppearanceMenu();
   });
 
-  $('#accentPicker')?.addEventListener('click', e => {
-    const sw = e.target.closest('.accent-swatch');
-    if (!sw) return;
-    const hex = sw.dataset.accent;
-    const name = sw.dataset.accentName || hex;
-    applyOneAccent(hex, name, true, true);
-    notify(`Accent: ${name}`);
+  $$('[data-set-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyVisionTheme(btn.dataset.setTheme, true, true);
+    });
+  });
+
+  $('#loginThemeToggleBtn')?.addEventListener('click', () => {
+    const next = getActiveTheme() === 'dark' ? 'light' : 'dark';
+    applyVisionTheme(next, true, true);
   });
 
   $('#fontPicker')?.addEventListener('click', e => {
     const opt = e.target.closest('.font-option');
     if (!opt) return;
-    const fontName = opt.dataset.font;
-    applyAppFont(fontName, true, true);
-    notify(`เปลี่ยนฟอนต์เป็น ${fontName}`);
+    applyAppFont(opt.dataset.font, true, true);
   });
 
   $$('[data-top-jump]').forEach(tab => {
@@ -1133,7 +1553,7 @@
       const target = tile.dataset.jumpModule;
       const matchNav = $(`.nav[data-page="${target}"]`) || $('#inventoryBtn');
       if (matchNav) setActive(matchNav);
-      renderView(target, `${target} · BBFMN Portal V.1.0 · Network Workspace`, false);
+      renderView(target, `${target} · BBFNM Portal V.1.0 · Network Workspace`, false);
     });
   });
 
@@ -1196,27 +1616,25 @@
     await signOutEmployee();
   });
 
-  $('#meDotsBtn')?.addEventListener('click', e => {
+  meDotsBtn?.addEventListener('click', e => {
     e.stopPropagation();
-    openUserMenuModal();
+    toggleUserMenuPopover();
   });
-  $('#closeUserMenuModalBtn')?.addEventListener('click', closeUserMenuModal);
-  userMenuModal?.addEventListener('click', e => {
-    if (e.target === userMenuModal) closeUserMenuModal();
-  });
+  userMenuModal?.addEventListener('click', e => e.stopPropagation());
+
   $('#modalProfileBtn')?.addEventListener('click', () => {
-    closeUserMenuModal();
+    toggleUserMenuPopover(false);
     const name = $('#currentUserName')?.textContent || 'P.Thapwarit';
     const role = $('#currentUserRole')?.textContent || 'STAFF';
     notify(`${name} (${role})`);
   });
   $('#modalResetPassBtn')?.addEventListener('click', () => {
-    closeUserMenuModal();
+    toggleUserMenuPopover(false);
     exitToLoginScreen(true);
     setAuthMode('reset');
   });
   $('#modalSignOutBtn')?.addEventListener('click', () => {
-    closeUserMenuModal();
+    toggleUserMenuPopover(false);
     logoutModal?.classList.add('show');
   });
 
@@ -1246,13 +1664,16 @@
 
   document.addEventListener('click', e => {
     if (!e.target.closest('#appearanceDropdownWrap')) toggleAppearanceMenu(false);
+    if (!e.target.closest('#meRow')) toggleUserMenuPopover(false);
   });
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       toggleAppearanceMenu(false);
-      closeUserMenuModal();
+      toggleUserMenuPopover(false);
       logoutModal?.classList.remove('show');
+      closeEmpCrudModal();
+      closeEmpDeleteModal();
     }
   });
 
@@ -1446,20 +1867,174 @@
     }
   });
 
-  const savedAccent = (() => {
-    try { return localStorage.getItem(ACCENT_STORAGE_KEY) || DEFAULT_ACCENT; }
-    catch { return DEFAULT_ACCENT; }
+  const savedTheme = (() => {
+    try { return localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_THEME; }
+    catch { return DEFAULT_THEME; }
   })();
   const savedFont = (() => {
     try { return localStorage.getItem(FONT_STORAGE_KEY) || DEFAULT_FONT; }
     catch { return DEFAULT_FONT; }
   })();
 
-  applyOneAccent(savedAccent, '', false, false);
+  applyVisionTheme(savedTheme, false, false);
   applyAppFont(savedFont, false, false);
   render3DDonut();
-  rebuildHomeBarChartWithAccent();
+  rebuildHomeBarChart();
   buildDock();
   kick(800);
   restoreSessionOnLoad();
+})();
+
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  const INV_CARD_SPECS = [
+    {
+      kpiKey: 'all',
+      title: 'รายการอุปกรณ์ในคลัง',
+      badge: 'INVENTORY',
+      color: '#1d8cf8',
+      pct: 68,
+      icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      getValue: () => String(invState?.items?.length ?? 0)
+    },
+    {
+      kpiKey: 'available',
+      title: 'ยอดคงคลังรวม (onhand)',
+      badge: 'HEALTHY',
+      color: '#22c55e',
+      pct: 76,
+      icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z"/><path d="m9 14 2 2 4-4"/>',
+      getValue: () => String((invState?.items || []).reduce((sum, i) => sum + Number(i.onhand || 0), 0))
+    },
+    {
+      kpiKey: 'borrowed',
+      title: 'กำลังยืม / ส่งซ่อม',
+      badge: 'IN USE',
+      color: '#f43f5e',
+      pct: 32,
+      icon: '<rect x="5" y="12" width="3" height="7" rx="1"/><rect x="10.5" y="8" width="3" height="11" rx="1"/><rect x="16" y="5" width="3" height="14" rx="1"/>',
+      getValue: () => String((invState?.items || []).reduce((sum, i) => sum + Number(i.borrowed_out || 0) + Number(i.in_repair || 0), 0))
+    },
+    {
+      kpiKey: 'low',
+      title: 'ธุรกรรมคลังทั้งหมด',
+      badge: 'LIVE LOG',
+      color: '#a855f7',
+      pct: 58,
+      icon: '<path d="M4 19h16"/><path d="M7 16v-4"/><path d="M12 16V7"/><path d="M17 16v-6"/>',
+      getValue: () => String(invState?.txList?.length ?? 0)
+    }
+  ];
+
+  function buildDashboardStyleInventoryCards() {
+    const invView = $('#inventoryView');
+    if (!invView) return;
+
+    const kpiEls = $$('[data-inv-kpi]', invView);
+    if (!kpiEls.length) return;
+
+    const container = kpiEls[0].parentElement;
+    if (!container) return;
+
+    container.classList.add('inv-kpi-grid');
+
+    kpiEls.forEach((el, idx) => {
+      const spec = INV_CARD_SPECS[idx] || INV_CARD_SPECS[0];
+      const valText = spec.getValue();
+      const isActive = typeof invState !== 'undefined' && invState.kpiFilter === spec.kpiKey;
+
+      el.className = `bbfmn-kpi-card${isActive ? ' is-active' : ''}`;
+      el.dataset.invKpi = spec.kpiKey;
+      el.innerHTML = `
+        <div class="bbfmn-kpi-top">
+          <span class="bbfmn-kpi-icon" style="background:${spec.color}">
+            <svg viewBox="0 0 24 24">${spec.icon}</svg>
+          </span>
+          <span class="bbfmn-kpi-badge">${spec.badge}</span>
+        </div>
+        <div>
+          <div class="bbfmn-kpi-title">${spec.title}</div>
+          <div class="bbfmn-kpi-value">${valText}</div>
+        </div>
+        <div class="bbfmn-kpi-bar">
+          <i style="width:${spec.pct}%;background:${spec.color}"></i>
+        </div>
+      `;
+    });
+  }
+
+  function restoreEmployeeTableView() {
+    const empView = $('#employeeView');
+    if (!empView) return;
+
+    // ซ่อนวิวอื่นและแสดงเฉพาะ #employeeView
+    ['#homeView', '#inventoryView', '#otherView'].forEach(sel => {
+      const node = $(sel);
+      if (node) node.style.display = 'none';
+    });
+    empView.style.display = 'block';
+    document.body.classList.remove('is-inv-clean');
+
+    if (typeof empDtState !== 'undefined') {
+      empDtState.pageSize = 10;
+      empDtState.page = 1;
+    }
+
+    if (typeof initEmployeeDataTable === 'function') {
+      initEmployeeDataTable();
+    } else if (typeof loadEmployeesData === 'function') {
+      loadEmployeesData();
+    }
+  }
+
+  // ดักคลิกเมนู "ข้อมูลพนักงาน" และเมนูย่อยทั้งหมดให้เปิดถูกหน้าเสมอ
+  document.addEventListener('click', e => {
+    const subTrigger = e.target.closest('[data-sub]');
+    if (subTrigger) {
+      const subName = subTrigger.dataset.sub;
+      if (subName === 'ข้อมูลพนักงาน') {
+        setTimeout(restoreEmployeeTableView, 0);
+      }
+      return;
+    }
+
+    const navTrigger = e.target.closest('.nav[data-page]');
+    if (navTrigger && navTrigger.dataset.page === 'ข้อมูลพนักงาน') {
+      setTimeout(restoreEmployeeTableView, 0);
+    }
+  });
+
+  // ครอบ syncInventoryUI เพื่อสร้าง Card KPI สไตล์แดชบอร์ดภาพรวมทุกครั้งที่อัปเดตข้อมูลคลัง
+  if (typeof syncInventoryUI === 'function') {
+    const _origSyncInvUI = syncInventoryUI;
+    syncInventoryUI = function (...args) {
+      const res = _origSyncInvUI.apply(this, args);
+      buildDashboardStyleInventoryCards();
+      return res;
+    };
+  }
+
+  // ครอบ renderView ให้จัดการชื่อเมนูหลักและไม่ซ่อนตารางพนักงาน
+  if (typeof renderView === 'function') {
+    const _origRenderView2 = renderView;
+    renderView = function (title, sub, isHome = false) {
+      const isEmpPage = title === 'ข้อมูลพนักงาน';
+      const isInvPage = typeof INV_PAGES !== 'undefined' && INV_PAGES.includes(title);
+
+      document.body.classList.toggle('is-inv-clean', Boolean(isInvPage && !isEmpPage));
+
+      const res = _origRenderView2.call(this, title, sub, isHome);
+
+      if (isInvPage && !isEmpPage) {
+        buildDashboardStyleInventoryCards();
+      } else if (isEmpPage) {
+        restoreEmployeeTableView();
+      }
+      return res;
+    };
+  }
+
+  setTimeout(buildDashboardStyleInventoryCards, 100);
 })();
