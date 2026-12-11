@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050a16">
-<title>BBFNM Portal — Network workspace</title>
+<title>BBFNM Portal V.8 — Network workspace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -16,14 +16,14 @@
 <div class="stars" id="stars"></div>
 
 <!-- CENTERED GLASS LOGIN / RESET REQUEST SCREEN -->
-<section class="login-screen" id="loginScreen" aria-label="เข้าสู่ระบบ BBFNM Portal">
+<section class="login-screen" id="loginScreen" aria-label="เข้าสู่ระบบ BBFNM Portal V.8">
   <div class="login-card">
     <div class="login-brand">
       <div class="login-logo" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/></svg>
       </div>
       <div>
-        <h1 class="login-title" id="authCardTitle">เข้าสู่ระบบ BBFNM Portal</h1>
+        <h1 class="login-title" id="authCardTitle">เข้าสู่ระบบ BBFNM Portal V.8</h1>
         <p class="login-sub" id="authCardSub">Network workspace · ยืนยันตัวตนเพื่อเข้าใช้งาน</p>
       </div>
     </div>
@@ -41,8 +41,8 @@
         <label class="field-label" for="loginPass">รหัสผ่าน (Password)</label>
         <div class="field-wrap">
           <input class="field-input" id="loginPass" name="password" type="password" placeholder="กรอกรหัสผ่าน" autocomplete="current-password" required>
-          <button type="button" class="pass-toggle" id="togglePassBtn" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">
-            <svg id="eyeIcon" viewBox="0 0 24 24">
+          <button type="button" class="pass-toggle" data-target-pass="loginPass" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">
+            <svg viewBox="0 0 24 24">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
@@ -83,7 +83,7 @@
 <!-- MAIN DASHBOARD SHELL -->
 <div class="app-shell locked" id="appShell">
   <!-- LEFT GLASS SIDEBAR -->
-  <aside class="sidebar collapsed" id="sidebar" aria-label="BBFNM Portal navigation">
+  <aside class="sidebar collapsed" id="sidebar" aria-label="BBFNM Portal V.8 navigation">
     <span class="band" id="band" aria-hidden="true"></span>
 
     <aside class="rail" id="rail" aria-label="Quick actions">
@@ -100,7 +100,7 @@
           <span class="ico i-leaf" data-i="leaf"></span>
           <span class="ico i-open" data-i="open"></span>
         </button>
-        <div class="brand"><b>BBFNM Portal</b><small>Network workspace</small></div>
+        <div class="brand"><b>BBFNM Portal V.8</b><small>Network workspace</small></div>
         <button class="collapse" id="collapse" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
       </div>
 
@@ -198,11 +198,11 @@
           </button>
           <div>
             <h1 class="content-title" id="contentTitle">หน้าหลัก</h1>
-            <p class="content-sub" id="contentSub">ภาพรวมระบบและสถานะการทำงานล่าสุด</p>
+            <p class="content-sub" id="contentSub">ภาพรวมระบบและสถานะการทำงานล่าสุด · V.8</p>
           </div>
         </div>
         <div class="content-head-right">
-          <span class="content-badge db-badge" id="contentBadge"><i class="db-dot" aria-hidden="true"></i><span>DB connected</span></span>
+          <span class="content-badge db-badge" id="contentBadge"><i class="db-dot" aria-hidden="true"></i><span>DB connected · V.8</span></span>
           <button type="button" class="fullscreen-btn" id="fullscreenBtn" aria-pressed="false" title="เต็มหน้าจอ">
             <svg id="fullscreenIcon" viewBox="0 0 24 24">
               <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
@@ -422,7 +422,7 @@
 
             <div class="cs-progress-wrap">
               <div class="cs-progress-meta">
-                <span>สถานะการเตรียมระบบ</span>
+                <span>สถานะการเตรียมระบบ · V.8</span>
                 <strong>รอเชื่อมต่อฐานข้อมูล</strong>
               </div>
               <div class="cs-progress-track">
@@ -538,7 +538,7 @@
       </span>
       <div>
         <h2 class="logout-title" id="empActionTitle">ยืนยันการทำรายการ</h2>
-        <p class="logout-sub" id="empActionSub">BBFNM Portal · Employee Management</p>
+        <p class="logout-sub" id="empActionSub">BBFNM Portal V.8 · Employee Management</p>
       </div>
     </div>
     <p class="logout-desc" id="empActionDesc">คุณต้องการดำเนินการกับข้อมูลพนักงานรายนี้ใช่หรือไม่</p>
@@ -569,7 +569,7 @@
       </span>
       <div>
         <h2 class="logout-title" id="newPasswordTitle">ตั้งรหัสผ่านใหม่</h2>
-        <p class="logout-sub">BBFNM Portal · กู้คืนบัญชีผู้ใช้งาน</p>
+        <p class="logout-sub">BBFNM Portal V.8 · กู้คืนบัญชีผู้ใช้งาน</p>
       </div>
     </div>
 
@@ -578,6 +578,9 @@
         <label class="field-label" for="newPassInput">รหัสผ่านใหม่</label>
         <div class="field-wrap">
           <input class="field-input" id="newPassInput" name="newPassword" type="password" placeholder="กรอกรหัสผ่านใหม่" autocomplete="new-password" required>
+          <button type="button" class="pass-toggle" data-target-pass="newPassInput" aria-label="แสดงหรือซ่อนรหัสผ่านใหม่" title="แสดง/ซ่อนรหัสผ่านใหม่">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
       </div>
 
@@ -612,6 +615,9 @@
         <label class="field-label" for="confirmPassInput">ยืนยันรหัสผ่านใหม่</label>
         <div class="field-wrap">
           <input class="field-input" id="confirmPassInput" name="confirmPassword" type="password" placeholder="กรอกรหัสผ่านใหม่อีกครั้ง" autocomplete="new-password" required>
+          <button type="button" class="pass-toggle" data-target-pass="confirmPassInput" aria-label="แสดงหรือซ่อนการยืนยันรหัสผ่าน" title="แสดง/ซ่อนการยืนยันรหัสผ่าน">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
       </div>
 
@@ -638,7 +644,7 @@
       </span>
       <div>
         <h2 class="logout-title" id="logoutTitle">ยืนยันการออกจากระบบ</h2>
-        <p class="logout-sub">BBFNM Portal · Network workspace</p>
+        <p class="logout-sub">BBFNM Portal V.8 · Network workspace</p>
       </div>
     </div>
     <p class="logout-desc">
