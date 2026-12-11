@@ -468,11 +468,20 @@ textarea {
   align-items: center;
 }
 
+/* จัดส่วนหัวตอนย่อให้โลโก้อยู่กึ่งกลางเป๊ะ และซ่อนปุ่มสลับที่ล้นขอบ */
 .sidebar.collapsed .sb-top {
   width: 100%;
   justify-content: center;
+  padding: 2px 0 6px;
 }
 
+.sidebar.collapsed .logo {
+  justify-content: center;
+  gap: 0;
+  transform-origin: center center;
+}
+
+.sidebar.collapsed #toggleSidebarBtn,
 .sidebar.collapsed .brand-txt,
 .sidebar.collapsed .nav-label,
 .sidebar.collapsed .chev,
@@ -483,21 +492,34 @@ textarea {
   display: none;
 }
 
+/* จัดรายการเมนูให้เป็นวงกลม/สี่เหลี่ยมสมมาตรกึ่งกลาง */
+.sidebar.collapsed .navs {
+  align-items: center;
+  padding-right: 0;
+}
+
 .sidebar.collapsed .nav {
   width: 44px;
   height: 44px;
   min-height: 44px;
   padding: 0;
   justify-content: center;
-  border-radius: 14px;
+  border-radius: 50%;
 }
 
+/* กล่อง Supabase และโปรไฟล์ด้านล่างให้อยู่กึ่งกลางพอดี */
 .sidebar.collapsed .pro {
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   justify-content: center;
-  border-radius: 16px;
+  border-radius: 15px;
+}
+
+.sidebar.collapsed .sb-logo-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
 }
 
 .sidebar.collapsed .me-row {
