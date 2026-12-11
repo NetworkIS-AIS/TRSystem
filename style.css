@@ -2161,3 +2161,11 @@ textarea {
     flex-shrink: 0;
   }
 }
+
+#employeeView .emp-table th:last-child,
+#employeeView .emp-table td:last-child {
+  min-width: 124px;
+  white-space: nowrap;
+  position: relative;
+  z-index: 1;
+}
