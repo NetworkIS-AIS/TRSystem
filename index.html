@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BBFMN Portal V.1.0 by P.Thapwarit · Liquid Glass</title>
+  <title>BBFMN Portal V.1.0 by P.Thapwarit · iOS 27 Liquid Glass</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- โหลดฟอนต์ทั้ง 6 ตัว: Prompt (ตั้งต้น), Sarabun, Kanit, Bai Jamjuree, IBM Plex Sans Thai, Noto Sans Thai -->
+  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
+  <!-- iOS 27 DARK SPACE & RIBBON BACKDROP -->
   <div class="space-backdrop" aria-hidden="true">
+    <div class="liquid-ribbon ribbon-1"></div>
+    <div class="liquid-ribbon ribbon-2"></div>
     <div class="nebula-orb orb-a"></div>
     <div class="nebula-orb orb-b"></div>
   </div>
@@ -23,7 +27,7 @@
     <div class="login-card vision-glass">
       <div>
         <h2 id="authCardTitle">เข้าสู่ระบบ BBFMN Portal V.1.0</h2>
-        <p id="authCardSub">by P.Thapwarit · Dark Space Liquid Glass</p>
+        <p id="authCardSub">by P.Thapwarit · iOS 27 Liquid Glass</p>
       </div>
 
       <form id="loginForm" class="login-form">
@@ -183,29 +187,89 @@
     </aside>
 
     <main class="main-area">
+      <!-- iOS 27 LIQUID GLASS TOP NAV (รวม Accent + Font เป็น Dropdown เดียว) -->
       <header class="topbar vision-glass">
         <div class="topbar-left">
           <button id="csBackHomeBtn" class="icon-btn" type="button" title="กลับแดชบอร์ดภาพรวม">
             <span data-i="home"></span>
           </button>
-          <div>
+          <div class="topbar-heading">
             <h1 id="contentTitle">แดชบอร์ดภาพรวม</h1>
-            <p id="contentSub">BBFMN Portal V.1.0 by P.Thapwarit · Liquid Glass &amp; visionOS</p>
+            <p id="contentSub">BBFMN Portal V.1.0 by P.Thapwarit · iOS 27 Liquid Glass</p>
           </div>
+
+          <!-- iOS 27 Quick Nav Tabs -->
+          <nav class="top-tabs" aria-label="ทางลัดด่วน">
+            <button type="button" class="top-tab is-active" data-top-jump="แดชบอร์ดภาพรวม">ภาพรวม</button>
+            <button type="button" class="top-tab" data-top-jump="อุปกรณ์คงเหลือ">คลังอุปกรณ์</button>
+            <button type="button" class="top-tab" data-top-jump="เบิก-ยืม-คืน">เบิก-ยืม</button>
+            <button type="button" class="top-tab" data-top-jump="ประวัติเบิก-ยืม-คืน">ประวัติ</button>
+          </nav>
         </div>
 
         <div class="topbar-right">
-          <!-- ONE ACCENT SWITCHER (เปลี่ยนสี Accent เดียวทั้งระบบ) -->
-          <div id="accentPicker" class="accent-picker" role="group" aria-label="เลือกสี Accent หลัก">
-            <span>Accent</span>
-            <button type="button" class="accent-swatch is-selected" data-accent="#5ba4ff" data-accent-name="Cosmic Blue" style="--sw-color:#5ba4ff;" title="Cosmic Blue"></button>
-            <button type="button" class="accent-swatch" data-accent="#38bdf8" data-accent-name="vision Cyan" style="--sw-color:#38bdf8;" title="vision Cyan"></button>
-            <button type="button" class="accent-swatch" data-accent="#a78bfa" data-accent-name="Nebula Violet" style="--sw-color:#a78bfa;" title="Nebula Violet"></button>
-            <button type="button" class="accent-swatch" data-accent="#34d399" data-accent-name="Aurora Mint" style="--sw-color:#34d399;" title="Aurora Mint"></button>
-            <button type="button" class="accent-swatch" data-accent="#fb923c" data-accent-name="Solar Amber" style="--sw-color:#fb923c;" title="Solar Amber"></button>
+          <!-- UNIFIED APPEARANCE DROPDOWN (Accent + Font ในปุ่มเดียว) -->
+          <div id="appearanceDropdownWrap" class="appearance-wrap">
+            <button id="appearanceToggleBtn" class="top-btn appearance-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+              <span class="accent-dot-preview" aria-hidden="true"></span>
+              <span id="appearanceBtnLabel">ธีม &amp; ฟอนต์ · Prompt</span>
+              <span class="dd-chev" data-i="chevD"></span>
+            </button>
+
+            <div id="appearanceMenu" class="appearance-menu vision-glass" role="menu" aria-label="ตั้งค่าสี Accent และฟอนต์">
+              <div class="dd-section">
+                <div class="dd-title">
+                  <span>One Accent Color</span>
+                  <strong id="activeAccentName">Cosmic Blue</strong>
+                </div>
+                <div id="accentPicker" class="accent-grid">
+                  <button type="button" class="accent-swatch is-selected" data-accent="#5ba4ff" data-accent-name="Cosmic Blue" style="--sw-color:#5ba4ff;" title="Cosmic Blue"></button>
+                  <button type="button" class="accent-swatch" data-accent="#38bdf8" data-accent-name="vision Cyan" style="--sw-color:#38bdf8;" title="vision Cyan"></button>
+                  <button type="button" class="accent-swatch" data-accent="#a78bfa" data-accent-name="Nebula Violet" style="--sw-color:#a78bfa;" title="Nebula Violet"></button>
+                  <button type="button" class="accent-swatch" data-accent="#34d399" data-accent-name="Aurora Mint" style="--sw-color:#34d399;" title="Aurora Mint"></button>
+                  <button type="button" class="accent-swatch" data-accent="#fb923c" data-accent-name="Solar Amber" style="--sw-color:#fb923c;" title="Solar Amber"></button>
+                  <button type="button" class="accent-swatch" data-accent="#f472b6" data-accent-name="iOS Coral Pink" style="--sw-color:#f472b6;" title="iOS Coral Pink"></button>
+                </div>
+              </div>
+
+              <div class="dd-divider"></div>
+
+              <div class="dd-section">
+                <div class="dd-title">
+                  <span>แบบอักษร (Font Family)</span>
+                  <strong id="activeFontName">Prompt</strong>
+                </div>
+                <div id="fontPicker" class="font-list">
+                  <button type="button" class="font-option is-selected" data-font="Prompt" style="font-family:'Prompt',sans-serif;">
+                    <span>Prompt (ค่าเริ่มต้น)</span>
+                    <small>Aa กขค</small>
+                  </button>
+                  <button type="button" class="font-option" data-font="Sarabun" style="font-family:'Sarabun',sans-serif;">
+                    <span>Sarabun</span>
+                    <small>Aa กขค</small>
+                  </button>
+                  <button type="button" class="font-option" data-font="Kanit" style="font-family:'Kanit',sans-serif;">
+                    <span>Kanit</span>
+                    <small>Aa กขค</small>
+                  </button>
+                  <button type="button" class="font-option" data-font="Bai Jamjuree" style="font-family:'Bai Jamjuree',sans-serif;">
+                    <span>Bai Jamjuree</span>
+                    <small>Aa กขค</small>
+                  </button>
+                  <button type="button" class="font-option" data-font="IBM Plex Sans Thai" style="font-family:'IBM Plex Sans Thai',sans-serif;">
+                    <span>IBM Plex Sans Thai</span>
+                    <small>Aa กขค</small>
+                  </button>
+                  <button type="button" class="font-option" data-font="Noto Sans Thai" style="font-family:'Noto Sans Thai',sans-serif;">
+                    <span>Noto Sans Thai</span>
+                    <small>Aa กขค</small>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <button id="fullscreenBtn" class="top-btn" type="button" aria-pressed="false">
+          <button id="fullscreenBtn" class="top-btn" type="button" aria-pressed="false" title="เต็มหน้าจอ">
             <svg id="fullscreenIcon" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
             <span id="fullscreenLabel">Full screen</span>
           </button>
@@ -241,7 +305,7 @@
 
         <div class="charts-grid">
           <div class="chart-card vision-glass">
-            <h3>สัดส่วนสถานะงานระบบ (visionOS 3D Donut)</h3>
+            <h3>สัดส่วนสถานะงานระบบ (Liquid Glass 3D)</h3>
             <div class="chart-canvas-wrap" style="display:grid;place-items:center;">
               <svg id="donut3dSvg" viewBox="0 0 320 230" style="width:100%;max-width:340px;height:225px;"></svg>
             </div>
@@ -515,22 +579,7 @@
             </div>
             <div style="display:flex;gap:8px;">
               <button id="empRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรช</button>
-              <button id="empAddBtn" type="button" class="emp-btn-primary">+ เพิ่มพนักงาน</button>
             </div>
-          </div>
-          <div class="emp-filter-row" style="margin-top:12px;">
-            <div class="emp-search-box">
-              <span data-i="search"></span>
-              <input id="empSearchInput" type="search" placeholder="ค้นหา emp_id, ชื่อ, อีเมล, Section..." />
-            </div>
-            <select id="empSectionFilter" class="emp-select" style="max-width:200px;">
-              <option value="">ทุก Section</option>
-            </select>
-            <select id="empStatusFilter" class="emp-select" style="max-width:160px;">
-              <option value="all">ทุกสถานะ</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
           </div>
         </div>
 
@@ -546,7 +595,6 @@
                   <th>Location</th>
                   <th>Role</th>
                   <th>Status</th>
-                  <th>จัดการ</th>
                 </tr>
               </thead>
               <tbody id="empTableBody"></tbody>
