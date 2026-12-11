@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050a16">
+<title>BBFNM Portal — Network workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="sky"></div>
+<div class="stars" id="stars"></div>
+
+<!-- CENTERED GLASS LOGIN / RESET REQUEST SCREEN -->
+<section class="login-screen" id="loginScreen" aria-label="เข้าสู่ระบบ BBFNM Portal">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5.2 14.2C4.4 9.6 8.6 5.2 19 4.6c.4 9.6-3.6 14.6-9.4 14.6-2.3 0-4.1-1.9-4.4-5z"/><path d="M4.5 20.2c2.5-5.2 6-8.8 11-11.4"/></svg>
+      </div>
+      <div>
+        <h1 class="login-title" id="authCardTitle">เข้าสู่ระบบ BBFNM Portal</h1>
+        <p class="login-sub" id="authCardSub">Network workspace · ยืนยันตัวตนเพื่อเข้าใช้งาน</p>
+      </div>
+    </div>
+
+    <!-- มุมมองเข้าสู่ระบบ -->
+    <form class="login-form" id="loginForm" novalidate>
+      <div class="field-group">
+        <label class="field-label" for="loginUser">อีเมลผู้ใช้งาน (Email)</label>
+        <div class="field-wrap">
+          <input class="field-input" id="loginUser" name="username" type="email" placeholder="กรอกอีเมลผู้ใช้งาน" autocomplete="username" required>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="loginPass">รหัสผ่าน (Password)</label>
+        <div class="field-wrap">
+          <input class="field-input" id="loginPass" name="password" type="password" placeholder="กรอกรหัสผ่าน" autocomplete="current-password" required>
+          <button type="button" class="pass-toggle" id="togglePassBtn" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">
+            <svg id="eyeIcon" viewBox="0 0 24 24">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-link-row">
+        <button type="button" class="auth-link-btn" id="openResetViewBtn">ลืมรหัสผ่าน?</button>
+      </div>
+
+      <div class="login-error" id="loginError" role="alert">อีเมลหรือรหัสผ่านไม่ถูกต้อง</div>
+
+      <button type="submit" class="login-submit">เข้าสู่ระบบ</button>
+    </form>
+
+    <!-- มุมมองหน้าส่งลิงก์ Reset Password -->
+    <form class="login-form" id="resetRequestForm" style="display:none;" novalidate>
+      <div class="field-group">
+        <label class="field-label" for="resetEmail">อีเมลสำหรับรับลิงก์รีเซ็ตรหัสผ่าน</label>
+        <div class="field-wrap">
+          <input class="field-input" id="resetEmail" name="resetEmail" type="email" placeholder="กรอกอีเมลบัญชีของคุณ" autocomplete="email" required>
+        </div>
+      </div>
+
+      <div class="login-error" id="resetRequestError" role="alert"></div>
+      <div class="auth-success" id="resetRequestSuccess" role="status"></div>
+
+      <button type="submit" class="login-submit" id="sendResetLinkBtn">ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
+
+      <div class="auth-link-row center">
+        <button type="button" class="auth-link-btn" id="backToLoginBtn">กลับไปหน้าเข้าสู่ระบบ</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- MAIN DASHBOARD SHELL -->
+<div class="app-shell locked" id="appShell">
+  <!-- LEFT GLASS SIDEBAR -->
+  <aside class="sidebar collapsed" id="sidebar" aria-label="BBFNM Portal navigation">
+    <span class="band" id="band" aria-hidden="true"></span>
+
+    <aside class="rail" id="rail" aria-label="Quick actions">
+      <div class="rail-in">
+        <div id="railBtns" style="display:contents"></div>
+        <span class="rlabel" id="railLabel">หน้าหลัก</span>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <div class="top">
+        <button class="dock logo" id="logo" data-tip="Expand" data-kbd="⌘B" aria-label="Expand BBFNM Portal sidebar">
+          <span class="face"></span>
+          <span class="ico i-leaf" data-i="leaf"></span>
+          <span class="ico i-open" data-i="open"></span>
+        </button>
+        <div class="brand"><b>BBFNM Portal</b><small>Network workspace</small></div>
+        <button class="collapse" id="collapse" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
+      </div>
+
+      <nav class="navs" id="navs" aria-label="Main menu">
+        <button class="dock nav on" data-page="หน้าหลัก" data-tip="หน้าหลัก" aria-current="page"><span class="face"></span><span class="ico" data-i="home"></span><span class="lbl">หน้าหลัก</span></button>
+        <div>
+          <button class="dock nav" id="inventoryBtn" data-page="คลังอุปกรณ์" data-tip="คลังอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">คลังอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="inventorySub"><div><button data-sub="เบิก-ยืม-คืน">เบิก-ยืม-คืน</button><button data-sub="ประวัติเบิก-ยืม-คืน">ประวัติเบิก-ยืม-คืน</button><button data-sub="เพิ่มอุปกรณ์ในคลัง">เพิ่มอุปกรณ์ในคลัง</button><button data-sub="อุปกรณ์คงเหลือ">อุปกรณ์คงเหลือ</button></div></div>
+        </div>
+        <div>
+          <button class="dock nav" id="repairBtn" data-page="ระบบส่งซ่อม" data-tip="ระบบส่งซ่อม" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">ระบบส่งซ่อม</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="repairSub"><div><button data-sub="สร้างใบส่งซ่อม">สร้างใบส่งซ่อม</button><button data-sub="ประวัติซ่อม">ประวัติซ่อม</button></div></div>
+        </div>
+        <div>
+          <button class="dock nav" id="holderBtn" data-page="ทรัพย์สินถือครอง" data-tip="ทรัพย์สินถือครอง" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="analyze"></span><span class="lbl">ทรัพย์สินถือครอง</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="holderSub"><div><button data-sub="สร้างใบถือครองทรัพย์สิน">สร้างใบถือครองทรัพย์สิน</button><button data-sub="ประวัติการถือครอง">ประวัติการถือครอง</button></div></div>
+        </div>
+        <div>
+          <button class="dock nav" id="dismantleBtn" data-page="รื้อถอนอุปกรณ์" data-tip="รื้อถอนอุปกรณ์" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="reduce"></span><span class="lbl">รื้อถอนอุปกรณ์</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="dismantleSub"><div><button data-sub="สร้างใบรื้อถอนอุปกรณ์">สร้างใบรื้อถอนอุปกรณ์</button><button data-sub="ประวัติการรื้อถอน">ประวัติการรื้อถอน</button></div></div>
+        </div>
+        <div>
+          <button class="dock nav" id="maintenanceBtn" data-page="การบำรุงรักษา" data-tip="การบำรุงรักษา" aria-expanded="false" style="width:100%"><span class="face"></span><span class="ico" data-i="measure"></span><span class="lbl">การบำรุงรักษา</span><span class="caret" data-i="chevD"></span></button>
+          <div class="sub" id="maintenanceSub"><div><button data-sub="เครื่องปรับอากาศ">เครื่องปรับอากาศ</button><button data-sub="สารทำความเย็น">สารทำความเย็น</button><button data-sub="เครื่องปั่นไฟ">เครื่องปั่นไฟ</button><button data-sub="ถังดับเพลิง">ถังดับเพลิง</button></div></div>
+        </div>
+        <button class="dock nav" data-page="รายงาน" data-tip="รายงาน"><span class="face"></span><span class="ico" data-i="report"></span><span class="lbl">รายงาน</span><span class="bdot"></span><span class="count">3</span></button>
+
+        <hr class="hair" aria-hidden="true">
+
+        <div>
+          <button class="dock nav data-mgmt-nav" id="dataMgmtBtn" data-page="จัดการข้อมูล" data-tip="จัดการข้อมูล" aria-expanded="false" style="width:100%">
+            <span class="face"></span>
+            <span class="ico" data-i="database"></span>
+            <span class="lbl data-mgmt-lbl">จัดการข้อมูล</span>
+            <span class="caret" data-i="chevD"></span>
+          </button>
+          <div class="sub" id="dataMgmtSub">
+            <div>
+              <button data-sub="ข้อมูลพนักงาน">ข้อมูลพนักงาน</button>
+              <button data-sub="ข้อมูลทรัพย์สิน">ข้อมูลทรัพย์สิน</button>
+              <button data-sub="ข้อมูลคลังสินค้า">ข้อมูลคลังสินค้า</button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div class="bottom">
+        <div class="pro" id="pro" data-tip="File storage · 0.00 / 1.0 GB (0.0% used)">
+          <span class="ring">
+            <svg class="r" viewBox="0 0 44 44">
+              <defs>
+                <linearGradient id="amb" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#3ecf8e"/>
+                  <stop offset="1" stop-color="#16a34a"/>
+                </linearGradient>
+              </defs>
+              <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="3"/>
+              <circle cx="22" cy="22" r="19" fill="none" stroke="url(#amb)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 119.4"/>
+            </svg>
+            <svg class="c" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M13.5 2.4c.3-.4.9-.1.9.4v7.1h6.4c.5 0 .8.6.5 1l-8.8 10.7c-.3.4-.9.1-.9-.4v-7.1H4.7c-.5 0-.8-.6-.5-1L13.5 2.4z"/>
+            </svg>
+          </span>
+          <span class="pro-copy">
+            <b id="storageTitle">File storage</b>
+            <small id="storageMeta">0.00 / 1.0 GB (0.0% used)</small>
+          </span>
+        </div>
+
+        <hr class="hair">
+
+        <div class="me-row" id="meRow">
+          <button type="button" class="me" id="me" data-tip="ผู้ใช้งาน" aria-haspopup="true" aria-expanded="false" aria-label="Open profile menu">
+            <span class="avatar">US<i></i></span>
+            <span class="me-copy">
+              <b id="currentUserName">ผู้ใช้งาน</b>
+              <small id="currentUserRole">STAFF</small>
+            </span>
+          </button>
+          <button type="button" class="dots-btn" id="meDotsBtn" aria-haspopup="true" aria-expanded="false" aria-label="Open account actions" title="ตัวเลือกบัญชี">
+            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- RIGHT GLASS CONTENT FRAME -->
+  <main class="content-frame" id="contentFrame" aria-label="Workspace content">
+    <div class="content-inner">
+      <header class="content-head">
+        <div class="content-head-left">
+          <button type="button" class="toggle-pill" id="toggleSidebarBtn" title="ย่อ/ขยายเมนูด้านซ้าย (⌘B)" aria-label="Toggle sidebar">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+          </button>
+          <div>
+            <h1 class="content-title" id="contentTitle">หน้าหลัก</h1>
+            <p class="content-sub" id="contentSub">ภาพรวมระบบและสถานะการทำงานล่าสุด</p>
+          </div>
+        </div>
+        <div class="content-head-right">
+          <span class="content-badge db-badge" id="contentBadge"><i class="db-dot" aria-hidden="true"></i><span>DB connected</span></span>
+          <button type="button" class="fullscreen-btn" id="fullscreenBtn" aria-pressed="false" title="เต็มหน้าจอ">
+            <svg id="fullscreenIcon" viewBox="0 0 24 24">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+              <path d="M16 3h3a2 2 0 0 1 2 2v3"/>
+              <path d="M8 21H5a2 2 0 0 1-2-2v-3"/>
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+            </svg>
+            <span id="fullscreenLabel">Full screen</span>
+          </button>
+          <button type="button" class="logout-top-btn" id="logoutTopBtn" title="ออกจากระบบ">
+            <svg viewBox="0 0 24 24">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Exit</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content-body" id="contentBody">
+        <!-- HOME VIEW -->
+        <div id="homeView" style="display:flex;flex-direction:column;gap:14px;flex:1 1 auto;min-height:0;">
+          <div class="home-kpi-grid">
+            <div class="kpi-card c-blue">
+              <div class="kpi-top">
+                <span class="kpi-label">ใบส่งซ่อมทั้งหมด</span>
+                <span class="kpi-pill">Repair</span>
+              </div>
+              <div class="kpi-value">42 รายการ</div>
+              <div class="kpi-meta">กำลังดำเนินการ 7 รายการ · เสร็จสิ้น 35</div>
+            </div>
+            <div class="kpi-card c-green">
+              <div class="kpi-top">
+                <span class="kpi-label">เปลี่ยนผู้ถือครอง</span>
+                <span class="kpi-pill">Transfer</span>
+              </div>
+              <div class="kpi-value">28 รายการ</div>
+              <div class="kpi-meta">อนุมัติครบถ้วนเดือนนี้ +14%</div>
+            </div>
+            <div class="kpi-card c-amber">
+              <div class="kpi-top">
+                <span class="kpi-label">รื้อถอนอุปกรณ์</span>
+                <span class="kpi-pill">Dismantle</span>
+              </div>
+              <div class="kpi-value">16 รายการ</div>
+              <div class="kpi-meta">รออนุมัติ 4 รายการ · เสร็จสิ้น 12</div>
+            </div>
+            <div class="kpi-card c-rose">
+              <div class="kpi-top">
+                <span class="kpi-label">รายงานรอดำเนินการ</span>
+                <span class="kpi-pill">3 ฉบับ</span>
+              </div>
+              <div class="kpi-value">3 รายการ</div>
+              <div class="kpi-meta">รอตรวจสอบสรุปประจำสัปดาห์</div>
+            </div>
+          </div>
+
+          <div class="home-charts-grid">
+            <section class="chart-panel" aria-label="3D Donut Chart">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">สัดส่วนหมวดหมู่ (3D Donut)</h2>
+                  <p class="chart-sub">แยกตามกลุ่มงานหลักพร้อมตัวชี้สัดส่วน</p>
+                </div>
+                <span class="content-badge">3D Donut</span>
+              </div>
+              <div class="donut-3d-wrap">
+                <div class="donut-3d-canvas">
+                  <svg class="donut-3d-svg" id="donut3dSvg" viewBox="0 0 340 245" aria-label="แผนภูมิโดนัท 3 มิติ"></svg>
+                </div>
+                <div class="donut-side-list" id="donutSideList">
+                  <div class="donut-row" style="--c-main:#4a90f0">
+                    <i class="donut-swatch"></i><span class="donut-name">ส่งซ่อม</span>
+                  </div>
+                  <div class="donut-row" style="--c-main:#34d399">
+                    <i class="donut-swatch"></i><span class="donut-name">ผู้ถือครอง</span>
+                  </div>
+                  <div class="donut-row" style="--c-main:#f1b94a">
+                    <i class="donut-swatch"></i><span class="donut-name">รื้อถอนอุปกรณ์</span>
+                  </div>
+                  <div class="donut-row" style="--c-main:#f472b6">
+                    <i class="donut-swatch"></i><span class="donut-name">Report</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="chart-panel" aria-label="Bar Graph">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">สถิติรายเดือน (Bar Graph)</h2>
+                  <p class="chart-sub">เปรียบเทียบใบส่งซ่อมและการเปลี่ยนผู้ถือครอง</p>
+                </div>
+                <span class="content-badge">ม.ค. – มิ.ย.</span>
+              </div>
+              <div class="bar-wrap">
+                <canvas id="homeBarChart"></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- EMPLOYEE MANAGEMENT VIEW (ข้อมูลพนักงาน) -->
+        <div id="employeeView" class="emp-view" style="display:none;">
+          <div class="emp-kpi-grid">
+            <button type="button" class="emp-kpi-card is-active" data-emp-filter-card="all">
+              <span class="emp-kpi-label">พนักงานทั้งหมด</span>
+              <strong class="emp-kpi-val" id="empKpiTotal">0</strong>
+              <span class="emp-kpi-sub">คลิกเพื่อดูทั้งหมด</span>
+            </button>
+            <button type="button" class="emp-kpi-card c-ok" data-emp-filter-card="active">
+              <span class="emp-kpi-label">พร้อมใช้งาน (Active)</span>
+              <strong class="emp-kpi-val" id="empKpiActive">0</strong>
+              <span class="emp-kpi-sub">สถานะเปิดใช้งาน</span>
+            </button>
+            <button type="button" class="emp-kpi-card c-warn" data-emp-filter-card="inactive">
+              <span class="emp-kpi-label">ระงับ / พ้นสภาพ</span>
+              <strong class="emp-kpi-val" id="empKpiInactive">0</strong>
+              <span class="emp-kpi-sub">สถานะปิดใช้งาน</span>
+            </button>
+            <button type="button" class="emp-kpi-card c-info" data-emp-filter-card="admin">
+              <span class="emp-kpi-label">ผู้ดูแลระบบ (Admin)</span>
+              <strong class="emp-kpi-val" id="empKpiAdmin">0</strong>
+              <span class="emp-kpi-sub">สิทธิ์จัดการข้อมูล</span>
+            </button>
+          </div>
+
+          <div class="emp-toolbar">
+            <div class="emp-search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+              </svg>
+              <input type="search" id="empSearchInput" class="emp-input" placeholder="ค้นหารหัส, ชื่อไทย/อังกฤษ, อีเมล, สังกัด, พื้นที่...">
+            </div>
+
+            <div class="emp-filters">
+              <select id="empSectionFilter" class="emp-select" aria-label="กรองตาม Section">
+                <option value="">ทุก Section</option>
+              </select>
+              <select id="empStatusFilter" class="emp-select" aria-label="กรองตามสถานะ">
+                <option value="all">ทุกสถานะ</option>
+                <option value="active">Active (ใช้งาน)</option>
+                <option value="inactive">Inactive (ระงับ)</option>
+              </select>
+              <button type="button" class="emp-btn-ghost" id="empRefreshBtn" title="รีเฟรชข้อมูลพนักงาน">
+                <svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 12.5a8 8 0 0 0 14 4.6l2-2.1"/><path d="M20 19.5V15h-4.5"/></svg>
+                <span>รีเฟรช</span>
+              </button>
+              <button type="button" class="emp-btn-primary" id="empAddBtn" data-admin-only="true">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                <span>เพิ่มพนักงาน</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="emp-role-banner" id="empRoleBanner">
+            กำลังตรวจสอบสิทธิ์ผู้ใช้งาน...
+          </div>
+
+          <div class="emp-table-wrap">
+            <table class="emp-table" aria-label="ตารางรายชื่อพนักงาน">
+              <thead>
+                <tr>
+                  <th>รหัส (EMP ID)</th>
+                  <th>พนักงาน</th>
+                  <th>ติดต่อ</th>
+                  <th>Section / Team</th>
+                  <th>พื้นที่ (Location)</th>
+                  <th>Role</th>
+                  <th>สถานะ</th>
+                  <th class="th-actions">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="empTableBody">
+                <tr>
+                  <td colspan="8" class="emp-empty-cell">กำลังโหลดข้อมูลพนักงาน...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="emp-pagination" id="empPagination">
+            <span class="emp-page-info" id="empPageInfo">แสดง 0 รายการ</span>
+            <div class="emp-page-controls">
+              <button type="button" class="emp-page-btn" id="empPrevPageBtn" disabled>ก่อนหน้า</button>
+              <span class="emp-page-num" id="empPageNum">หน้า 1 / 1</span>
+              <button type="button" class="emp-page-btn" id="empNextPageBtn" disabled>ถัดไป</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OTHER PAGES (UNDER CONSTRUCTION / COMING SOON) -->
+        <div id="otherView" class="coming-soon-view" style="display:none;">
+          <div class="cs-card">
+            <div class="cs-graphic" aria-hidden="true">
+              <svg viewBox="0 0 120 84">
+                <defs>
+                  <linearGradient id="csGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#7dd3fc"/>
+                    <stop offset="55%" stop-color="#4a90f0"/>
+                    <stop offset="100%" stop-color="#34d399"/>
+                  </linearGradient>
+                </defs>
+                <polygon points="60,8 96,28 96,56 60,76 24,56 24,28" fill="rgba(74,144,240,.12)" stroke="url(#csGrad)" stroke-width="2.2"/>
+                <polygon points="60,22 82,34 82,50 60,62 38,50 38,34" fill="rgba(52,211,153,.12)" stroke="rgba(176,206,255,.5)" stroke-width="1.5"/>
+                <line x1="60" y1="8" x2="60" y2="22" stroke="#7dd3fc" stroke-width="1.8"/>
+                <line x1="96" y1="28" x2="82" y2="34" stroke="#7dd3fc" stroke-width="1.8"/>
+                <line x1="24" y1="28" x2="38" y2="34" stroke="#7dd3fc" stroke-width="1.8"/>
+                <circle cx="60" cy="42" r="6.5" fill="#34d399"/>
+              </svg>
+            </div>
+
+            <div class="cs-glass-banner">UNDER CONSTRUCTION · COMING SOON</div>
+
+            <h2 class="cs-title" id="otherViewTitle">ประวัติเบิก-ยืม-คืน</h2>
+
+            <div class="cs-progress-wrap">
+              <div class="cs-progress-meta">
+                <span>สถานะการเตรียมระบบ</span>
+                <strong>รอเชื่อมต่อฐานข้อมูล</strong>
+              </div>
+              <div class="cs-progress-track">
+                <div class="cs-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="cs-tags">
+              <span class="cs-tag">Database Schema</span>
+              <span class="cs-tag">Form &amp; Workflow</span>
+              <span class="cs-tag">History &amp; Logs</span>
+            </div>
+
+            <button type="button" class="cs-back-btn" id="csBackHomeBtn">กลับหน้าหลัก</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- SLIDE-OVER DRAWER FOR EMPLOYEE CREATE / EDIT -->
+<div class="emp-drawer-backdrop" id="empDrawerBackdrop" aria-hidden="true">
+  <aside class="emp-drawer" id="empDrawer" role="dialog" aria-modal="true" aria-labelledby="empDrawerTitle">
+    <div class="emp-drawer-head">
+      <div>
+        <h2 class="emp-drawer-title" id="empDrawerTitle">เพิ่มข้อมูลพนักงาน</h2>
+        <p class="emp-drawer-sub" id="empDrawerSub">กรอกข้อมูลให้ครบถ้วนตามโครงสร้างตาราง employees</p>
+      </div>
+      <button type="button" class="emp-drawer-close" id="empDrawerCloseBtn" aria-label="ปิดหน้าต่างฟอร์ม">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form class="emp-drawer-form" id="empForm" novalidate>
+      <div class="emp-form-grid">
+        <div class="field-group">
+          <label class="field-label" for="empIdInput">รหัสพนักงาน (emp_id) *</label>
+          <input class="field-input emp-field" id="empIdInput" name="emp_id" type="text" placeholder="เช่น EMP001" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empRoleInput">บทบาท (role) *</label>
+          <select class="field-input emp-field" id="empRoleInput" name="role" required>
+            <option value="employee">employee</option>
+            <option value="staff">staff</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empFullnameThInput">ชื่อ-นามสกุล (ภาษาไทย) *</label>
+          <input class="field-input emp-field" id="empFullnameThInput" name="fullname_th" type="text" placeholder="เช่น สมชาย ใจดี" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empFullnameEnInput">ชื่อ-นามสกุล (ภาษาอังกฤษ)</label>
+          <input class="field-input emp-field" id="empFullnameEnInput" name="fullname_en" type="text" placeholder="เช่น Somchai Jaidee">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empEmailInput">อีเมล (email) *</label>
+          <input class="field-input emp-field" id="empEmailInput" name="email" type="email" placeholder="name@company.com" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empPhoneInput">เบอร์โทรศัพท์ (phone)</label>
+          <input class="field-input emp-field" id="empPhoneInput" name="phone" type="text" placeholder="เช่น 08x-xxx-xxxx">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empSectionInput">Section</label>
+          <input class="field-input emp-field" id="empSectionInput" name="section" type="text" placeholder="เช่น Network Operations">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empTeamInput">Team</label>
+          <input class="field-input emp-field" id="empTeamInput" name="team" type="text" placeholder="เช่น BBFNM East">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empLocationIdInput">รหัสพื้นที่ (location_id)</label>
+          <input class="field-input emp-field" id="empLocationIdInput" name="location_id" type="text" placeholder="เช่น LOC-01">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="empLocationNameInput">ชื่อพื้นที่ (location_name)</label>
+          <input class="field-input emp-field" id="empLocationNameInput" name="location_name" type="text" placeholder="เช่น ลาดกระบัง / กรุงเทพ">
+        </div>
+      </div>
+
+      <label class="emp-switch-row">
+        <input type="checkbox" id="empIsActiveInput" name="is_active" checked>
+        <span>เปิดใช้งานบัญชีพนักงาน (is_active = true)</span>
+      </label>
+
+      <div class="login-error" id="empFormError" role="alert"></div>
+
+      <div class="emp-drawer-actions">
+        <button type="button" class="btn-cancel" id="empDrawerCancelBtn">ยกเลิก</button>
+        <button type="submit" class="login-submit" id="empFormSaveBtn" style="height:38px;padding:0 20px;margin-top:0;">บันทึกข้อมูล</button>
+      </div>
+    </form>
+  </aside>
+</div>
+
+<!-- CONFIRM EMPLOYEE STATUS / DELETE MODAL -->
+<div class="modal-backdrop" id="empActionModal" role="dialog" aria-modal="true" aria-labelledby="empActionTitle" aria-hidden="true">
+  <div class="logout-modal">
+    <div class="logout-top">
+      <span class="logout-icon recovery-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 1.8 18.5a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      </span>
+      <div>
+        <h2 class="logout-title" id="empActionTitle">ยืนยันการทำรายการ</h2>
+        <p class="logout-sub" id="empActionSub">BBFNM Portal · Employee Management</p>
+      </div>
+    </div>
+    <p class="logout-desc" id="empActionDesc">คุณต้องการดำเนินการกับข้อมูลพนักงานรายนี้ใช่หรือไม่</p>
+    <div class="logout-actions">
+      <button type="button" class="btn-cancel" id="empActionCancelBtn">ยกเลิก</button>
+      <button type="button" class="btn-confirm-logout" id="empActionConfirmBtn">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="pop" id="pop" role="menu">
+  <div class="who"><span class="av">US</span><div><b id="popUserName">ผู้ใช้งาน</b><small id="popUserSub">STAFF · Online</small></div></div>
+  <button type="button" data-pop="Profile">Profile</button>
+  <button type="button" data-pop="Settings">Settings</button>
+  <button type="button" id="popSignOutBtn" data-pop="Sign out" class="danger">Sign out</button>
+</div>
+
+<!-- SET NEW PASSWORD MODAL (RECOVERY LINK) -->
+<div class="modal-backdrop" id="newPasswordModal" role="dialog" aria-modal="true" aria-labelledby="newPasswordTitle" aria-hidden="true">
+  <div class="logout-modal">
+    <div class="logout-top">
+      <span class="logout-icon recovery-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </span>
+      <div>
+        <h2 class="logout-title" id="newPasswordTitle">ตั้งรหัสผ่านใหม่</h2>
+        <p class="logout-sub">BBFNM Portal · กู้คืนบัญชีผู้ใช้งาน</p>
+      </div>
+    </div>
+
+    <form class="login-form" id="newPasswordForm" novalidate>
+      <div class="field-group">
+        <label class="field-label" for="newPassInput">รหัสผ่านใหม่</label>
+        <div class="field-wrap">
+          <input class="field-input" id="newPassInput" name="newPassword" type="password" placeholder="กรอกรหัสผ่านใหม่" autocomplete="new-password" required>
+        </div>
+      </div>
+
+      <ul class="pass-policy-list" id="passPolicyList" aria-label="เงื่อนไขการตั้งรหัสผ่านใหม่">
+        <li class="pass-policy-item" data-policy="case">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>มีตัวพิมพ์ใหญ่และพิมพ์เล็กภาษาอังกฤษอย่างน้อย 1 ตัว</span>
+        </li>
+        <li class="pass-policy-item" data-policy="digit">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>มีตัวเลข และไม่ซ้ำกันเกิน 2 ตัว ไม่เรียงเลข (เช่น 1234)</span>
+        </li>
+        <li class="pass-policy-item" data-policy="special">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>มีอักขระพิเศษอย่างน้อย 1 ตัว</span>
+        </li>
+        <li class="pass-policy-item" data-policy="length">
+          <span class="policy-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span>ความยาวไม่น้อยกว่า 8 ตัวอักษร</span>
+        </li>
+      </ul>
+
+      <div class="field-group">
+        <label class="field-label" for="confirmPassInput">ยืนยันรหัสผ่านใหม่</label>
+        <div class="field-wrap">
+          <input class="field-input" id="confirmPassInput" name="confirmPassword" type="password" placeholder="กรอกรหัสผ่านใหม่อีกครั้ง" autocomplete="new-password" required>
+        </div>
+      </div>
+
+      <div class="login-error" id="newPasswordError" role="alert"></div>
+
+      <div class="logout-actions" style="margin-top:4px;">
+        <button type="button" class="btn-cancel" id="cancelNewPassBtn">ยกเลิก</button>
+        <button type="submit" class="login-submit" id="saveNewPassBtn" style="height:36px;padding:0 18px;margin-top:0;" disabled>บันทึกรหัสผ่านใหม่</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- LOGOUT CONFIRMATION MODAL -->
+<div class="modal-backdrop" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle" aria-hidden="true">
+  <div class="logout-modal">
+    <div class="logout-top">
+      <span class="logout-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </span>
+      <div>
+        <h2 class="logout-title" id="logoutTitle">ยืนยันการออกจากระบบ</h2>
+        <p class="logout-sub">BBFNM Portal · Network workspace</p>
+      </div>
+    </div>
+    <p class="logout-desc">
+      ต้องการออกจากระบบเซสชันปัจจุบันใช่หรือไม่ ระบบจะกลับไปยังหน้าเข้าสู่ระบบทันที
+    </p>
+    <div class="logout-actions">
+      <button type="button" class="btn-cancel" id="cancelLogoutBtn">ยกเลิก</button>
+      <button type="button" class="btn-confirm-logout" id="confirmLogoutBtn">ออกจากระบบ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./app.js" defer></script>
+</body>
+</html>
