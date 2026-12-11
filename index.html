@@ -306,7 +306,7 @@
           </div>
         </div>
 
-        <!-- INVENTORY MANAGEMENT VIEW (คลังอุปกรณ์) -->
+        <!-- INVENTORY MANAGEMENT VIEW (คลังอุปกรณ์ · SUPABASE LIVE) -->
         <div id="inventoryView" class="emp-view" style="display:none;">
           <!-- Sub-view Navigation Tabs -->
           <div class="emp-toolbar" style="justify-content:space-between;">
@@ -317,12 +317,16 @@
               <button type="button" class="emp-btn-ghost" data-inv-tab="เพิ่มอุปกรณ์ในคลัง">เพิ่มอุปกรณ์ในคลัง</button>
             </div>
             <div class="emp-filters">
-              <span class="emp-role-pill is-staff" id="invDataSourceBadge">เชื่อมต่อข้อมูลคลัง</span>
+              <span class="emp-role-pill is-staff" id="invDataSourceBadge">Supabase · inventory_items</span>
               <button type="button" class="emp-btn-ghost" id="invRefreshBtn" title="รีเฟรชข้อมูลคลังอุปกรณ์">
                 <svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 12.5a8 8 0 0 0 14 4.6l2-2.1"/><path d="M20 19.5V15h-4.5"/></svg>
                 <span>รีเฟรช</span>
               </button>
             </div>
+          </div>
+
+          <div class="emp-role-banner" id="invStatusBanner">
+            กำลังเชื่อมต่อตาราง inventory_items และ inventory_transactions บน Supabase...
           </div>
 
           <!-- TAB 1: อุปกรณ์คงเหลือ (STOCK LIST) -->
@@ -336,12 +340,12 @@
               <button type="button" class="emp-kpi-card c-ok" data-inv-kpi="available">
                 <span class="emp-kpi-label">พร้อมเบิก / ยืม (ชิ้น)</span>
                 <strong class="emp-kpi-val" id="invKpiAvailQty">0</strong>
-                <span class="emp-kpi-sub">จำนวนคงเหลือในคลัง</span>
+                <span class="emp-kpi-sub">ยอดคงเหลือรวมในคลัง</span>
               </button>
               <button type="button" class="emp-kpi-card c-warn" data-inv-kpi="low">
                 <span class="emp-kpi-label">สต็อกต่ำกว่าเกณฑ์</span>
                 <strong class="emp-kpi-val" id="invKpiLow">0</strong>
-                <span class="emp-kpi-sub">ควรเติมสต็อกเพิ่ม</span>
+                <span class="emp-kpi-sub">คงเหลือ ≤ จุดสั่งซื้อขั้นต่ำ</span>
               </button>
               <button type="button" class="emp-kpi-card c-info" data-inv-kpi="borrowed">
                 <span class="emp-kpi-label">กำลังถูกยืมใช้งาน</span>
@@ -388,25 +392,26 @@
                   </tr>
                 </thead>
                 <tbody id="invTableBody">
-                  <tr><td colspan="7" class="emp-empty-cell">กำลังโหลดข้อมูลคลังอุปกรณ์...</td></tr>
+                  <tr><td colspan="7" class="emp-empty-cell">กำลังโหลดข้อมูลคลังอุปกรณ์จาก Supabase...</td></tr>
                 </tbody>
               </table>
             </div>
           </section>
 
-          <!-- TAB 2: เบิก-ยืม-คืน (TRANSACTION FORM) -->
+          <!-- TAB 2: เบิก-ยืม-คืน (TRANSACTION FORM WITH ITEM & EMPLOYEE SEARCH) -->
           <section id="invTabTxForm" style="display:none;flex-direction:column;gap:14px;flex:1 1 auto;overflow-y:auto;">
             <div class="chart-panel" style="height:auto;">
               <div class="chart-head">
                 <div>
                   <h2 class="chart-title">ทำรายการ เบิก - ยืม - คืน อุปกรณ์</h2>
-                  <p class="chart-sub">บันทึกการเคลื่อนไหวสต็อกและตัด/เพิ่มยอดคงเหลืออัตโนมัติ</p>
+                  <p class="chart-sub">ค้นหาอุปกรณ์จากคลังและค้นหาพนักงานจาก emp_id หรือชื่อ-นามสกุล (fullname_th)</p>
                 </div>
                 <span class="content-badge">Stock Transaction</span>
               </div>
 
               <form class="emp-drawer-form" id="invTxForm" novalidate>
                 <div class="emp-form-grid">
+                  <!-- 1. ประเภทรายการ -->
                   <div class="field-group">
                     <label class="field-label" for="invTxType">ประเภทรายการ *</label>
                     <select class="field-input emp-field" id="invTxType" required>
@@ -416,23 +421,40 @@
                     </select>
                   </div>
 
-                  <div class="field-group">
-                    <label class="field-label" for="invTxItemSelect">เลือกอุปกรณ์ *</label>
-                    <select class="field-input emp-field" id="invTxItemSelect" required>
-                      <option value="">-- เลือกรายการอุปกรณ์ --</option>
-                    </select>
-                  </div>
-
+                  <!-- 2. จำนวน -->
                   <div class="field-group">
                     <label class="field-label" for="invTxQty">จำนวน (ชิ้น) *</label>
                     <input class="field-input emp-field" id="invTxQty" type="number" min="1" value="1" required>
                   </div>
 
-                  <div class="field-group">
-                    <label class="field-label" for="invTxPerson">ชื่อผู้เบิก / ผู้ยืม / ผู้คืน *</label>
-                    <input class="field-input emp-field" id="invTxPerson" type="text" placeholder="ระบุชื่อพนักงานหรือผู้รับผิดชอบ" required>
+                  <!-- 3. ค้นหาและเลือกอุปกรณ์ -->
+                  <div class="field-group" style="grid-column:1 / -1;">
+                    <label class="field-label" for="invTxItemSearch">ค้นหาอุปกรณ์ในคลัง (รหัส / ชื่ออุปกรณ์ / Serial No. / หมวดหมู่)</label>
+                    <input class="field-input emp-field" id="invTxItemSearch" type="search" placeholder="พิมพ์คำค้นหาเพื่อกรองรายการอุปกรณ์ที่มีในคลัง..." autocomplete="off">
+                    <select class="field-input emp-field" id="invTxItemSelect" size="4" style="height:auto;min-height:92px;padding:6px 10px;margin-top:6px;" required>
+                      <option value="">-- กำลังโหลดรายการอุปกรณ์ --</option>
+                    </select>
+                    <small class="emp-sub-txt" id="invTxStockHint">ยังไม่ได้เลือกรายการอุปกรณ์</small>
                   </div>
 
+                  <!-- 4. ค้นหาพนักงานจาก emp_id หรือ fullname_th -->
+                  <div class="field-group" style="grid-column:1 / -1;">
+                    <label class="field-label" for="invTxEmpSearch">ค้นหาพนักงาน (ค้นจาก emp_id หรือ ชื่อ-นามสกุล fullname_th) *</label>
+                    <input class="field-input emp-field" id="invTxEmpSearch" type="search" placeholder="เช่น EMP001 หรือ สมชาย ใจดี..." autocomplete="off">
+                    <div id="invTxEmpResults" class="emp-search-dropdown" role="listbox" aria-label="ผลการค้นหาพนักงาน"></div>
+                    <div class="emp-form-grid" style="margin-top:8px;">
+                      <div class="field-group">
+                        <label class="field-label" for="invTxEmpId">รหัสพนักงาน (emp_id)</label>
+                        <input class="field-input emp-field" id="invTxEmpId" type="text" placeholder="รหัสพนักงาน" readonly>
+                      </div>
+                      <div class="field-group">
+                        <label class="field-label" for="invTxPerson">ชื่อ-นามสกุลพนักงาน (fullname_th) *</label>
+                        <input class="field-input emp-field" id="invTxPerson" type="text" placeholder="เลือกจากผลการค้นหาหรือพิมพ์ชื่อ-นามสกุล" required>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 5. สถานที่ใช้งาน / กำหนดส่งคืน -->
                   <div class="field-group">
                     <label class="field-label" for="invTxSite">สถานที่นำไปใช้งาน / ใบงานอ้างอิง</label>
                     <input class="field-input emp-field" id="invTxSite" type="text" placeholder="เช่น Node ลาดกระบัง / Ticket #1042">
@@ -466,7 +488,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
                 </svg>
-                <input type="search" id="invHistSearchInput" class="emp-input" placeholder="ค้นหาเลขที่รายการ, ชื่ออุปกรณ์, ผู้ทำรายการ, สถานที่...">
+                <input type="search" id="invHistSearchInput" class="emp-input" placeholder="ค้นหาเลขที่รายการ, รหัส/ชื่ออุปกรณ์, รหัส/ชื่อพนักงาน, สถานที่...">
               </div>
               <div class="emp-filters">
                 <select id="invHistTypeFilter" class="emp-select" aria-label="กรองตามประเภทประวัติ">
@@ -487,14 +509,14 @@
                     <th>ประเภท</th>
                     <th>อุปกรณ์</th>
                     <th>จำนวน</th>
-                    <th>ผู้เบิก / ผู้ทำรายการ</th>
+                    <th>พนักงาน (emp_id / ชื่อ)</th>
                     <th>สถานที่ / หมายเหตุ</th>
                     <th>สถานะ</th>
                     <th class="th-actions">ดำเนินการ</th>
                   </tr>
                 </thead>
                 <tbody id="invHistTableBody">
-                  <tr><td colspan="8" class="emp-empty-cell">กำลังโหลดประวัติการทำรายการ...</td></tr>
+                  <tr><td colspan="8" class="emp-empty-cell">กำลังโหลดประวัติการทำรายการจาก Supabase...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -506,7 +528,7 @@
               <div class="chart-head">
                 <div>
                   <h2 class="chart-title" id="invItemFormTitle">เพิ่มอุปกรณ์ใหม่เข้าคลัง</h2>
-                  <p class="chart-sub" id="invItemFormSub">ลงทะเบียนอุปกรณ์ใหม่หรืออัปเดตข้อมูลรายการที่มีอยู่</p>
+                  <p class="chart-sub" id="invItemFormSub">บันทึกลงตาราง inventory_items บน Supabase</p>
                 </div>
                 <span class="content-badge">Inventory Master</span>
               </div>
