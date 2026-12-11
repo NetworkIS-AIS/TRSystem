@@ -5,23 +5,26 @@
   --accent-soft: rgba(var(--accent-rgb), 0.16);
   --accent-mid: rgba(var(--accent-rgb), 0.28);
   --accent-strong: rgba(var(--accent-rgb), 0.45);
-  --accent-border: rgba(var(--accent-rgb), 0.52);
-  --accent-glow: 0 0 24px rgba(var(--accent-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --accent-border: rgba(var(--accent-rgb), 0.54);
+  --accent-glow: 0 0 24px rgba(var(--accent-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
-  /* === DEEP SPACE LIQUID GLASS SURFACE TOKENS === */
-  --space-0: #04060d;
-  --space-1: #070b17;
-  --space-2: #0c1224;
-  --glass-bg: rgba(14, 21, 38, 0.58);
-  --glass-elevated: rgba(20, 30, 54, 0.68);
-  --glass-inset: rgba(255, 255, 255, 0.08);
-  --glass-border: rgba(255, 255, 255, 0.13);
-  --glass-border-bright: rgba(255, 255, 255, 0.24);
-  --glass-blur: blur(26px) saturate(165%);
+  /* === DYNAMIC FONT FAMILY (ตั้งต้น Prompt) === */
+  --app-font: "Prompt", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 
-  --text-main: #f3f7ff;
-  --text-sub: rgba(226, 236, 255, 0.72);
-  --text-muted: rgba(185, 204, 238, 0.50);
+  /* === iOS 27 SMOKED LIQUID GLASS TOKENS === */
+  --space-0: #05070e;
+  --space-1: #090d1a;
+  --space-2: #10162b;
+  --glass-bg: rgba(18, 22, 34, 0.56);
+  --glass-elevated: rgba(24, 29, 44, 0.78);
+  --glass-inset: rgba(255, 255, 255, 0.12);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-bright: rgba(255, 255, 255, 0.26);
+  --glass-blur: blur(30px) saturate(175%);
+
+  --text-main: #f5f7fc;
+  --text-sub: rgba(229, 236, 250, 0.72);
+  --text-muted: rgba(186, 199, 226, 0.48);
 
   --radius-xl: 26px;
   --radius-lg: 20px;
@@ -40,12 +43,19 @@ body {
   min-height: 100%;
   background: var(--space-0);
   color: var(--text-main);
-  font-family: "Inter", "IBM Plex Sans Thai", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--app-font);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
-/* === COSMIC SPACE BACKDROP & NEBULA ORBS === */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* === iOS 27 DARK SPACE + CURVED LIQUID RIBBON BACKDROP === */
 .space-backdrop {
   position: fixed;
   inset: 0;
@@ -53,40 +63,66 @@ body {
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 14%, rgba(var(--accent-rgb), 0.18), transparent 44%),
-    radial-gradient(circle at 84% 22%, rgba(88, 72, 215, 0.16), transparent 48%),
-    radial-gradient(circle at 52% 88%, rgba(var(--accent-rgb), 0.11), transparent 52%),
-    linear-gradient(160deg, var(--space-0) 0%, var(--space-1) 52%, var(--space-2) 100%);
+    radial-gradient(circle at 22% 16%, rgba(var(--accent-rgb), 0.17), transparent 46%),
+    radial-gradient(circle at 80% 24%, rgba(76, 86, 168, 0.22), transparent 52%),
+    radial-gradient(circle at 55% 90%, rgba(var(--accent-rgb), 0.12), transparent 54%),
+    linear-gradient(155deg, var(--space-0) 0%, var(--space-1) 50%, var(--space-2) 100%);
+}
+
+/* คลื่นแสงโค้งพื้นหลังสไตล์วอลเปเปอร์ iOS 27 */
+.liquid-ribbon {
+  position: absolute;
+  border-radius: 48%;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: radial-gradient(ellipse at 30% 30%, rgba(var(--accent-rgb), 0.14), rgba(14, 18, 34, 0.02) 70%);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.liquid-ribbon.ribbon-1 {
+  width: 920px;
+  height: 680px;
+  top: -180px;
+  left: 18%;
+  transform: rotate(-18deg);
+}
+
+.liquid-ribbon.ribbon-2 {
+  width: 860px;
+  height: 640px;
+  bottom: -240px;
+  right: -120px;
+  transform: rotate(22deg);
 }
 
 .nebula-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(72px);
+  filter: blur(78px);
   opacity: 0.55;
   animation: driftOrb 18s ease-in-out infinite alternate;
 }
 
 .nebula-orb.orb-a {
-  width: 460px;
-  height: 460px;
-  top: -120px;
-  left: 12%;
-  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.36), transparent 70%);
+  width: 440px;
+  height: 440px;
+  top: -110px;
+  left: 14%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.34), transparent 70%);
 }
 
 .nebula-orb.orb-b {
-  width: 520px;
-  height: 520px;
-  bottom: -160px;
-  right: 8%;
-  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.24), rgba(62, 48, 168, 0.22) 60%, transparent 75%);
+  width: 500px;
+  height: 500px;
+  bottom: -150px;
+  right: 10%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.24), rgba(62, 48, 168, 0.20) 60%, transparent 75%);
   animation-delay: -7s;
 }
 
 @keyframes driftOrb {
   0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(28px, -22px) scale(1.08); }
+  100% { transform: translate(26px, -20px) scale(1.07); }
 }
 
 #stars {
@@ -105,11 +141,11 @@ body {
 }
 
 @keyframes twinkle {
-  0%, 100% { opacity: 0.18; transform: scale(0.85); }
-  50% { opacity: 0.9; transform: scale(1.15); }
+  0%, 100% { opacity: 0.16; transform: scale(0.85); }
+  50% { opacity: 0.88; transform: scale(1.15); }
 }
 
-/* === VISIONOS LIQUID GLASS PANEL MIXIN === */
+/* === iOS 27 LIQUID GLASS PANEL === */
 .vision-glass {
   position: relative;
   background: var(--glass-bg);
@@ -118,7 +154,8 @@ body {
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--glass-inset),
-    0 18px 46px rgba(0, 0, 0, 0.45);
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 20px 48px rgba(0, 0, 0, 0.48);
 }
 
 .vision-glass::before {
@@ -128,12 +165,12 @@ body {
   border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0.02) 38%,
-    transparent 70%
+    140deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.02) 36%,
+    transparent 68%
   );
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
 /* === APP SHELL & SIDEBAR === */
@@ -179,7 +216,7 @@ body {
   width: 120px;
   height: 44px;
   border-radius: 15px;
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.12));
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.10));
   border: 1px solid var(--accent-border);
   box-shadow: var(--accent-glow);
   pointer-events: none;
@@ -238,7 +275,6 @@ body {
 .brand-txt strong {
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.01em;
 }
 
 .brand-txt span {
@@ -364,7 +400,7 @@ body {
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
 .nav svg {
@@ -607,7 +643,7 @@ body {
   font-weight: 600;
 }
 
-/* === MAIN WORKSPACE === */
+/* === MAIN WORKSPACE & iOS 27 TOP NAV === */
 .main-area {
   flex: 1;
   min-width: 0;
@@ -617,7 +653,9 @@ body {
 }
 
 .topbar {
-  padding: 14px 20px;
+  position: relative;
+  z-index: 25;
+  padding: 12px 18px;
   border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
@@ -629,50 +667,174 @@ body {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
-.topbar h1 {
+.topbar-heading h1 {
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
-.topbar p {
-  margin: 2px 0 0;
-  font-size: 12.5px;
+.topbar-heading p {
+  margin: 1px 0 0;
+  font-size: 11.5px;
   color: var(--text-sub);
+}
+
+/* iOS 27 Top Nav Horizontal Tabs (เหมือน Home / Bedroom / Living Room ในภาพ) */
+.top-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  margin-left: 4px;
+  border-left: 1px solid var(--glass-border);
+}
+
+.top-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.top-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.top-tab.is-active {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.top-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 1px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb));
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.8);
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 
-/* === ONE-ACCENT COLOR SWATCH PICKER === */
-.accent-picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
+/* === UNIFIED APPEARANCE DROPDOWN (ACCENT + FONT) === */
+.appearance-wrap {
+  position: relative;
 }
 
-.accent-picker span {
-  font-size: 11px;
+.appearance-trigger {
+  border-color: rgba(var(--accent-rgb), 0.36);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.accent-dot-preview {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgb(var(--accent-rgb));
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.85);
+  flex-shrink: 0;
+}
+
+.dd-chev {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+
+.dd-chev svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+.appearance-trigger[aria-expanded="true"] .dd-chev {
+  transform: rotate(180deg);
+}
+
+.appearance-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 278px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--glass-elevated);
+  border: 1px solid var(--glass-border-bright);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 24px 56px rgba(0, 0, 0, 0.65);
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 70;
+}
+
+.appearance-menu.show {
+  display: flex;
+  animation: popFade 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popFade {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.dd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dd-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
   color: var(--text-sub);
+}
+
+.dd-title strong {
+  color: rgb(var(--accent-rgb));
   font-weight: 600;
 }
 
+.accent-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+}
+
 .accent-swatch {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.25);
   background: var(--sw-color);
@@ -682,13 +844,58 @@ body {
 }
 
 .accent-swatch:hover {
-  transform: scale(1.15);
+  transform: scale(1.14);
 }
 
 .accent-swatch.is-selected {
   border-color: #ffffff;
-  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45), 0 0 12px var(--sw-color);
-  transform: scale(1.12);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45), 0 0 14px var(--sw-color);
+  transform: scale(1.1);
+}
+
+.dd-divider {
+  height: 1px;
+  background: var(--glass-border);
+}
+
+.font-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.font-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-sub);
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.18s ease;
+  text-align: left;
+}
+
+.font-option small {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.font-option:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.font-option.is-selected {
+  color: #ffffff;
+  font-weight: 600;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.2);
 }
 
 .top-btn {
@@ -793,7 +1000,7 @@ body {
   height: 240px;
 }
 
-/* === INVENTORY & EMPLOYEE SHARED VISIONOS CONTROLS === */
+/* === INVENTORY & EMPLOYEE SHARED CONTROLS === */
 .inv-header-card,
 .emp-toolbar-card,
 .emp-table-card {
@@ -836,11 +1043,6 @@ body {
 .emp-btn-primary:hover:not(:disabled) {
   background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.48), rgba(var(--accent-rgb), 0.24));
   transform: translateY(-1px);
-}
-
-.emp-btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .emp-btn-ghost {
@@ -894,7 +1096,7 @@ body {
 
 .emp-kpi-card.is-active {
   border-color: var(--accent-border);
-  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(14, 21, 38, 0.65));
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(18, 22, 34, 0.68));
   box-shadow: var(--accent-glow);
 }
 
@@ -924,7 +1126,7 @@ body {
   width: 100%;
   border: 1px solid var(--glass-border);
   border-radius: 11px;
-  background: rgba(6, 10, 20, 0.65);
+  background: rgba(8, 11, 20, 0.68);
   color: var(--text-main);
   font-size: 13px;
   padding: 8px 11px;
@@ -1299,6 +1501,12 @@ body {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 16px;
+}
+
+@media (max-width: 1120px) {
+  .top-tabs {
+    display: none;
+  }
 }
 
 @media (max-width: 1024px) {
