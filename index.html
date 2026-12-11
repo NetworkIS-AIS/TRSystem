@@ -306,6 +306,272 @@
           </div>
         </div>
 
+        <!-- INVENTORY MANAGEMENT VIEW (คลังอุปกรณ์) -->
+        <div id="inventoryView" class="emp-view" style="display:none;">
+          <!-- Sub-view Navigation Tabs -->
+          <div class="emp-toolbar" style="justify-content:space-between;">
+            <div class="emp-filters" role="tablist" aria-label="เมนูย่อยคลังอุปกรณ์">
+              <button type="button" class="emp-btn-primary" data-inv-tab="อุปกรณ์คงเหลือ">อุปกรณ์คงเหลือ</button>
+              <button type="button" class="emp-btn-ghost" data-inv-tab="เบิก-ยืม-คืน">เบิก-ยืม-คืน</button>
+              <button type="button" class="emp-btn-ghost" data-inv-tab="ประวัติเบิก-ยืม-คืน">ประวัติเบิก-ยืม-คืน</button>
+              <button type="button" class="emp-btn-ghost" data-inv-tab="เพิ่มอุปกรณ์ในคลัง">เพิ่มอุปกรณ์ในคลัง</button>
+            </div>
+            <div class="emp-filters">
+              <span class="emp-role-pill is-staff" id="invDataSourceBadge">เชื่อมต่อข้อมูลคลัง</span>
+              <button type="button" class="emp-btn-ghost" id="invRefreshBtn" title="รีเฟรชข้อมูลคลังอุปกรณ์">
+                <svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 12.5a8 8 0 0 0 14 4.6l2-2.1"/><path d="M20 19.5V15h-4.5"/></svg>
+                <span>รีเฟรช</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 1: อุปกรณ์คงเหลือ (STOCK LIST) -->
+          <section id="invTabStock" style="display:flex;flex-direction:column;gap:12px;flex:1 1 auto;min-height:0;">
+            <div class="emp-kpi-grid">
+              <button type="button" class="emp-kpi-card is-active" data-inv-kpi="all">
+                <span class="emp-kpi-label">รายการอุปกรณ์ทั้งหมด</span>
+                <strong class="emp-kpi-val" id="invKpiTotal">0</strong>
+                <span class="emp-kpi-sub">คลิกเพื่อแสดงทุกรายการ</span>
+              </button>
+              <button type="button" class="emp-kpi-card c-ok" data-inv-kpi="available">
+                <span class="emp-kpi-label">พร้อมเบิก / ยืม (ชิ้น)</span>
+                <strong class="emp-kpi-val" id="invKpiAvailQty">0</strong>
+                <span class="emp-kpi-sub">จำนวนคงเหลือในคลัง</span>
+              </button>
+              <button type="button" class="emp-kpi-card c-warn" data-inv-kpi="low">
+                <span class="emp-kpi-label">สต็อกต่ำกว่าเกณฑ์</span>
+                <strong class="emp-kpi-val" id="invKpiLow">0</strong>
+                <span class="emp-kpi-sub">ควรเติมสต็อกเพิ่ม</span>
+              </button>
+              <button type="button" class="emp-kpi-card c-info" data-inv-kpi="borrowed">
+                <span class="emp-kpi-label">กำลังถูกยืมใช้งาน</span>
+                <strong class="emp-kpi-val" id="invKpiBorrowed">0</strong>
+                <span class="emp-kpi-sub">รายการค้างส่งคืน</span>
+              </button>
+            </div>
+
+            <div class="emp-toolbar">
+              <div class="emp-search-box">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+                </svg>
+                <input type="search" id="invSearchInput" class="emp-input" placeholder="ค้นหารหัสอุปกรณ์, ชื่อรุ่น, Serial Number, จุดจัดเก็บ...">
+              </div>
+              <div class="emp-filters">
+                <select id="invCategoryFilter" class="emp-select" aria-label="กรองตามหมวดหมู่">
+                  <option value="">ทุกหมวดหมู่</option>
+                </select>
+                <select id="invStockStatusFilter" class="emp-select" aria-label="กรองตามสถานะสต็อก">
+                  <option value="all">ทุกสถานะ</option>
+                  <option value="normal">พร้อมใช้งาน (ปกติ)</option>
+                  <option value="low">สต็อกต่ำ (Low Stock)</option>
+                  <option value="out">หมดคลัง (Out of Stock)</option>
+                </select>
+                <button type="button" class="emp-btn-primary" id="invQuickAddBtn">
+                  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>เพิ่มอุปกรณ์ใหม่</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="emp-table-wrap">
+              <table class="emp-table" aria-label="ตารางอุปกรณ์คงเหลือในคลัง">
+                <thead>
+                  <tr>
+                    <th>รหัสอุปกรณ์</th>
+                    <th>ชื่ออุปกรณ์ / รุ่น</th>
+                    <th>หมวดหมู่</th>
+                    <th>จุดจัดเก็บ (Location)</th>
+                    <th>คงเหลือ / ขั้นต่ำ</th>
+                    <th>สถานะ</th>
+                    <th class="th-actions">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="invTableBody">
+                  <tr><td colspan="7" class="emp-empty-cell">กำลังโหลดข้อมูลคลังอุปกรณ์...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- TAB 2: เบิก-ยืม-คืน (TRANSACTION FORM) -->
+          <section id="invTabTxForm" style="display:none;flex-direction:column;gap:14px;flex:1 1 auto;overflow-y:auto;">
+            <div class="chart-panel" style="height:auto;">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">ทำรายการ เบิก - ยืม - คืน อุปกรณ์</h2>
+                  <p class="chart-sub">บันทึกการเคลื่อนไหวสต็อกและตัด/เพิ่มยอดคงเหลืออัตโนมัติ</p>
+                </div>
+                <span class="content-badge">Stock Transaction</span>
+              </div>
+
+              <form class="emp-drawer-form" id="invTxForm" novalidate>
+                <div class="emp-form-grid">
+                  <div class="field-group">
+                    <label class="field-label" for="invTxType">ประเภทรายการ *</label>
+                    <select class="field-input emp-field" id="invTxType" required>
+                      <option value="withdraw">เบิกใช้งาน (ตัดสต็อกถาวร)</option>
+                      <option value="borrow">ยืมใช้งาน (ต้องส่งคืนคลัง)</option>
+                      <option value="return">รับคืนอุปกรณ์เข้าคลัง</option>
+                    </select>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invTxItemSelect">เลือกอุปกรณ์ *</label>
+                    <select class="field-input emp-field" id="invTxItemSelect" required>
+                      <option value="">-- เลือกรายการอุปกรณ์ --</option>
+                    </select>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invTxQty">จำนวน (ชิ้น) *</label>
+                    <input class="field-input emp-field" id="invTxQty" type="number" min="1" value="1" required>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invTxPerson">ชื่อผู้เบิก / ผู้ยืม / ผู้คืน *</label>
+                    <input class="field-input emp-field" id="invTxPerson" type="text" placeholder="ระบุชื่อพนักงานหรือผู้รับผิดชอบ" required>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invTxSite">สถานที่นำไปใช้งาน / ใบงานอ้างอิง</label>
+                    <input class="field-input emp-field" id="invTxSite" type="text" placeholder="เช่น Node ลาดกระบัง / Ticket #1042">
+                  </div>
+
+                  <div class="field-group" id="invTxDueDateGroup" style="display:none;">
+                    <label class="field-label" for="invTxDueDate">กำหนดส่งคืน (สำหรับรายการยืม)</label>
+                    <input class="field-input emp-field" id="invTxDueDate" type="date">
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="invTxNote">หมายเหตุเพิ่มเติม</label>
+                  <input class="field-input emp-field" id="invTxNote" type="text" placeholder="ระบุรายละเอียดอุปกรณ์ S/N หรือสาเหตุการเบิก-ยืม">
+                </div>
+
+                <div class="login-error" id="invTxError" role="alert"></div>
+
+                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+                  <button type="button" class="btn-cancel" id="invTxResetBtn">ล้างฟอร์ม</button>
+                  <button type="submit" class="login-submit" id="invTxSubmitBtn" style="height:38px;padding:0 22px;margin-top:0;">บันทึกรายการ</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- TAB 3: ประวัติเบิก-ยืม-คืน (TRANSACTION HISTORY) -->
+          <section id="invTabHistory" style="display:none;flex-direction:column;gap:12px;flex:1 1 auto;min-height:0;">
+            <div class="emp-toolbar">
+              <div class="emp-search-box">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+                </svg>
+                <input type="search" id="invHistSearchInput" class="emp-input" placeholder="ค้นหาเลขที่รายการ, ชื่ออุปกรณ์, ผู้ทำรายการ, สถานที่...">
+              </div>
+              <div class="emp-filters">
+                <select id="invHistTypeFilter" class="emp-select" aria-label="กรองตามประเภทประวัติ">
+                  <option value="all">ทุกประเภทรายการ</option>
+                  <option value="withdraw">เบิกใช้งาน</option>
+                  <option value="borrow">ยืมใช้งาน</option>
+                  <option value="return">รับคืนเข้าคลัง</option>
+                  <option value="restock">เพิ่มสต็อก</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="emp-table-wrap">
+              <table class="emp-table" aria-label="ตารางประวัติเบิก-ยืม-คืน">
+                <thead>
+                  <tr>
+                    <th>วัน-เวลา</th>
+                    <th>ประเภท</th>
+                    <th>อุปกรณ์</th>
+                    <th>จำนวน</th>
+                    <th>ผู้เบิก / ผู้ทำรายการ</th>
+                    <th>สถานที่ / หมายเหตุ</th>
+                    <th>สถานะ</th>
+                    <th class="th-actions">ดำเนินการ</th>
+                  </tr>
+                </thead>
+                <tbody id="invHistTableBody">
+                  <tr><td colspan="8" class="emp-empty-cell">กำลังโหลดประวัติการทำรายการ...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- TAB 4: เพิ่มอุปกรณ์ในคลัง (ADD / EDIT ITEM) -->
+          <section id="invTabAddItem" style="display:none;flex-direction:column;gap:14px;flex:1 1 auto;overflow-y:auto;">
+            <div class="chart-panel" style="height:auto;">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title" id="invItemFormTitle">เพิ่มอุปกรณ์ใหม่เข้าคลัง</h2>
+                  <p class="chart-sub" id="invItemFormSub">ลงทะเบียนอุปกรณ์ใหม่หรืออัปเดตข้อมูลรายการที่มีอยู่</p>
+                </div>
+                <span class="content-badge">Inventory Master</span>
+              </div>
+
+              <form class="emp-drawer-form" id="invAddItemForm" novalidate>
+                <div class="emp-form-grid">
+                  <div class="field-group">
+                    <label class="field-label" for="invNewCode">รหัสอุปกรณ์ (Item Code) *</label>
+                    <input class="field-input emp-field" id="invNewCode" type="text" placeholder="เช่น NET-SFP-001" required>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invNewCategory">หมวดหมู่ *</label>
+                    <select class="field-input emp-field" id="invNewCategory" required>
+                      <option value="Optical & SFP">Optical &amp; SFP</option>
+                      <option value="Router & Switch">Router &amp; Switch</option>
+                      <option value="Fiber & Patch Cord">Fiber &amp; Patch Cord</option>
+                      <option value="Power & Battery">Power &amp; Battery</option>
+                      <option value="Tools & Tester">Tools &amp; Tester</option>
+                      <option value="อะไหล่ทั่วไป">อะไหล่ทั่วไป</option>
+                    </select>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invNewName">ชื่ออุปกรณ์ / รุ่น *</label>
+                    <input class="field-input emp-field" id="invNewName" type="text" placeholder="เช่น SFP+ 10G LR 1310nm 10km" required>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invNewSerial">Serial Number / Part No.</label>
+                    <input class="field-input emp-field" id="invNewSerial" type="text" placeholder="เช่น SN-2026-88412">
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invNewQty">จำนวนในคลัง *</label>
+                    <input class="field-input emp-field" id="invNewQty" type="number" min="0" value="1" required>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invNewMinQty">จุดแจ้งเตือนสต็อกต่ำ (Min Stock) *</label>
+                    <input class="field-input emp-field" id="invNewMinQty" type="number" min="0" value="2" required>
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invNewUnit">หน่วยนับ</label>
+                    <input class="field-input emp-field" id="invNewUnit" type="text" value="ชิ้น" placeholder="เช่น ชิ้น, เส้น, กล่อง, ชุด">
+                  </div>
+
+                  <div class="field-group">
+                    <label class="field-label" for="invNewLocation">ชั้นวาง / คลังจัดเก็บ *</label>
+                    <input class="field-input emp-field" id="invNewLocation" type="text" placeholder="เช่น คลังหลัก ลาดกระบัง · ชั้น A2" required>
+                  </div>
+                </div>
+
+                <div class="login-error" id="invAddItemError" role="alert"></div>
+
+                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+                  <button type="button" class="btn-cancel" id="invAddItemCancelBtn">ยกเลิก / ล้างค่า</button>
+                  <button type="submit" class="login-submit" id="invAddItemSubmitBtn" style="height:38px;padding:0 22px;margin-top:0;">บันทึกข้อมูลอุปกรณ์</button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+
         <!-- EMPLOYEE MANAGEMENT VIEW (ข้อมูลพนักงาน) -->
         <div id="employeeView" class="emp-view" style="display:none;">
           <div class="emp-kpi-grid">
@@ -418,7 +684,7 @@
 
             <div class="cs-glass-banner">UNDER CONSTRUCTION · COMING SOON</div>
 
-            <h2 class="cs-title" id="otherViewTitle">ประวัติเบิก-ยืม-คืน</h2>
+            <h2 class="cs-title" id="otherViewTitle">กำลังพัฒนา</h2>
 
             <div class="cs-progress-wrap">
               <div class="cs-progress-meta">
