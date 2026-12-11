@@ -3,17 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BBFMN Portal V.1.0 by P.Thapwarit · iOS 27 Liquid Glass</title>
+  <title>BBFMN Portal V.1.0 · Network Workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- โหลดฟอนต์ทั้ง 6 ตัว: Prompt (ตั้งต้น), Sarabun, Kanit, Bai Jamjuree, IBM Plex Sans Thai, Noto Sans Thai -->
   <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <!-- iOS 27 DARK SPACE & RIBBON BACKDROP -->
   <div class="space-backdrop" aria-hidden="true">
     <div class="liquid-ribbon ribbon-1"></div>
     <div class="liquid-ribbon ribbon-2"></div>
@@ -27,7 +25,7 @@
     <div class="login-card vision-glass">
       <div>
         <h2 id="authCardTitle">เข้าสู่ระบบ BBFMN Portal V.1.0</h2>
-        <p id="authCardSub">by P.Thapwarit · iOS 27 Liquid Glass</p>
+        <p id="authCardSub">Network Workspace · iOS 27 Liquid Glass</p>
       </div>
 
       <form id="loginForm" class="login-form">
@@ -70,23 +68,13 @@
           <div class="face" data-i="leaf"></div>
           <div class="brand-txt">
             <strong>BBFMN Portal V.1.0</strong>
-            <span>by P.Thapwarit</span>
+            <span>Network Workspace</span>
           </div>
         </div>
-        <div style="display:flex;gap:6px;">
-          <button id="toggleSidebarBtn" class="icon-btn" type="button" title="สลับขนาดเมนู" aria-label="สลับขนาดเมนู">
-            <span data-i="open"></span>
-          </button>
-          <button id="collapse" class="icon-btn" type="button" title="ย่อแถบเมนู" aria-label="ย่อแถบเมนู">
-            <span data-i="chevD"></span>
-          </button>
-        </div>
+        <button id="toggleSidebarBtn" class="icon-btn" type="button" title="สลับขนาดเมนู" aria-label="สลับขนาดเมนู">
+          <span data-i="open"></span>
+        </button>
       </div>
-
-      <label class="search-box">
-        <span data-i="search"></span>
-        <input id="globalSearchInput" type="search" placeholder="ค้นหาเมนูหรือข้อมูล..." />
-      </label>
 
       <div class="sb-body">
         <nav id="navs" class="navs">
@@ -156,20 +144,29 @@
             <button class="sub-item" type="button" data-sub="ข้อมูลพนักงาน">ข้อมูลพนักงาน</button>
           </div>
         </nav>
-
-        <aside class="rail" aria-label="ปุ่มลัด">
-          <div id="railBtns" class="rail-btns"></div>
-          <span id="railLabel" class="rail-label">DASHBOARD</span>
-        </aside>
       </div>
 
-      <div id="pro" class="pro dock" data-tip="File storage">
-        <svg class="r" viewBox="0 0 44 44">
-          <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.5" />
-          <circle cx="22" cy="22" r="19" fill="none" stroke="rgb(var(--accent-rgb))" stroke-width="3.5" stroke-dasharray="24 120" stroke-linecap="round" transform="rotate(-90 22 22)" />
-        </svg>
+      <!-- SUPABASE STORAGE WIDGET (สีโลโก้ Supabase ล็อกคงที่ ไม่เปลี่ยนตาม Accent) -->
+      <div id="pro" class="pro dock" data-tip="Supabase Storage">
+        <div class="sb-logo-box" aria-hidden="true">
+          <svg class="supabase-mark" viewBox="0 0 109 113" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M63.7076 110.284C60.8481 113.885 55.0502 111.912 54.9813 107.314L53.9738 40.0627L99.1935 40.0627C107.384 40.0627 111.952 49.5228 106.859 55.9374L63.7076 110.284Z" fill="url(#sb_grad_1)"/>
+            <path d="M63.7076 110.284C60.8481 113.885 55.0502 111.912 54.9813 107.314L53.9738 40.0627L99.1935 40.0627C107.384 40.0627 111.952 49.5228 106.859 55.9374L63.7076 110.284Z" fill="url(#sb_grad_2)" fill-opacity="0.2"/>
+            <path d="M45.317 2.07103C48.1765 -1.53037 53.9745 0.442937 54.0434 5.041L54.4849 72.2922H9.83113C1.64038 72.2922 -2.92775 62.8321 2.1655 56.4175L45.317 2.07103Z" fill="#3ECF8E"/>
+            <defs>
+              <linearGradient id="sb_grad_1" x1="53.9738" y1="54.974" x2="94.1635" y2="71.8295" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#249361"/>
+                <stop offset="1" stop-color="#3ECF8E"/>
+              </linearGradient>
+              <linearGradient id="sb_grad_2" x1="36.1558" y1="30.578" x2="54.4844" y2="65.0806" gradientUnits="userSpaceOnUse">
+                <stop/>
+                <stop offset="1" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
         <div class="pro-info">
-          <strong id="storageTitle">File storage</strong>
+          <strong id="storageTitle">Supabase storage</strong>
           <span id="storageMeta">0.00 / 1.0 GB</span>
         </div>
       </div>
@@ -182,12 +179,11 @@
             <span id="currentUserRole">STAFF</span>
           </div>
         </button>
-        <button id="meDotsBtn" class="icon-btn me-dots" type="button" aria-expanded="false" title="เมนูผู้ใช้">⋯</button>
+        <button id="meDotsBtn" class="icon-btn me-dots" type="button" aria-haspopup="dialog" aria-controls="userMenuModal" title="ตัวเลือกผู้ใช้งาน">⋯</button>
       </div>
     </aside>
 
     <main class="main-area">
-      <!-- iOS 27 LIQUID GLASS TOP NAV (รวม Accent + Font เป็น Dropdown เดียว) -->
       <header class="topbar vision-glass">
         <div class="topbar-left">
           <button id="csBackHomeBtn" class="icon-btn" type="button" title="กลับแดชบอร์ดภาพรวม">
@@ -195,10 +191,9 @@
           </button>
           <div class="topbar-heading">
             <h1 id="contentTitle">แดชบอร์ดภาพรวม</h1>
-            <p id="contentSub">BBFMN Portal V.1.0 by P.Thapwarit · iOS 27 Liquid Glass</p>
+            <p id="contentSub">BBFMN Portal V.1.0 · Network Workspace</p>
           </div>
 
-          <!-- iOS 27 Quick Nav Tabs -->
           <nav class="top-tabs" aria-label="ทางลัดด่วน">
             <button type="button" class="top-tab is-active" data-top-jump="แดชบอร์ดภาพรวม">ภาพรวม</button>
             <button type="button" class="top-tab" data-top-jump="อุปกรณ์คงเหลือ">คลังอุปกรณ์</button>
@@ -208,7 +203,6 @@
         </div>
 
         <div class="topbar-right">
-          <!-- UNIFIED APPEARANCE DROPDOWN (Accent + Font ในปุ่มเดียว) -->
           <div id="appearanceDropdownWrap" class="appearance-wrap">
             <button id="appearanceToggleBtn" class="top-btn appearance-trigger" type="button" aria-expanded="false" aria-haspopup="true">
               <span class="accent-dot-preview" aria-hidden="true"></span>
@@ -320,7 +314,7 @@
         </div>
       </section>
 
-      <!-- INVENTORY VIEW (NO ACTION COLUMN, DATA-ONLY TABLES) -->
+      <!-- INVENTORY VIEW -->
       <section id="inventoryView" class="view-panel" style="display:none;">
         <div class="inv-header-card vision-glass">
           <div class="inv-top-row">
@@ -342,7 +336,6 @@
           </div>
         </div>
 
-        <!-- TAB 1: STOCK LIST -->
         <div id="invTabStock" class="view-panel">
           <div class="emp-kpi-grid">
             <button type="button" class="emp-kpi-card vision-glass is-active" data-inv-kpi="all">
@@ -401,7 +394,6 @@
           </div>
         </div>
 
-        <!-- TAB 2: TRANSACTION FORM -->
         <div id="invTabTxForm" class="emp-toolbar-card vision-glass" style="display:none;flex-direction:column;gap:14px;">
           <div>
             <h3 style="margin:0;font-size:15px;">บันทึกธุรกรรมคลัง (inventory_transactions)</h3>
@@ -473,7 +465,6 @@
           </form>
         </div>
 
-        <!-- TAB 3: TRANSACTION HISTORY (DATA-ONLY, NO ACTION COLUMN) -->
         <div id="invTabHistory" class="view-panel" style="display:none;">
           <div class="emp-toolbar-card vision-glass">
             <div class="emp-filter-row">
@@ -514,7 +505,6 @@
           </div>
         </div>
 
-        <!-- TAB 4: ADD NEW ITEM -->
         <div id="invTabAddItem" class="emp-toolbar-card vision-glass" style="display:none;flex-direction:column;gap:14px;">
           <div>
             <h3 id="invItemFormTitle" style="margin:0;font-size:15px;">เพิ่มอุปกรณ์ใหม่เข้าคลัง (inventory_items)</h3>
@@ -607,26 +597,35 @@
       <section id="otherView" class="view-panel" style="display:none;">
         <div class="inv-header-card vision-glass">
           <h3 id="otherViewTitle" style="margin:0;font-size:17px;">โมดูลระบบ</h3>
-          <p style="margin:6px 0 0;font-size:13px;color:var(--text-sub);">BBFMN Portal V.1.0 by P.Thapwarit · พร้อมเชื่อมต่อข้อมูลเพิ่มเติม</p>
+          <p style="margin:6px 0 0;font-size:13px;color:var(--text-sub);">BBFMN Portal V.1.0 · Network Workspace</p>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- USER POPOVER, TOOLTIP, TOAST & LOGOUT MODAL -->
-  <div id="pop" class="pop vision-glass">
-    <div class="pop-head">
-      <div class="av">PT</div>
-      <div>
-        <strong id="popUserName" style="display:block;font-size:13px;">P.Thapwarit</strong>
-        <span id="popUserSub" style="font-size:11px;color:var(--text-sub);">STAFF · Online</span>
+  <!-- USER OPTIONS MODAL (ปุ่ม ⋯ ใกล้ User) -->
+  <div id="userMenuModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card vision-glass user-modal-card">
+      <div class="user-modal-head">
+        <div class="av" id="modalUserAv">PT</div>
+        <div>
+          <strong id="modalUserName">P.Thapwarit</strong>
+          <span id="modalUserMeta">STAFF · Network Workspace</span>
+        </div>
+      </div>
+
+      <div class="user-modal-actions">
+        <button type="button" id="modalProfileBtn" class="emp-btn-ghost" style="justify-content:flex-start;">ดูข้อมูลโปรไฟล์ผู้ใช้งาน</button>
+        <button type="button" id="modalResetPassBtn" class="emp-btn-ghost" style="justify-content:flex-start;">ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
+        <button type="button" id="modalSignOutBtn" class="top-btn danger" style="justify-content:flex-start;">ออกจากระบบ</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="closeUserMenuModalBtn" class="emp-btn-primary">ปิดหน้าต่าง</button>
       </div>
     </div>
-    <button type="button" data-pop="Profile">โปรไฟล์ผู้ใช้งาน</button>
-    <button type="button" data-pop="Sign out">ออกจากระบบ</button>
   </div>
 
-  <div id="tip" class="tip vision-glass"></div>
   <div id="toast" class="toast vision-glass"></div>
 
   <div id="logoutModal" class="modal-backdrop" aria-hidden="true">
