@@ -123,13 +123,80 @@
     const el = $('#liveClockText');
     if (!el) return;
     const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    el.textContent = `ONLINE · ${hh}:${mm}`;
+    const datePart = now.toLocaleDateString('th-TH', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+    const timePart = now.toLocaleTimeString('th-TH', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+    el.textContent = `${datePart} · ${timePart}`;
   }
   updateLiveClock();
   setInterval(updateLiveClock, 15000);
 
+  /* ---------- กรอบสีเหลือง / แดง / เขียว: เมนูหลัก + ซ่อนส่วนที่เอาออก ---------- */
+  function resolveMainMenuTitle(title) {
+    const subToMain = {
+      'อุปกรณ์คงเหลือ': 'ระบบคลัง & เบิก-ยืม',
+      'เบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
+      'ประวัติเบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
+      'เพิ่มอุปกรณ์ในคลัง': 'ระบบคลัง & เบิก-ยืม',
+      'ข้อมูลพนักงาน': 'ระบบผู้ดูแล'
+    };
+    if (subToMain[title]) return subToMain[title];
+
+    const activeNav = $('.nav.on');
+    const mainFromNav = activeNav?.dataset?.page || activeNav?.querySelector('.nav-label')?.textContent?.trim();
+    return mainFromNav || title;
+  }
+
+  function stripMinStockNotes() {
+    const tbody = $('#invTableBody');
+    if (!tbody) return;
+    tbody.querySelectorAll('td').forEach(td => {
+      if (td.dataset.minStripped) return;
+      if (td.textContent && td.textContent.includes('ขั้นต่ำ')) {
+        td.innerHTML = td.innerHTML.replace(/\s*\(?\s*ขั้นต่ำ[^)<]*/g, '');
+        td.dataset.minStripped = '1';
+      }
+    });
+  }
+
+  if (typeof renderView === 'function') {
+    const _origRenderView = renderView;
+    renderView = function (title, sub, isHome = false) {
+      const isInv = INV_PAGES.includes(title);
+      document.body.classList.toggle('is-inv-clean', Boolean(isInv));
+
+      const mainTitle = resolveMainMenuTitle(title);
+      const cleanSub = isInv ? `${mainTitle} · BBFMN Portal V.1.0` : (sub || `${mainTitle} · BBFMN Portal V.1.0`);
+
+      const res = _origRenderView.call(this, mainTitle, cleanSub, isHome);
+
+      if ($('#contentTitle')) $('#contentTitle').textContent = mainTitle;
+      if ($('#contentSub')) $('#contentSub').textContent = cleanSub;
+
+      if (isInv) {
+        setTimeout(stripMinStockNotes, 0);
+        setTimeout(stripMinStockNotes, 250);
+      }
+      return res;
+    };
+  }
+
+  if (typeof renderInventoryTable === 'function') {
+    const _origRenderInvTable = renderInventoryTable;
+    renderInventoryTable = function (...args) {
+      const res = _origRenderInvTable.apply(this, args);
+      stripMinStockNotes();
+      return res;
+    };
+  }
+  
   /* ---------- 3D Donut (Dark & Light Adaptive) ---------- */
   function render3DDonut() {
     const svgEl = $('#donut3dSvg');
