@@ -143,7 +143,7 @@
             <span class="chev" data-i="chevD"></span>
           </button>
           <div id="holderSub" class="sub-wrap">
-            <button class="sub-item" type="button" data-sub="รายการทรัพย์สิน">รายการทรัพย์สิน</button>
+            <button class="sub-item" type="button" data-sub="เบิก-ยืม-คืนทรัพย์สิน">เบิก-ยืม-คืน</button>
             <button class="sub-item" type="button" data-sub="ผู้ถือครองทรัพย์สิน">ผู้ถือครองทรัพย์สิน</button>
             <button class="sub-item" type="button" data-sub="ประวัติทรัพย์สิน">ประวัติทรัพย์สิน</button>
           </div>
@@ -1213,7 +1213,7 @@
       <section id="assetView" class="view-panel" style="display:none;">
         <div class="inv-header-card vision-glass inv-single-bar">
           <div class="inv-tabs segmented-tabs" role="tablist" aria-label="แท็บทะเบียนทรัพย์สิน">
-            <button type="button" class="seg-tab is-active" data-asset-tab="รายการทรัพย์สิน">รายการทรัพย์สิน</button>
+            <button type="button" class="seg-tab is-active" data-asset-tab="เบิก-ยืม-คืนทรัพย์สิน">เบิก-ยืม-คืน</button>
             <button type="button" class="seg-tab" data-asset-tab="ผู้ถือครองทรัพย์สิน">ผู้ถือครองทรัพย์สิน</button>
             <button type="button" class="seg-tab" data-asset-tab="ประวัติทรัพย์สิน">ประวัติทรัพย์สิน</button>
           </div>
@@ -1226,93 +1226,311 @@
 
         <div id="assetDbBanner" class="emp-form-error"></div>
 
-        <!-- ASSET TAB 1: asset_items -->
-        <div id="assetTabItems" class="view-panel">
-          <div class="emp-kpi-grid">
-            <button type="button" class="emp-kpi-card vision-glass is-active" data-asset-item-kpi="all">
-              <small>รายการทรัพย์สินทั้งหมด</small>
-              <strong id="assetKpiTotalItems">0</strong>
-            </button>
-            <button type="button" class="emp-kpi-card vision-glass" data-asset-item-kpi="available">
-              <small>พร้อมใช้งานรวม (onhand)</small>
-              <strong id="assetKpiOnhand">0</strong>
-            </button>
-            <button type="button" class="emp-kpi-card vision-glass" data-asset-item-kpi="borrowed">
-              <small>กำลังถือครอง / ยืม (borrowed_out)</small>
-              <strong id="assetKpiBorrowed">0</strong>
-            </button>
-            <button type="button" class="emp-kpi-card vision-glass" data-asset-item-kpi="issue">
-              <small>ส่งซ่อม / จำหน่าย</small>
-              <strong id="assetKpiIssue">0</strong>
-            </button>
+        <!-- ASSET TAB 1: MULTI-ITEM ASSET VOUCHER WORKBENCH (เบิก-ยืม-คืน) -->
+        <div id="assetTabVoucher" class="inv-workbench-wrap">
+          <div class="wb-topbar vision-glass">
+            <div class="wb-flow-steps" role="tablist" aria-label="ขั้นตอนการทำรายการทรัพย์สิน">
+              <button type="button" class="wb-flow-step is-active" id="awbFlowStep1Btn" data-awb-page="entry">
+                <span class="wb-flow-num tabular">1</span>
+                <span>กรอกรายการเบิก</span>
+              </button>
+              <span class="wb-flow-sep" aria-hidden="true">›</span>
+              <button type="button" class="wb-flow-step" id="awbFlowStep2Btn" data-awb-page="summary">
+                <span class="wb-flow-num tabular">2</span>
+                <span>ใบสรุปรายการ &amp; ยืนยัน</span>
+              </button>
+            </div>
+            <div class="wb-doc-banner">
+              <span class="wb-doc-label">เลขที่เอกสาร (อัตโนมัติ)</span>
+              <strong id="awbAutoDocNo" class="wb-doc-value tabular">RW--</strong>
+            </div>
           </div>
 
-          <div class="emp-toolbar-card vision-glass bulma-dt-header">
-            <div class="emp-filter-row" style="align-items:center;">
-              <div class="emp-search-box">
-                <span data-i="search"></span>
-                <input id="assetItemSearchInput" type="search" placeholder="ค้นหารหัสทรัพย์สิน ชื่อ ยี่ห้อ รุ่น กลุ่ม หรือประเภท..." />
+          <form id="assetTxForm" novalidate>
+            <!-- PAGE 1: ENTRY (5 STEPS + VOUCHER CART) -->
+            <div id="awbPageEntry" class="inv-workbench-grid">
+              <div class="inv-wb-main vision-glass">
+                <!-- Step 1: Transaction Type -->
+                <section class="wb-step">
+                  <div class="wb-step-head">
+                    <div>
+                      <h4 class="wb-step-title">1. เลือกประเภทรายการ</h4>
+                      <p class="wb-step-sub">เลือกประเภทการทำรายการสำหรับใบเอกสารทรัพย์สินนี้</p>
+                    </div>
+                  </div>
+
+                  <div id="awbModeGrid" class="wb-mode-grid" role="radiogroup" aria-label="ประเภทรายการทรัพย์สิน">
+                    <button type="button" class="wb-mode-tile is-active" data-awb-mode="WITHDRAW" data-tone="out">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>เบิกใช้งาน</strong>
+                        <small>RW · มอบหมาย/ตัดคงคลัง</small>
+                      </span>
+                    </button>
+                    <button type="button" class="wb-mode-tile" data-awb-mode="BORROW" data-tone="warn">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>ยืมใช้งาน</strong>
+                        <small>BR · ยืมชั่วคราว + กำหนดคืน</small>
+                      </span>
+                    </button>
+                    <button type="button" class="wb-mode-tile" data-awb-mode="TRANSFER" data-tone="info">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>โอนย้ายระหว่างพนักงาน</strong>
+                        <small>TR · เปลี่ยนผู้ถือครองตาม Tag</small>
+                      </span>
+                    </button>
+                    <button type="button" class="wb-mode-tile" data-awb-mode="RETURN" data-tone="in">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>รับคืนเข้าคลัง</strong>
+                        <small>RT · คืนจากยอดยืม/ถือครอง</small>
+                      </span>
+                    </button>
+                    <button type="button" class="wb-mode-tile" data-awb-mode="REPAIR_OUT" data-tone="repair">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>ส่งซ่อม</strong>
+                        <small>RP · ย้ายไปสถานะซ่อม</small>
+                      </span>
+                    </button>
+                    <button type="button" class="wb-mode-tile" data-awb-mode="REPAIR_IN" data-tone="in">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>รับกลับจากซ่อม</strong>
+                        <small>RE · พร้อมใช้งานในคลัง</small>
+                      </span>
+                    </button>
+                    <button type="button" class="wb-mode-tile" data-awb-mode="DISPOSE" data-tone="danger">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>จำหน่ายออก</strong>
+                        <small>WO · ตัดจำหน่ายทรัพย์สิน</small>
+                      </span>
+                    </button>
+                    <button type="button" class="wb-mode-tile" data-awb-mode="ADJUST" data-tone="neutral">
+                      <span class="wb-mode-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg></span>
+                      <span class="wb-mode-text">
+                        <strong>ปรับยอดสต็อก</strong>
+                        <small>AJ · เพิ่ม/ลดยอดทรัพย์สิน</small>
+                      </span>
+                    </button>
+                  </div>
+
+                  <div id="awbAdjustDirWrap" class="wb-adjust-row" style="display:none;">
+                    <span class="wb-inline-label">ทิศทางการปรับยอด</span>
+                    <div class="segmented-tabs" role="group" aria-label="ทิศทางการปรับยอด">
+                      <button type="button" class="seg-tab is-active" data-awb-adjust-dir="add">+ เพิ่มยอดคงคลัง</button>
+                      <button type="button" class="seg-tab" data-awb-adjust-dir="sub">− ลดยอดคงคลัง</button>
+                    </div>
+                  </div>
+
+                  <div id="awbDueDateGroup" class="wb-due-inline" style="display:none;">
+                    <label for="awbDueDate" class="wb-inline-label">กำหนดวันคืน (กรณี BORROW)</label>
+                    <div class="wb-due-controls">
+                      <input id="awbDueDate" type="date" class="wb-date-input" />
+                      <div class="wb-due-presets">
+                        <button type="button" class="wb-chip-btn" data-awb-due-days="3">+3 วัน</button>
+                        <button type="button" class="wb-chip-btn" data-awb-due-days="7">+7 วัน</button>
+                        <button type="button" class="wb-chip-btn" data-awb-due-days="14">+14 วัน</button>
+                        <button type="button" class="wb-chip-btn" data-awb-due-days="30">+30 วัน</button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Step 2: Operator -->
+                <section class="wb-step">
+                  <div class="wb-step-head">
+                    <div>
+                      <h4 id="awbStep2Title" class="wb-step-title">2. ผู้ทำรายการ</h4>
+                      <p id="awbStep2Sub" class="wb-step-sub">ค้นหาพนักงานจากฐานข้อมูล หรือกรอกรหัสและชื่อด้วยตนเอง</p>
+                    </div>
+                  </div>
+
+                  <div class="wb-emp-search-wrap">
+                    <div class="emp-search-box wb-search-full">
+                      <span data-i="search"></span>
+                      <input id="awbEmpSearch" type="search" autocomplete="off" placeholder="ค้นหาพนักงานด้วยรหัส หรือชื่อ-นามสกุล..." />
+                    </div>
+                    <div id="awbEmpResults" class="emp-search-results wb-emp-dropdown"></div>
+                  </div>
+
+                  <div id="awbSelectedEmpBanner" class="wb-selected-emp" style="display:none;"></div>
+
+                  <div class="emp-form-grid wb-compact-grid">
+                    <div class="emp-field">
+                      <label for="awbEmpId">รหัสพนักงาน</label>
+                      <input id="awbEmpId" type="text" placeholder="เช่น EMP-001" />
+                    </div>
+                    <div class="emp-field">
+                      <label id="awbPersonLabel" for="awbPerson">ชื่อผู้เบิก / ผู้ทำรายการ</label>
+                      <input id="awbPerson" type="text" placeholder="ระบุชื่อพนักงาน" />
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Step 3: Asset Picker (search above, empty list until picked) -->
+                <section class="wb-step">
+                  <div class="wb-step-head">
+                    <div>
+                      <h4 class="wb-step-title">3. เลือกทรัพย์สิน</h4>
+                      <p id="awbStockHint" class="wb-step-sub">พิมพ์คำค้นหาด้านบนเพื่อค้นหาทรัพย์สิน แล้วคลิกเลือก</p>
+                    </div>
+                    <button type="button" id="awbChangeItemBtn" class="emp-btn-ghost btn-sm" style="display:none;">เปลี่ยนทรัพย์สิน</button>
+                  </div>
+
+                  <div class="wb-item-picker">
+                    <div class="emp-search-box wb-search-full">
+                      <span data-i="search"></span>
+                      <input id="awbItemSearch" type="search" autocomplete="off" placeholder="ค้นหาด้วยรหัสทรัพย์สิน, ชื่อ, ยี่ห้อ, รุ่น, กลุ่ม หรือ Asset Tag..." />
+                    </div>
+
+                    <div id="awbSelectedItemCard" class="wb-selected-item" style="display:none;"></div>
+                    <div id="awbTagSelectWrap" class="emp-field" style="display:none;margin-top:8px;">
+                      <label id="awbTagSelectLabel" for="awbTagSelect">Asset Tag ที่ต้องการเบิก / ทำรายการ *</label>
+                      <select id="awbTagSelect" class="emp-select">
+                        <option value="">— เลือก Asset Tag —</option>
+                      </select>
+                      <div id="awbTransferInfoBox" class="asset-transfer-box" style="display:none;"></div>
+                    </div>
+                    <div id="awbItemQuickList" class="wb-item-list" aria-live="polite" style="display:none;"></div>
+                    <div id="awbItemEmptyState" class="wb-picker-blank">ยังไม่ได้เลือกทรัพย์สิน — พิมพ์ในช่องค้นหาด้านบนเพื่อเลือก</div>
+                  </div>
+                </section>
+
+                <!-- Step 4: Note (required) + นำไปใช้งาน checkbox + Add to Voucher -->
+                <section class="wb-step">
+                  <div class="wb-step-head">
+                    <div>
+                      <h4 class="wb-step-title">4. หมายเหตุ <span style="color:#ef4444;">*</span></h4>
+                      <p class="wb-step-sub">ต้องระบุอาการ / หมายเหตุทุกครั้ง หรือติ๊ก นำไปใช้งาน</p>
+                    </div>
+                    <label class="wb-spare-toggle" for="awbSparePartChk">
+                      <input type="checkbox" id="awbSparePartChk" />
+                      <span>นำไปใช้งาน</span>
+                    </label>
+                  </div>
+
+                  <div class="emp-field">
+                    <input id="awbNote" type="text" required placeholder="ระบุอาการ / หมายเหตุ (จำเป็นต้องใส่)" />
+                  </div>
+
+                  <div id="awbError" class="emp-form-error"></div>
+
+                  <div class="wb-add-item-row">
+                    <button type="button" id="awbAddToCartBtn" class="emp-btn-primary wb-add-cart-btn">+ เพิ่มรายการลงใบนี้</button>
+                    <button type="button" id="awbClearDraftBtn" class="emp-btn-ghost">ล้างรายการที่กำลังเลือก</button>
+                  </div>
+                </section>
               </div>
-              <div class="bulma-dt-length">
-                <span>แสดง</span>
-                <div class="select is-small">
-                  <select id="assetItemPageSize" class="emp-select bulma-select" aria-label="จำนวนแถวต่อหน้า">
-                    <option value="10" selected>10</option>
-                    <option value="20">20</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                  </select>
+
+              <!-- Right: Sticky Multi-Item Voucher Cart -->
+              <aside class="inv-wb-side">
+                <div class="wb-slip vision-glass">
+                  <div class="wb-slip-head">
+                    <div>
+                      <div class="wb-slip-kicker">รายการในใบเบิกทรัพย์สิน</div>
+                      <h4 id="awbSlipModeTitle" class="wb-slip-title">เบิกใช้งาน</h4>
+                    </div>
+                    <span id="awbSlipDocNo" class="wb-slip-doc tabular">RW--</span>
+                  </div>
+
+                  <div class="wb-slip-section">
+                    <div class="wb-slip-row">
+                      <span>ผู้ทำรายการ</span>
+                      <strong id="awbSlipEmp">—</strong>
+                    </div>
+                    <div id="awbSlipDueRow" class="wb-slip-row" style="display:none;">
+                      <span>กำหนดคืน</span>
+                      <strong id="awbSlipDue" class="tabular">—</strong>
+                    </div>
+                  </div>
+
+                  <div class="wb-slip-section wb-cart-section">
+                    <div class="wb-cart-head">
+                      <span class="wb-slip-label">รายการทรัพย์สินที่เพิ่มไว้</span>
+                      <span id="awbCartCountLabel" class="wb-cart-count tabular">0 รายการ · 0 ชิ้น</span>
+                    </div>
+                    <div id="awbCartList" class="wb-cart-list">
+                      <div class="wb-cart-empty">ยังไม่มีรายการในใบนี้<br />เลือกทรัพย์สินแล้วกด &ldquo;+ เพิ่มรายการลงใบนี้&rdquo;</div>
+                    </div>
+                  </div>
+
+                  <div class="wb-slip-section wb-readiness-list" id="awbReadinessList">
+                    <div class="wb-check-item" data-awb-check="emp">ระบุผู้ทำรายการในข้อ 2 แล้ว</div>
+                    <div class="wb-check-item" data-awb-check="cart">มีรายการทรัพย์สินอย่างน้อย 1 รายการ</div>
+                  </div>
+
+                  <div class="wb-slip-actions">
+                    <button id="awbNextStepBtn" type="button" class="emp-btn-primary wb-submit-btn">Next · ใบสรุปรายการ ›</button>
+                    <button id="awbResetBtn" type="button" class="emp-btn-ghost wb-reset-btn">ล้างใบเอกสารทั้งหมด</button>
+                  </div>
                 </div>
-                <span>แถว</span>
-              </div>
-              <div class="select is-small">
-                <select id="assetGroupFilter" class="emp-select bulma-select" style="max-width:200px;" aria-label="กรองตามกลุ่ม">
-                  <option value="">ทุกกลุ่มทรัพย์สิน</option>
-                </select>
-              </div>
-              <div class="select is-small">
-                <select id="assetTypeFilter" class="emp-select bulma-select" style="max-width:170px;" aria-label="กรองตามประเภท">
-                  <option value="">ทุกประเภท</option>
-                </select>
-              </div>
-              <div class="select is-small">
-                <select id="assetStockFilter" class="emp-select bulma-select" style="max-width:170px;" aria-label="กรองตามสถานะคงคลัง">
-                  <option value="all">ทุกสถานะคงคลัง</option>
-                  <option value="normal">พร้อมใช้งาน</option>
-                  <option value="low">ต่ำกว่าจุดขั้นต่ำ</option>
-                  <option value="out">หมดคลัง</option>
-                </select>
-              </div>
+              </aside>
             </div>
-          </div>
 
-          <div class="emp-table-card vision-glass bulma-dt-card">
-            <div class="emp-table-wrap table-container">
-              <table id="assetItemsTable" class="emp-table table is-fullwidth is-hoverable is-striped">
-                <thead>
-                  <tr>
-                    <th style="width:72px;text-align:center;">รูปภาพ</th>
-                    <th>รหัสทรัพย์สิน</th>
-                    <th>รายละเอียด / ยี่ห้อ &amp; รุ่น</th>
-                    <th>กลุ่ม / ประเภท</th>
-                    <th class="num-col">คงคลัง</th>
-                    <th>ติดตามยอด</th>
-                    <th>สถานะ</th>
-                    <th style="text-align:right;">จัดการ</th>
-                  </tr>
-                </thead>
-                <tbody id="assetItemsTableBody"></tbody>
-              </table>
+            <!-- PAGE 2: SUMMARY & CONFIRMATION PAGE -->
+            <div id="awbPageSummary" class="wb-summary-wrap" style="display:none;">
+              <div class="wb-summary-card vision-glass">
+                <div class="wb-summary-head">
+                  <div>
+                    <div class="wb-slip-kicker">ตรวจสอบความถูกต้องก่อนยืนยันบันทึก</div>
+                    <h3 class="wb-summary-title">ใบสรุปรายการ <span id="awbSumDocNo" class="wb-summary-doc tabular">RW--</span></h3>
+                  </div>
+                  <div class="wb-summary-meta tabular">
+                    <span id="awbSumMode">เบิกใช้งาน</span>
+                    <span aria-hidden="true">·</span>
+                    <span id="awbSumDate">—</span>
+                  </div>
+                </div>
+
+                <div class="wb-summary-info-grid">
+                  <div class="wb-sum-info-cell">
+                    <small>ผู้ทำรายการ</small>
+                    <strong id="awbSumEmp">—</strong>
+                  </div>
+                  <div class="wb-sum-info-cell">
+                    <small>ประเภทรายการ</small>
+                    <strong id="awbSumModeFull">—</strong>
+                  </div>
+                  <div class="wb-sum-info-cell" id="awbSumDueCell" style="display:none;">
+                    <small>กำหนดวันคืน</small>
+                    <strong id="awbSumDue" class="tabular">—</strong>
+                  </div>
+                  <div class="wb-sum-info-cell">
+                    <small>ยอดรวมทั้งใบ</small>
+                    <strong id="awbSumTotals" class="tabular">0 รายการ · 0 ชิ้น</strong>
+                  </div>
+                </div>
+
+                <div class="emp-table-wrap wb-summary-table-wrap">
+                  <table class="emp-table">
+                    <thead>
+                      <tr>
+                        <th style="width:48px;">#</th>
+                        <th>ทรัพย์สิน</th>
+                        <th>กลุ่ม / Asset Tag</th>
+                        <th>หมายเหตุ</th>
+                        <th class="num-col">จำนวน</th>
+                        <th>คงคลังก่อน → หลัง</th>
+                        <th style="text-align:right;">ลบ</th>
+                      </tr>
+                    </thead>
+                    <tbody id="awbSummaryTableBody"></tbody>
+                  </table>
+                </div>
+
+                <div id="awbSummaryError" class="emp-form-error"></div>
+
+                <div class="wb-summary-footer">
+                  <button type="button" id="awbBackToEntryBtn" class="emp-btn-ghost">‹ กลับไปแก้ไขรายการ</button>
+                  <button type="submit" id="awbSubmitBtn" class="emp-btn-primary wb-confirm-btn">ยืนยันบันทึกรายการทั้งหมด</button>
+                </div>
+              </div>
             </div>
-            <div class="bulma-dt-footer">
-              <div id="assetItemsDtInfo" class="bulma-dt-info">แสดง 0 ถึง 0 จาก 0 รายการ</div>
-              <nav class="pagination is-small is-rounded" role="navigation" aria-label="pagination">
-                <button type="button" id="assetItemsPrevBtn" class="pagination-previous emp-btn-ghost">ก่อนหน้า</button>
-                <button type="button" id="assetItemsNextBtn" class="pagination-next emp-btn-ghost">ถัดไป</button>
-                <ul id="assetItemsPageList" class="pagination-list"></ul>
-              </nav>
-            </div>
-          </div>
+          </form>
         </div>
 
         <!-- ASSET TAB 2: asset_holder (joined with asset_items + employees) -->
@@ -1322,17 +1540,17 @@
               <small>Asset Tag ทั้งหมด</small>
               <strong id="assetKpiHolderTotal">0</strong>
             </button>
-            <button type="button" class="emp-kpi-card vision-glass" data-asset-holder-kpi="กำลังใช้งาน">
-              <small>กำลังใช้งาน</small>
+            <button type="button" class="emp-kpi-card vision-glass" data-asset-holder-kpi="Available">
+              <small>Available (พร้อมใช้งาน)</small>
+              <strong id="assetKpiHolderAvailable">0</strong>
+            </button>
+            <button type="button" class="emp-kpi-card vision-glass" data-asset-holder-kpi="In use">
+              <small>In use (กำลังใช้งาน)</small>
               <strong id="assetKpiHolderActive">0</strong>
             </button>
-            <button type="button" class="emp-kpi-card vision-glass" data-asset-holder-kpi="ส่งซ่อม">
-              <small>ส่งซ่อม</small>
-              <strong id="assetKpiHolderRepair">0</strong>
-            </button>
-            <button type="button" class="emp-kpi-card vision-glass" data-asset-holder-kpi="inactive">
-              <small>สูญหาย / เสื่อมสภาพ</small>
-              <strong id="assetKpiHolderInactive">0</strong>
+            <button type="button" class="emp-kpi-card vision-glass" data-asset-holder-kpi="issue">
+              <small>Maintenance / Lost / EOL</small>
+              <strong id="assetKpiHolderIssue">0</strong>
             </button>
           </div>
 
@@ -1355,12 +1573,13 @@
                 <span>แถว</span>
               </div>
               <div class="select is-small">
-                <select id="assetHolderStatusFilter" class="emp-select bulma-select" style="max-width:170px;" aria-label="กรองตามสถานะทรัพย์สิน">
+                <select id="assetHolderStatusFilter" class="emp-select bulma-select" style="max-width:190px;" aria-label="กรองตามสถานะทรัพย์สิน">
                   <option value="all">ทุกสถานะ</option>
-                  <option value="กำลังใช้งาน">กำลังใช้งาน</option>
-                  <option value="ส่งซ่อม">ส่งซ่อม</option>
-                  <option value="สูญหาย">สูญหาย</option>
-                  <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
+                  <option value="Available">Available</option>
+                  <option value="In use">In use</option>
+                  <option value="Maintenance">Maintenance</option>
+                  <option value="Lost">Lost</option>
+                  <option value="End of life (EOL)">End of life (EOL)</option>
                 </select>
               </div>
               <div class="select is-small">
@@ -1428,10 +1647,10 @@
                   <option value="RECEIVE">RECEIVE — รับเข้า</option>
                   <option value="ASSIGN">ASSIGN — มอบหมาย/โอน</option>
                   <option value="RETURN">RETURN — รับคืน</option>
-                  <option value="REPAIR_OUT">REPAIR_OUT — ส่งซ่อม</option>
+                  <option value="REPAIR_OUT">REPAIR_OUT — Maintenance</option>
                   <option value="REPAIR_IN">REPAIR_IN — รับกลับจากซ่อม</option>
-                  <option value="LOST">LOST — สูญหาย</option>
-                  <option value="DISPOSE">DISPOSE — เสื่อมสภาพ/จำหน่าย</option>
+                  <option value="LOST">LOST — Lost</option>
+                  <option value="DISPOSE">DISPOSE — End of life (EOL)</option>
                   <option value="ADJUST">ADJUST — ปรับยอด</option>
                 </select>
               </div>
@@ -1444,12 +1663,13 @@
                 <thead>
                   <tr>
                     <th>วัน-เวลา</th>
-                    <th>ประเภท</th>
+                    <th>เลขเอกสาร / ประเภท</th>
                     <th>ทรัพย์สิน / Asset Tag</th>
                     <th class="num-col">จำนวน</th>
                     <th>พนักงาน</th>
                     <th>เปลี่ยนสถานะ</th>
                     <th>หมายเหตุ</th>
+                    <th style="text-align:right;width:130px;">จัดการ</th>
                   </tr>
                 </thead>
                 <tbody id="assetTxTableBody"></tbody>
@@ -1725,10 +1945,11 @@
         <div class="emp-field">
           <label for="ahItemStatus">สถานะทรัพย์สิน (item_status) *</label>
           <select id="ahItemStatus" required>
-            <option value="กำลังใช้งาน">กำลังใช้งาน</option>
-            <option value="ส่งซ่อม">ส่งซ่อม</option>
-            <option value="สูญหาย">สูญหาย</option>
-            <option value="เสื่อมสภาพ">เสื่อมสภาพ</option>
+            <option value="Available">Available</option>
+            <option value="In use">In use</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Lost">Lost</option>
+            <option value="End of life (EOL)">End of life (EOL)</option>
           </select>
         </div>
         <div class="emp-field">
@@ -1740,7 +1961,7 @@
             <input id="ahIsActive" type="checkbox" checked />
             <span>เปิดใช้งาน (is_active)</span>
           </label>
-          <small id="ahActiveHint" class="emp-sub-txt">เมื่อสถานะเป็น สูญหาย หรือ เสื่อมสภาพ ระบบจะปิด is_active อัตโนมัติ</small>
+          <small id="ahActiveHint" class="emp-sub-txt">เมื่อสถานะเป็น Lost หรือ End of life (EOL) ระบบจะปิด is_active อัตโนมัติ</small>
         </div>
         <div class="emp-field span-2">
           <label for="ahNotes">หมายเหตุ (notes)</label>
@@ -1772,10 +1993,10 @@
           <select id="asTxTypeSelect" required>
             <option value="ASSIGN">ASSIGN — โอน / มอบหมายผู้ถือครองใหม่</option>
             <option value="RETURN">RETURN — รับคืนเข้าคลัง (ยกเลิกผู้ถือครอง)</option>
-            <option value="REPAIR_OUT">REPAIR_OUT — ส่งซ่อม</option>
+            <option value="REPAIR_OUT">REPAIR_OUT — Maintenance (ส่งซ่อม)</option>
             <option value="REPAIR_IN">REPAIR_IN — รับกลับจากซ่อม</option>
-            <option value="LOST">LOST — แจ้งสูญหาย (ปิด Active)</option>
-            <option value="DISPOSE">DISPOSE — เสื่อมสภาพ / จำหน่ายออก (ปิด Active)</option>
+            <option value="LOST">LOST — Lost (ปิด Active)</option>
+            <option value="DISPOSE">DISPOSE — End of life (EOL) (ปิด Active)</option>
           </select>
         </div>
         <div id="asTransferEmpWrap" class="emp-field span-2">

@@ -145,6 +145,7 @@
       'เบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
       'ประวัติเบิก-ยืม-คืน': 'ระบบคลัง & เบิก-ยืม',
       'เพิ่มอุปกรณ์ในคลัง': 'ระบบคลัง & เบิก-ยืม',
+      'เบิก-ยืม-คืนทรัพย์สิน': 'ทะเบียนทรัพย์สิน',
       'รายการทรัพย์สิน': 'ทะเบียนทรัพย์สิน',
       'ผู้ถือครองทรัพย์สิน': 'ทะเบียนทรัพย์สิน',
       'ประวัติทรัพย์สิน': 'ทะเบียนทรัพย์สิน',
@@ -2097,11 +2098,14 @@
     voucherPrintOnClose = onClose;
 
     const meta = TX_MODE_META[voucher.txType] || TX_MODE_META.WITHDRAW;
-    const docTitle = meta.docTitle || meta.label;
+    const docTitle = voucher.docTitleOverride || meta.docTitle || meta.label;
+    const docSubtitle = voucher.docSubtitle || 'Network Workspace · ระบบบริหารคลังอุปกรณ์โครงข่าย';
     currentVoucherMeta = { docNo: voucher.docNo || 'DOC', docTitle };
-    const modeLabel = voucher.txType === 'ADJUST'
-      ? `${meta.label} (${voucher.adjustDir === 'sub' ? 'ลดยอด' : 'เพิ่มยอด'})`
-      : meta.label;
+    const modeLabel = voucher.modeLabelOverride
+      ? voucher.modeLabelOverride
+      : (voucher.txType === 'ADJUST'
+        ? `${meta.label} (${voucher.adjustDir === 'sub' ? 'ลดยอด' : 'เพิ่มยอด'})`
+        : meta.label);
     const createdDate = voucher.createdAt instanceof Date ? voucher.createdAt : new Date(voucher.createdAt || Date.now());
     const dateFull = createdDate.toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' });
     const dateShort = createdDate.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -2165,7 +2169,7 @@
                 <img src="/favicon.ico" alt="BBFNM Portal" />
                 <div>
                   <h2>BBFNM Portal V.1.0</h2>
-                  <p>Network Workspace · ระบบบริหารคลังอุปกรณ์โครงข่าย</p>
+                  <p>${escapeHtml(docSubtitle)}</p>
                 </div>
               </div>
               <div class="vp-doc-title-box">
@@ -2199,10 +2203,10 @@
               <thead>
                 <tr>
                   <th style="width:40px;text-align:center;">#</th>
-                  <th style="width:112px;">รหัสอุปกรณ์</th>
-                  <th>รายการอุปกรณ์ / ยี่ห้อ &amp; รุ่น</th>
-                  <th style="width:84px;text-align:center;">จุดจัดเก็บ</th>
-                  <th style="width:136px;">Job ID / หมายเหตุ</th>
+                  <th style="width:112px;">รหัสสินค้า/ทรัพย์สิน</th>
+                  <th>รายการ / ยี่ห้อ &amp; รุ่น</th>
+                  <th style="width:88px;text-align:center;">${escapeHtml(voucher.colLocLabel || 'จุดจัดเก็บ')}</th>
+                  <th style="width:136px;">${escapeHtml(voucher.colJobLabel || 'Job ID / หมายเหตุ')}</th>
                   <th style="width:66px;text-align:right;">จำนวน</th>
                   <th style="width:58px;text-align:center;">หน่วย</th>
                 </tr>
@@ -3057,7 +3061,7 @@
     });
   }
 
-  const ASSET_PAGES = ['ทะเบียนทรัพย์สิน', 'รายการทรัพย์สิน', 'ผู้ถือครองทรัพย์สิน', 'ประวัติทรัพย์สิน'];
+  const ASSET_PAGES = ['ทะเบียนทรัพย์สิน', 'เบิก-ยืม-คืนทรัพย์สิน', 'รายการทรัพย์สิน', 'ผู้ถือครองทรัพย์สิน', 'ประวัติทรัพย์สิน'];
 
   function renderView(title, sub, isHome = false) {
     const mainTitle = resolveMainMenuTitle(title);
@@ -3091,7 +3095,10 @@
       buildDashboardStyleInventoryCards();
     } else if (isAssetPage) {
       if ($('#assetView')) $('#assetView').style.display = 'flex';
-      initAssetRegistry(title === 'ทะเบียนทรัพย์สิน' ? 'รายการทรัพย์สิน' : title);
+      const assetTab = (title === 'ทะเบียนทรัพย์สิน' || title === 'รายการทรัพย์สิน')
+        ? 'เบิก-ยืม-คืนทรัพย์สิน'
+        : title;
+      initAssetRegistry(assetTab);
     } else {
       if ($('#otherView')) $('#otherView').style.display = 'flex';
       if ($('#otherViewTitle')) $('#otherViewTitle').textContent = mainTitle;
@@ -3323,9 +3330,10 @@
     const sub = e.target.closest('[data-sub]');
     if (sub) {
       const subName = sub.dataset.sub;
+      const subLabel = sub.textContent.trim() || subName;
       const parentNav = sub.closest('.sub-wrap')?.previousElementSibling;
       if (parentNav?.classList.contains('nav')) setActive(parentNav);
-      renderView(subName, `${resolveMainMenuTitle(subName)} · ${subName}`, false);
+      renderView(subName, `${resolveMainMenuTitle(subName)} · ${subLabel}`, false);
       return;
     }
     const b = e.target.closest('.nav');
@@ -4045,7 +4053,7 @@
      ASSET REGISTRY MODULE (asset_items / asset_holder / asset_transections)
      ========================================================================== */
   const assetState = {
-    activeTab: 'รายการทรัพย์สิน',
+    activeTab: 'เบิก-ยืม-คืนทรัพย์สิน',
     items: [],
     holders: [],
     txList: [],
@@ -4053,13 +4061,12 @@
     loading: false,
     dbError: '',
     bound: false,
-    itemPage: 1,
-    itemPageSize: 10,
-    itemSearch: '',
-    itemGroup: '',
-    itemType: '',
-    itemStock: 'all',
-    itemKpi: 'all',
+    voucherDocNo: '',
+    voucherMode: 'WITHDRAW',
+    voucherAdjustDir: 'add',
+    voucherPage: 'entry',
+    voucherSelectedItemId: '',
+    voucherCart: [],
     holderPage: 1,
     holderPageSize: 10,
     holderSearch: '',
@@ -4078,6 +4085,144 @@
     statusTargetHolder: null,
     deleteTarget: null
   };
+
+  const ASSET_VOUCHER_META = {
+    WITHDRAW:   { label: 'เบิกใช้งาน', dbTxType: 'ASSIGN', docPrefix: 'RW', docTitle: 'ใบเบิกทรัพย์สิน', hint: 'เลือกทรัพย์สินและระบุ Asset Tag ที่ว่างในคลัง (จำนวน 1 ชิ้นต่อ Tag)' },
+    BORROW:     { label: 'ยืมใช้งาน', dbTxType: 'ASSIGN', docPrefix: 'BR', docTitle: 'ใบยืมทรัพย์สิน', hint: 'เลือกทรัพย์สินสำหรับยืมชั่วคราว พร้อมระบุกำหนดวันคืน (Tag ที่กำลังใช้งานจะเบิกไม่ได้)' },
+    TRANSFER:   { label: 'โอนย้ายระหว่างพนักงาน', dbTxType: 'ASSIGN', docPrefix: 'TR', docTitle: 'ใบโอนย้ายทรัพย์สิน', hint: 'เลือก Asset Tag ที่กำลังใช้งานอยู่ เพื่อโอนย้ายจากพนักงานเดิมไปยังผู้รับโอน' },
+    RETURN:     { label: 'รับคืนเข้าคลัง', dbTxType: 'RETURN', docPrefix: 'RT', docTitle: 'ใบคืนทรัพย์สิน', hint: 'คืนทรัพย์สินกลับเข้ายอดพร้อมใช้งาน (borrowed_out → onhand)' },
+    REPAIR_OUT: { label: 'ส่งซ่อม', dbTxType: 'REPAIR_OUT', docPrefix: 'RP', docTitle: 'ใบส่งซ่อมทรัพย์สิน', hint: 'ย้ายยอดทรัพย์สินไปยังสถานะส่งซ่อม (onhand → in_repair)' },
+    REPAIR_IN:  { label: 'รับกลับจากซ่อม', dbTxType: 'REPAIR_IN', docPrefix: 'RE', docTitle: 'ใบรับกลับจากซ่อมทรัพย์สิน', hint: 'รับกลับจากซ่อมเข้ายอดพร้อมใช้งาน (in_repair → onhand)' },
+    DISPOSE:    { label: 'จำหน่ายออก', dbTxType: 'DISPOSE', docPrefix: 'WO', docTitle: 'ใบตัดจำหน่ายทรัพย์สิน', hint: 'ตัดจำหน่ายทรัพย์สินออกจากคลัง (onhand → disposed_total)' },
+    ADJUST:     { label: 'ปรับยอดสต็อก', dbTxType: 'ADJUST', docPrefix: 'AJ', docTitle: 'ใบปรับยอดทรัพย์สิน', hint: 'ปรับเพิ่มหรือลดยอดคงคลัง (onhand)' }
+  };
+
+  const ASSET_PREFIX_TO_MODE = {
+    RW: 'WITHDRAW', BR: 'BORROW', TR: 'TRANSFER', RT: 'RETURN', RP: 'REPAIR_OUT', RE: 'REPAIR_IN', WO: 'DISPOSE', AJ: 'ADJUST'
+  };
+
+  const ASSET_STOCK_EMP_ID = '560827';
+
+  function getAssetReturnStockEmpId() {
+    const exists = getAssetEmployeePool().some(e => String(e.emp_id) === ASSET_STOCK_EMP_ID);
+    return exists ? ASSET_STOCK_EMP_ID : null;
+  }
+
+  function isAssetHolderInUse(h) {
+    return Boolean(
+      h &&
+      h.is_active !== false &&
+      h.item_status === 'In use' &&
+      h.emp_id &&
+      String(h.emp_id) !== ASSET_STOCK_EMP_ID
+    );
+  }
+
+  function isAssetHolderInStock(h) {
+    return Boolean(
+      h &&
+      h.is_active !== false &&
+      h.item_status === 'Available'
+    );
+  }
+
+  function isAssetTagLockedMode(mode) {
+    return mode === 'WITHDRAW' || mode === 'TRANSFER';
+  }
+
+  function getAssetEmpDisplay(empId) {
+    if (!empId) return 'ไม่มีผู้ถือครอง';
+    const emp = getAssetEmployeePool().find(e => String(e.emp_id) === String(empId));
+    if (!emp) return String(empId);
+    return [emp.emp_id, emp.fullname_th || emp.fullname_en].filter(Boolean).join(' · ');
+  }
+
+  function getAssetTagEligibility(h, mode) {
+    if (!h) return { ok: false, reason: 'ไม่พบข้อมูล Tag' };
+    const inCart = assetState.voucherCart.some(c => c.holder_id && String(c.holder_id) === String(h.holder_id));
+    if (inCart) return { ok: false, reason: 'อยู่ในใบเอกสารนี้แล้ว' };
+
+    const active = h.is_active !== false;
+    const status = h.item_status || 'Available';
+    const empText = h.emp_id ? getAssetEmpDisplay(h.emp_id) : '';
+
+    if (mode === 'WITHDRAW' || mode === 'BORROW') {
+      if (isAssetHolderInStock(h)) return { ok: true, reason: 'Available — ว่างในคลัง (พร้อมเบิก)' };
+      if (isAssetHolderInUse(h)) return { ok: false, reason: `In use โดย ${empText} — เบิกไม่ได้` };
+      return { ok: false, reason: `${status}${active ? '' : ' / Inactive'} — เบิกไม่ได้` };
+    }
+    if (mode === 'TRANSFER') {
+      if (isAssetHolderInUse(h)) return { ok: true, reason: `ผู้ถือครองเดิม: ${empText}` };
+      if (status === 'Available') return { ok: false, reason: 'Available (อยู่ในคลัง) — โอนย้ายไม่ได้' };
+      return { ok: false, reason: `${status}${active ? '' : ' / Inactive'} — โอนย้ายไม่ได้` };
+    }
+    if (mode === 'RETURN') {
+      if (isAssetHolderInUse(h)) return { ok: true, reason: `In use โดย ${empText}` };
+      return { ok: false, reason: status === 'Available' ? 'Available (อยู่ในคลังแล้ว)' : `${status} — คืนไม่ได้` };
+    }
+    if (mode === 'REPAIR_IN') {
+      if (status === 'Maintenance') return { ok: true, reason: 'Maintenance (รับกลับได้)' };
+      return { ok: false, reason: `สถานะปัจจุบัน: ${status}` };
+    }
+    if (mode === 'REPAIR_OUT') {
+      if (active && ['Available', 'In use'].includes(status)) return { ok: true, reason: status === 'In use' && empText ? `In use โดย ${empText}` : 'Available' };
+      return { ok: false, reason: `สถานะปัจจุบัน: ${status}` };
+    }
+    if (mode === 'DISPOSE') {
+      if (!['Lost', 'End of life (EOL)'].includes(status)) return { ok: true, reason: empText ? `${status} (${empText})` : status };
+      return { ok: false, reason: `สถานะปัจจุบัน: ${status}` };
+    }
+    return { ok: true, reason: status };
+  }
+
+  function syncAssetQtyLockUI() {
+    // Asset Registry is tracked per asset_tag (fixed qty = 1); quantity step has been removed from UI.
+  }
+
+  function updateAssetTransferPreview() {
+    const box = $('#awbTransferInfoBox');
+    if (!box) return;
+    const mode = assetState.voucherMode;
+    const holderId = ($('#awbTagSelect')?.value || '').trim();
+    if (!holderId) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      box.classList.remove('is-warn');
+      return;
+    }
+    const h = assetState.holders.find(r => String(r.holder_id) === holderId);
+    if (!h) {
+      box.style.display = 'none';
+      return;
+    }
+
+    if (mode === 'TRANSFER') {
+      const fromText = getAssetEmpDisplay(h.emp_id);
+      const toId = ($('#awbEmpId')?.value || '').trim();
+      const toName = ($('#awbPerson')?.value || '').trim();
+      const toText = [toId, toName].filter(Boolean).join(' · ') || 'ยังไม่ระบุผู้รับโอน (กรอกในข้อ 2)';
+      const isSame = toId && h.emp_id && String(toId) === String(h.emp_id);
+      box.classList.toggle('is-warn', Boolean(isSame));
+      box.innerHTML = `
+        <div><strong>ผู้ถือครองเดิม:</strong> ${escapeHtml(fromText)}</div>
+        <div><strong>ผู้รับโอนปลายทาง:</strong> ${escapeHtml(toText)}</div>
+        ${isSame ? '<div><strong>แจ้งเตือน:</strong> ผู้รับโอนต้องไม่ซ้ำกับผู้ถือครองเดิม</div>' : ''}
+      `;
+      box.style.display = 'flex';
+      return;
+    }
+
+    if ((mode === 'WITHDRAW' || mode === 'BORROW') && isAssetHolderInUse(h)) {
+      box.classList.add('is-warn');
+      box.innerHTML = `<div><strong>ไม่สามารถเบิกได้:</strong> Asset Tag นี้กำลังใช้งานโดย ${escapeHtml(getAssetEmpDisplay(h.emp_id))}</div>`;
+      box.style.display = 'flex';
+      return;
+    }
+
+    box.style.display = 'none';
+    box.innerHTML = '';
+    box.classList.remove('is-warn');
+  }
 
   const ASSET_TX_LABELS = {
     RECEIVE: 'รับเข้า',
@@ -4105,11 +4250,12 @@
   }
 
   function getAssetStatusPillHtml(status, isActive) {
-    const st = String(status || 'กำลังใช้งาน');
-    let cls = 'is-using';
-    if (st === 'ส่งซ่อม') cls = 'is-repair';
-    else if (st === 'สูญหาย') cls = 'is-lost';
-    else if (st === 'เสื่อมสภาพ') cls = 'is-degraded';
+    const st = String(status || 'Available');
+    let cls = 'is-available';
+    if (st === 'In use') cls = 'is-using';
+    else if (st === 'Maintenance') cls = 'is-repair';
+    else if (st === 'Lost') cls = 'is-lost';
+    else if (st === 'End of life (EOL)') cls = 'is-degraded';
     const dotHtml = isActive === undefined
       ? ''
       : `<div class="asset-active-meta"><span class="asset-active-dot${isActive ? ' is-on' : ''}"></span>${isActive ? 'Active' : 'Inactive'}</div>`;
@@ -4155,15 +4301,74 @@
     });
   }
 
-  function setAssetBanner(msg, isError = false) {
+  const ASSET_PERMISSION_SQL = [
+    'GRANT USAGE ON SCHEMA public TO authenticated;',
+    'GRANT USAGE ON TYPE public.asset_item_status TO authenticated;',
+    '',
+    'GRANT SELECT, INSERT, UPDATE, DELETE',
+    'ON TABLE public.asset_items, public.asset_holder, public.asset_transections',
+    'TO authenticated;',
+    '',
+    'ALTER TABLE public.asset_items ENABLE ROW LEVEL SECURITY;',
+    'ALTER TABLE public.asset_holder ENABLE ROW LEVEL SECURITY;',
+    'ALTER TABLE public.asset_transections ENABLE ROW LEVEL SECURITY;',
+    '',
+    'DROP POLICY IF EXISTS "asset_items_auth_all" ON public.asset_items;',
+    'CREATE POLICY "asset_items_auth_all" ON public.asset_items FOR ALL TO authenticated USING (true) WITH CHECK (true);',
+    '',
+    'DROP POLICY IF EXISTS "asset_holder_auth_all" ON public.asset_holder;',
+    'CREATE POLICY "asset_holder_auth_all" ON public.asset_holder FOR ALL TO authenticated USING (true) WITH CHECK (true);',
+    '',
+    'DROP POLICY IF EXISTS "asset_transections_auth_all" ON public.asset_transections;',
+    'CREATE POLICY "asset_transections_auth_all" ON public.asset_transections FOR ALL TO authenticated USING (true) WITH CHECK (true);',
+    '',
+    "NOTIFY pgrst, 'reload schema';"
+  ].join('\n');
+
+  function setAssetBanner(msg, isError = false, options = {}) {
     const banner = $('#assetDbBanner');
     if (!banner) return;
+    banner.textContent = '';
     if (!msg) {
-      banner.textContent = '';
       banner.classList.remove('show');
       return;
     }
-    banner.textContent = msg;
+
+    const row = document.createElement('div');
+    row.className = 'asset-banner-row';
+
+    const text = document.createElement('span');
+    text.textContent = msg;
+    row.appendChild(text);
+
+    if (options.copySql) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn ghost sm';
+      btn.textContent = 'คัดลอก SQL เปิดสิทธิ์';
+      btn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(options.copySql);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = options.copySql;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          notify('คัดลอก SQL เปิดสิทธิ์แล้ว — นำไปรันใน Supabase SQL Editor');
+        } catch {
+          notify('ไม่สามารถคัดลอกอัตโนมัติได้');
+        }
+      });
+      row.appendChild(btn);
+    }
+
+    banner.appendChild(row);
     banner.classList.toggle('show', Boolean(isError || msg));
   }
 
@@ -4255,9 +4460,9 @@
     if ($('#assetKpiIssue')) $('#assetKpiIssue').textContent = formatNum(items.reduce((s, i) => s + Number(i.in_repair || 0) + Number(i.disposed_total || 0), 0));
 
     if ($('#assetKpiHolderTotal')) $('#assetKpiHolderTotal').textContent = formatNum(holders.length);
-    if ($('#assetKpiHolderActive')) $('#assetKpiHolderActive').textContent = formatNum(holders.filter(h => h.item_status === 'กำลังใช้งาน').length);
-    if ($('#assetKpiHolderRepair')) $('#assetKpiHolderRepair').textContent = formatNum(holders.filter(h => h.item_status === 'ส่งซ่อม').length);
-    if ($('#assetKpiHolderInactive')) $('#assetKpiHolderInactive').textContent = formatNum(holders.filter(h => ['สูญหาย', 'เสื่อมสภาพ'].includes(h.item_status)).length);
+    if ($('#assetKpiHolderAvailable')) $('#assetKpiHolderAvailable').textContent = formatNum(holders.filter(h => h.item_status === 'Available').length);
+    if ($('#assetKpiHolderActive')) $('#assetKpiHolderActive').textContent = formatNum(holders.filter(h => h.item_status === 'In use').length);
+    if ($('#assetKpiHolderIssue')) $('#assetKpiHolderIssue').textContent = formatNum(holders.filter(h => ['Maintenance', 'Lost', 'End of life (EOL)'].includes(h.item_status)).length);
 
     $$('[data-asset-item-kpi]').forEach(el => el.classList.toggle('is-active', el.dataset.assetItemKpi === assetState.itemKpi));
     $$('[data-asset-holder-kpi]').forEach(el => el.classList.toggle('is-active', el.dataset.assetHolderKpi === assetState.holderKpi));
@@ -4382,9 +4587,9 @@
     const joined = getJoinedAssetHolders();
     const q = assetState.holderSearch.trim().toLowerCase();
     const filtered = joined.filter(h => {
-      if (assetState.holderKpi === 'กำลังใช้งาน' && h.item_status !== 'กำลังใช้งาน') return false;
-      if (assetState.holderKpi === 'ส่งซ่อม' && h.item_status !== 'ส่งซ่อม') return false;
-      if (assetState.holderKpi === 'inactive' && !['สูญหาย', 'เสื่อมสภาพ'].includes(h.item_status)) return false;
+      if (assetState.holderKpi === 'Available' && h.item_status !== 'Available') return false;
+      if (assetState.holderKpi === 'In use' && h.item_status !== 'In use') return false;
+      if (assetState.holderKpi === 'issue' && !['Maintenance', 'Lost', 'End of life (EOL)'].includes(h.item_status)) return false;
 
       if (assetState.holderStatus !== 'all' && h.item_status !== assetState.holderStatus) return false;
       if (assetState.holderActive === 'active' && !h.is_active) return false;
@@ -4459,12 +4664,41 @@
     }).join('');
   }
 
+  function parseAssetTxMeta(tx) {
+    const remark = String(tx?.remark || '');
+    const docMatch = remark.match(/^\[([A-Z]{2}\d{2}-\d{8})\]\s*/);
+    const docNo = docMatch ? docMatch[1] : '';
+    const dueMatch = remark.match(/กำหนดคืน:\s*(\d{4}-\d{2}-\d{2})/);
+    const jobMatch = remark.match(/Job:\s*([^|]+)/);
+    const opMatch = remark.match(/ผู้ทำรายการ:\s*([^|]+)/);
+    const tagMatch = remark.match(/Tag:\s*([^|]+)/);
+    const prefix = docNo ? docNo.slice(0, 2).toUpperCase() : '';
+    let voucherMode = ASSET_PREFIX_TO_MODE[prefix] || '';
+    if (!voucherMode) {
+      const t = String(tx?.tx_type || '').toUpperCase();
+      if (t === 'RETURN') voucherMode = 'RETURN';
+      else if (t === 'REPAIR_OUT') voucherMode = 'REPAIR_OUT';
+      else if (t === 'REPAIR_IN') voucherMode = 'REPAIR_IN';
+      else if (t === 'DISPOSE' || t === 'LOST') voucherMode = 'DISPOSE';
+      else if (t === 'ADJUST') voucherMode = 'ADJUST';
+      else voucherMode = 'WITHDRAW';
+    }
+    return {
+      docNo,
+      dueDate: dueMatch ? dueMatch[1].trim() : '',
+      jobId: jobMatch ? jobMatch[1].trim() : remark.replace(/^\[[^\]]+\]\s*/, '').trim(),
+      opLabel: opMatch ? opMatch[1].trim() : '',
+      tagLabel: tagMatch ? tagMatch[1].trim() : '',
+      voucherMode
+    };
+  }
+
   function renderAssetTxTable() {
     const tbody = $('#assetTxTableBody');
     if (!tbody) return;
 
     if (assetState.loading) {
-      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">กำลังโหลดประวัติการเคลื่อนไหว...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">กำลังโหลดประวัติการเคลื่อนไหว...</td></tr>';
       return;
     }
 
@@ -4496,7 +4730,7 @@
     const pageRows = filtered.slice(startIdx, endIdx);
 
     if (!pageRows.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">ไม่พบประวัติในตาราง asset_transections</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="emp-empty-cell">ไม่พบประวัติในตาราง asset_transections</td></tr>';
       return;
     }
 
@@ -4504,36 +4738,564 @@
       const item = itemMap.get(String(tx.article_id)) || {};
       const holder = tx.holder_id ? (holderMap.get(String(tx.holder_id)) || {}) : {};
       const emp = tx.emp_id ? (empMap.get(String(tx.emp_id)) || {}) : {};
+      const meta = parseAssetTxMeta(tx);
       const dateStr = tx.created_at
         ? new Date(tx.created_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })
         : '-';
       const isOut = ['ASSIGN', 'REPAIR_OUT', 'LOST', 'DISPOSE'].includes(tx.tx_type);
       const pillClass = isOut ? 'is-admin' : 'is-staff';
-      const empLabel = tx.emp_id ? [tx.emp_id, emp.fullname_th].filter(Boolean).join(' · ') : '-';
+      const empLabel = tx.emp_id ? [tx.emp_id, emp.fullname_th].filter(Boolean).join(' · ') : (meta.opLabel || '-');
       const statusHtml = (tx.from_status || tx.to_status)
         ? `<div class="asset-delta-inline"><span>${escapeHtml(tx.from_status || '—')}</span><span>→</span><strong>${escapeHtml(tx.to_status || '—')}</strong></div>`
         : '<span class="emp-sub-txt">—</span>';
+      const txKey = String(meta.docNo || tx.tx_id || '');
 
       return `
         <tr>
           <td data-label="วัน-เวลา" class="tabular">${escapeHtml(dateStr)}</td>
-          <td data-label="ประเภท">
+          <td data-label="เลขเอกสาร / ประเภท">
+            ${meta.docNo ? `<div class="asset-tag-code tabular">${escapeHtml(meta.docNo)}</div>` : ''}
             <span class="emp-role-pill ${pillClass}">${escapeHtml(tx.tx_type || '-')}</span>
             <div class="emp-sub-txt">${escapeHtml(ASSET_TX_LABELS[tx.tx_type] || '')}</div>
           </td>
           <td data-label="ทรัพย์สิน / Asset Tag">
             <div>
               <div class="emp-name-th">${escapeHtml(item.article_desc || tx.article_id || '-')}</div>
-              <div class="emp-sub-txt">${escapeHtml(tx.article_id || '-')}${holder.asset_tag ? ` · Tag: ${escapeHtml(holder.asset_tag)}` : ''}</div>
+              <div class="emp-sub-txt">${escapeHtml(tx.article_id || '-')}${holder.asset_tag ? ` · Tag: ${escapeHtml(holder.asset_tag)}` : (meta.tagLabel ? ` · Tag: ${escapeHtml(meta.tagLabel)}` : '')}</div>
             </div>
           </td>
           <td data-label="จำนวน" class="num-col"><strong>${formatNum(tx.qty || 1)}</strong></td>
           <td data-label="พนักงาน">${escapeHtml(empLabel)}</td>
           <td data-label="เปลี่ยนสถานะ">${statusHtml}</td>
           <td data-label="หมายเหตุ">${escapeHtml(tx.remark || '-')}</td>
+          <td data-label="จัดการ" style="text-align:right;">
+            <div class="inv-hist-actions">
+              <button type="button" class="inv-row-btn is-pdf" data-asset-hist-pdf="${escapeHtml(txKey)}" title="บันทึกเป็น PDF">PDF</button>
+              <button type="button" class="inv-row-btn is-print" data-asset-hist-print="${escapeHtml(txKey)}" title="พิมพ์เอกสาร A4">Print</button>
+            </div>
+          </td>
         </tr>
       `;
     }).join('');
+  }
+
+  function openAssetVoucherFromHistory(txKey, printAction = '') {
+    if (!txKey) return;
+    const itemMap = new Map(assetState.items.map(i => [String(i.article_id), i]));
+    const holderMap = new Map(assetState.holders.map(h => [String(h.holder_id), h]));
+    const empMap = new Map(assetState.employees.map(e => [String(e.emp_id), e]));
+
+    let groupRows = assetState.txList.filter(tx => parseAssetTxMeta(tx).docNo === txKey);
+    if (!groupRows.length) {
+      groupRows = assetState.txList.filter(tx => String(tx.tx_id) === txKey);
+    }
+    if (!groupRows.length) return notify('ไม่พบข้อมูลเอกสารที่เลือก');
+
+    const head = groupRows[0];
+    const headMeta = parseAssetTxMeta(head);
+    const vMode = headMeta.voucherMode || 'WITHDRAW';
+    const vMeta = ASSET_VOUCHER_META[vMode] || ASSET_VOUCHER_META.WITHDRAW;
+    const emp = head.emp_id ? (empMap.get(String(head.emp_id)) || {}) : {};
+    const empName = emp.fullname_th || emp.fullname_en || headMeta.opLabel || head.emp_id || '-';
+    const docNo = headMeta.docNo || `AS-${String(head.tx_id || '').slice(0, 8).toUpperCase()}`;
+
+    const voucher = {
+      docNo,
+      txType: vMode,
+      modeLabelOverride: vMeta.label,
+      docTitleOverride: vMeta.docTitle,
+      docSubtitle: 'Network Workspace · ระบบทะเบียนทรัพย์สิน',
+      colLocLabel: 'กลุ่ม/Tag',
+      colJobLabel: 'หมายเหตุ',
+      adjustDir: 'add',
+      empId: head.emp_id || '',
+      empName,
+      dueDate: headMeta.dueDate || '',
+      createdAt: head.created_at || new Date().toISOString(),
+      items: groupRows.map(tx => {
+        const it = itemMap.get(String(tx.article_id)) || {};
+        const h = tx.holder_id ? (holderMap.get(String(tx.holder_id)) || {}) : {};
+        const m = parseAssetTxMeta(tx);
+        return {
+          article_id: tx.article_id,
+          article_no: it.article_no || '',
+          title: it.article_desc || tx.article_id,
+          brand: it.brand || '',
+          model: it.model || '',
+          shelf: h.asset_tag || m.tagLabel || it.group_name || '-',
+          job_id: m.jobId || tx.remark || '-',
+          qty: Number(tx.qty || 1),
+          unit: it.unit || 'PC'
+        };
+      })
+    };
+
+    openVoucherPrintModal(voucher, null);
+    if (printAction === 'pdf' || printAction === 'print') {
+      setTimeout(() => triggerVoucherPrint(printAction), 180);
+    }
+  }
+
+  function getAssetDocPrefixToday(mode) {
+    const clean = String(mode || assetState.voucherMode || 'WITHDRAW').toUpperCase();
+    const docPrefix = (ASSET_VOUCHER_META[clean] || ASSET_VOUCHER_META.WITHDRAW).docPrefix || 'RW';
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${docPrefix}${yy}-${mm}${dd}`;
+  }
+
+  function applyAssetDocNoUI(docNo) {
+    assetState.voucherDocNo = docNo;
+    if ($('#awbAutoDocNo')) $('#awbAutoDocNo').textContent = docNo;
+    if ($('#awbSlipDocNo')) $('#awbSlipDocNo').textContent = docNo;
+    if ($('#awbSumDocNo')) $('#awbSumDocNo').textContent = docNo;
+  }
+
+  function ensureAssetVoucherDocNo(forceRefresh = false, modeOverride = '') {
+    const mode = String(modeOverride || assetState.voucherMode || 'WITHDRAW').toUpperCase();
+    const prefix = getAssetDocPrefixToday(mode);
+    if (!forceRefresh && assetState.voucherDocNo && assetState.voucherDocNo.startsWith(prefix)) {
+      applyAssetDocNoUI(assetState.voucherDocNo);
+      return assetState.voucherDocNo;
+    }
+    const re = new RegExp(`^\\[${prefix}(\\d+)\\]`, 'i');
+    let maxSeq = 0;
+    assetState.txList.forEach(tx => {
+      const m = String(tx?.remark || '').trim().match(re);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+      }
+    });
+    const nextDoc = `${prefix}${String(maxSeq + 1).padStart(4, '0')}`;
+    applyAssetDocNoUI(nextDoc);
+    return nextDoc;
+  }
+
+  function getAssetItemById(articleId) {
+    return assetState.items.find(i => String(i.article_id) === String(articleId)) || null;
+  }
+
+  function getAssetReservedQty(articleId) {
+    return assetState.voucherCart
+      .filter(c => String(c.article_id) === String(articleId))
+      .reduce((s, c) => s + Number(c.qty || 0), 0);
+  }
+
+  function getAssetAvailableForMode(item, mode, adjustDir = 'add') {
+    if (!item) return 0;
+    const onhand = Number(item.onhand || 0);
+    const borrowed = Number(item.borrowed_out || 0);
+    const inRepair = Number(item.in_repair || 0);
+    if (mode === 'RETURN') return borrowed;
+    if (mode === 'REPAIR_IN') return inRepair;
+    if (mode === 'ADJUST') return adjustDir === 'sub' ? onhand : 999999;
+    return onhand;
+  }
+
+  function computeAssetStockPreview(item, mode, qty, adjustDir = 'add') {
+    const before = Number(item?.onhand || 0);
+    const n = Math.max(0, Number(qty || 0));
+    if (mode === 'RETURN' || mode === 'REPAIR_IN') return { before, after: before + n };
+    if (mode === 'ADJUST') return { before, after: adjustDir === 'sub' ? before - n : before + n };
+    return { before, after: before - n };
+  }
+
+  function setAssetWbError(msg, target = 'entry') {
+    const el = target === 'summary' ? $('#awbSummaryError') : $('#awbError');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.classList.toggle('show', Boolean(msg));
+  }
+
+  function setAssetWbPage(page = 'entry') {
+    const target = page === 'summary' ? 'summary' : 'entry';
+    assetState.voucherPage = target;
+    if ($('#awbPageEntry')) $('#awbPageEntry').style.display = target === 'entry' ? 'grid' : 'none';
+    if ($('#awbPageSummary')) $('#awbPageSummary').style.display = target === 'summary' ? 'block' : 'none';
+    $('#awbFlowStep1Btn')?.classList.toggle('is-active', target === 'entry');
+    $('#awbFlowStep2Btn')?.classList.toggle('is-active', target === 'summary');
+    setAssetWbError('', 'entry');
+    setAssetWbError('', 'summary');
+    if (target === 'summary') renderAssetVoucherSummary();
+  }
+
+  function renderAssetWbItemPickerList(query) {
+    const listEl = $('#awbItemQuickList');
+    const emptyEl = $('#awbItemEmptyState');
+    const cardEl = $('#awbSelectedItemCard');
+    if (!listEl || !emptyEl || !cardEl) return;
+
+    if (assetState.voucherSelectedItemId) {
+      listEl.style.display = 'none';
+      emptyEl.style.display = 'none';
+      return;
+    }
+
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) {
+      listEl.style.display = 'none';
+      listEl.innerHTML = '';
+      emptyEl.style.display = 'block';
+      return;
+    }
+
+    const mode = assetState.voucherMode;
+    const holderMetaByArticle = new Map();
+    assetState.holders.forEach(h => {
+      const k = String(h.article_id);
+      if (!holderMetaByArticle.has(k)) holderMetaByArticle.set(k, { total: 0, inStock: 0, inUse: 0, searchText: [] });
+      const info = holderMetaByArticle.get(k);
+      info.total += 1;
+      if (isAssetHolderInStock(h)) info.inStock += 1;
+      if (isAssetHolderInUse(h)) info.inUse += 1;
+      if (h.asset_tag) info.searchText.push(h.asset_tag);
+      if (h.serial_no) info.searchText.push(h.serial_no);
+      if (h.emp_id) info.searchText.push(getAssetEmpDisplay(h.emp_id));
+    });
+
+    const matches = assetState.items.filter(item => {
+      const hInfo = holderMetaByArticle.get(String(item.article_id));
+      const extra = hInfo ? hInfo.searchText.join(' ') : '';
+      return [item.article_id, item.article_no, item.article_desc, item.brand, item.model, item.group_name, item.type, extra]
+        .filter(Boolean).join(' ').toLowerCase().includes(q);
+    }).slice(0, 15);
+
+    emptyEl.style.display = 'none';
+    listEl.style.display = 'flex';
+    if (!matches.length) {
+      listEl.innerHTML = '<div class="wb-search-empty">ไม่พบทรัพย์สินที่ตรงกับคำค้นหา</div>';
+      return;
+    }
+
+    listEl.innerHTML = matches.map(item => {
+      const hInfo = holderMetaByArticle.get(String(item.article_id)) || { total: 0, inStock: 0, inUse: 0 };
+      let stockBadge = `<span class="${Number(item.onhand || 0) > 0 ? 'is-ok' : 'is-zero'}">คลัง ${formatNum(item.onhand || 0)}</span>`;
+      let subBadge = `<small>ยืม ${formatNum(item.borrowed_out || 0)} · ซ่อม ${formatNum(item.in_repair || 0)}</small>`;
+      let isUnavailable = false;
+
+      if (mode === 'TRANSFER') {
+        isUnavailable = hInfo.inUse <= 0;
+        stockBadge = `<span class="${hInfo.inUse > 0 ? 'is-ok' : 'is-zero'}">${hInfo.inUse > 0 ? `โอนย้ายได้ ${formatNum(hInfo.inUse)} Tag` : 'ไม่มีผู้ถือครอง'}</span>`;
+        subBadge = `<small>ว่างในคลัง ${formatNum(hInfo.inStock)} · ทั้งหมด ${formatNum(hInfo.total)} Tag</small>`;
+      } else if (mode === 'WITHDRAW' || mode === 'BORROW') {
+        if (hInfo.total > 0) {
+          isUnavailable = hInfo.inStock <= 0;
+          stockBadge = `<span class="${hInfo.inStock > 0 ? 'is-ok' : 'is-zero'}">${hInfo.inStock > 0 ? `ว่างพร้อมเบิก ${formatNum(hInfo.inStock)} Tag` : 'กำลังใช้งานทั้งหมด'}</span>`;
+          subBadge = `<small>กำลังใช้งาน ${formatNum(hInfo.inUse)} · คลัง ${formatNum(item.onhand || 0)}</small>`;
+        } else if (Number(item.onhand || 0) <= 0) {
+          isUnavailable = true;
+        }
+      }
+
+      return `
+        <button type="button" class="wb-item-opt${isUnavailable ? ' is-unavailable' : ''}" data-awb-pick-item="${escapeHtml(item.article_id)}">
+          <div class="wb-item-opt-main">
+            <strong>${escapeHtml(item.article_desc || item.article_no || item.article_id)}</strong>
+            <small>${escapeHtml([item.article_id, item.brand, item.model, item.group_name].filter(Boolean).join(' · '))}</small>
+          </div>
+          <div class="wb-item-opt-stock tabular">
+            ${stockBadge}
+            ${subBadge}
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderAssetSelectedItemCard() {
+    const cardEl = $('#awbSelectedItemCard');
+    const changeBtn = $('#awbChangeItemBtn');
+    const emptyEl = $('#awbItemEmptyState');
+    const listEl = $('#awbItemQuickList');
+    const tagWrap = $('#awbTagSelectWrap');
+    const tagLabel = $('#awbTagSelectLabel');
+    const tagSel = $('#awbTagSelect');
+    const item = getAssetItemById(assetState.voucherSelectedItemId);
+    const mode = assetState.voucherMode;
+
+    if (!item) {
+      if (cardEl) { cardEl.style.display = 'none'; cardEl.innerHTML = ''; }
+      if (changeBtn) changeBtn.style.display = 'none';
+      if (tagWrap) tagWrap.style.display = 'none';
+      if (tagSel) tagSel.innerHTML = '<option value="">— เลือก Asset Tag —</option>';
+      updateAssetTransferPreview();
+      renderAssetWbItemPickerList($('#awbItemSearch')?.value || '');
+      return;
+    }
+
+    if (emptyEl) emptyEl.style.display = 'none';
+    if (listEl) listEl.style.display = 'none';
+    if (changeBtn) changeBtn.style.display = 'inline-flex';
+
+    const tags = assetState.holders.filter(h => String(h.article_id) === String(item.article_id));
+    const inStockTags = tags.filter(h => isAssetHolderInStock(h)).length;
+    const inUseTags = tags.filter(h => isAssetHolderInUse(h)).length;
+
+    if (cardEl) {
+      cardEl.innerHTML = `
+        <div class="wb-selected-item-inner">
+          ${renderAssetThumbHtml(item)}
+          <div class="wb-selected-meta">
+            <strong>${escapeHtml(item.article_desc || item.article_no || item.article_id)}</strong>
+            <small>${escapeHtml([item.article_id, item.brand, item.model, item.group_name].filter(Boolean).join(' · '))}</small>
+            <div class="asset-delta-inline" style="margin-top:4px;">
+              <span>คลัง: <strong>${formatNum(item.onhand || 0)}</strong></span>
+              <span>· ยืม/ถือครอง: <strong>${formatNum(item.borrowed_out || 0)}</strong></span>
+              <span>· ซ่อม: <strong>${formatNum(item.in_repair || 0)}</strong></span>
+              ${tags.length ? `<span>· Tag ว่าง/ใช้งาน: <strong>${inStockTags}/${inUseTags}</strong></span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      cardEl.style.display = 'block';
+    }
+
+    if (tagWrap && tagSel) {
+      const requireTag = isAssetTagLockedMode(mode);
+      if (tagLabel) {
+        tagLabel.textContent = mode === 'TRANSFER'
+          ? 'Asset Tag ที่ต้องการโอนย้าย (แสดงเฉพาะรายการที่กำลังใช้งาน) *'
+          : (mode === 'WITHDRAW'
+            ? 'Asset Tag ที่ต้องการเบิก (รายการที่กำลังใช้งานจะเบิกไม่ได้) *'
+            : 'Asset Tag ที่ต้องการผูกกับรายการนี้ (ไม่บังคับ)');
+      }
+
+      if (tags.length) {
+        const prevVal = tagSel.value;
+        const placeholder = requireTag ? '— กรุณาเลือก Asset Tag —' : '— ไม่ระบุ Asset Tag —';
+        tagSel.innerHTML = `<option value="">${placeholder}</option>` +
+          tags.map(h => {
+            const elig = getAssetTagEligibility(h, mode);
+            const snPart = h.serial_no ? ` (S/N: ${escapeHtml(h.serial_no)})` : '';
+            return `<option value="${escapeHtml(h.holder_id)}"${elig.ok ? '' : ' disabled'}>${escapeHtml(h.asset_tag)}${snPart} · ${escapeHtml(elig.reason)}</option>`;
+          }).join('');
+        const stillValid = prevVal && tags.some(h => String(h.holder_id) === prevVal && getAssetTagEligibility(h, mode).ok);
+        tagSel.value = stillValid ? prevVal : '';
+        tagWrap.style.display = 'block';
+      } else {
+        tagSel.innerHTML = requireTag
+          ? '<option value="">— ไม่พบ Asset Tag ที่ลงทะเบียนไว้สำหรับรายการนี้ —</option>'
+          : '<option value="">— ไม่ระบุ Asset Tag —</option>';
+        tagWrap.style.display = requireTag ? 'block' : 'none';
+      }
+    }
+
+    updateAssetTransferPreview();
+    syncAssetQtyLockUI();
+  }
+
+  function updateAssetCapacityBar() {
+    const labelEl = $('#awbCapacityLabel');
+    const pctEl = $('#awbCapacityPct');
+    const fillEl = $('#awbCapacityFill');
+    if (!labelEl || !pctEl || !fillEl) return;
+
+    const item = getAssetItemById(assetState.voucherSelectedItemId);
+    if (!item) {
+      labelEl.textContent = 'เลือกรายการทรัพย์สินในขั้นตอนที่ 3 เพื่อดูยอดคงเหลือ';
+      pctEl.textContent = '—';
+      fillEl.style.width = '0%';
+      return;
+    }
+
+    const mode = assetState.voucherMode;
+    const qty = Math.max(0, Number($('#awbQty')?.value || 0));
+    const reserved = getAssetReservedQty(item.article_id);
+    const maxAvail = Math.max(0, getAssetAvailableForMode(item, mode, assetState.voucherAdjustDir) - reserved);
+    const isUnlimited = mode === 'ADJUST' && assetState.voucherAdjustDir === 'add';
+
+    if (isUnlimited) {
+      labelEl.textContent = `คงคลังปัจจุบัน ${formatNum(item.onhand || 0)} ${item.unit || 'PC'} · เพิ่ม +${formatNum(qty)}`;
+      pctEl.textContent = 'เพิ่มยอด';
+      fillEl.style.width = '100%';
+      return;
+    }
+
+    const sourceLabel = mode === 'RETURN' ? 'ยอดยืม/ถือครองคงเหลือ' : (mode === 'REPAIR_IN' ? 'ยอดส่งซ่อมคงเหลือ' : 'ยอดพร้อมใช้งานคงเหลือ');
+    const pct = maxAvail > 0 ? Math.min(100, Math.round((qty / maxAvail) * 100)) : (qty > 0 ? 100 : 0);
+    labelEl.textContent = `${sourceLabel} ${formatNum(maxAvail)} ${item.unit || 'PC'}${reserved > 0 ? ` (อยู่ในใบแล้ว ${formatNum(reserved)})` : ''}`;
+    pctEl.textContent = qty > maxAvail ? 'เกินยอด!' : `${pct}%`;
+    fillEl.style.width = `${pct}%`;
+    fillEl.style.background = qty > maxAvail ? '#ef4444' : '';
+  }
+
+  function renderAssetVoucherSlip() {
+    const mode = assetState.voucherMode;
+    const meta = ASSET_VOUCHER_META[mode] || ASSET_VOUCHER_META.WITHDRAW;
+    const empId = ($('#awbEmpId')?.value || '').trim();
+    const empName = ($('#awbPerson')?.value || '').trim();
+    const dueDate = ($('#awbDueDate')?.value || '').trim();
+
+    if ($('#awbSlipModeTitle')) {
+      $('#awbSlipModeTitle').textContent = mode === 'ADJUST'
+        ? `${meta.label} (${assetState.voucherAdjustDir === 'sub' ? 'ลดยอด' : 'เพิ่มยอด'})`
+        : meta.label;
+    }
+    if ($('#awbSlipEmp')) {
+      $('#awbSlipEmp').textContent = [empId, empName].filter(Boolean).join(' · ') || '—';
+    }
+    if ($('#awbSlipDueRow')) $('#awbSlipDueRow').style.display = mode === 'BORROW' ? 'flex' : 'none';
+    if ($('#awbSlipDue')) $('#awbSlipDue').textContent = dueDate || 'ยังไม่ระบุ';
+
+    const cart = assetState.voucherCart;
+    const totalUnits = cart.reduce((s, r) => s + Number(r.qty || 0), 0);
+    if ($('#awbCartCountLabel')) {
+      $('#awbCartCountLabel').textContent = `${formatNum(cart.length)} รายการ · ${formatNum(totalUnits)} ชิ้น`;
+    }
+
+    const listEl = $('#awbCartList');
+    if (listEl) {
+      if (!cart.length) {
+        listEl.innerHTML = '<div class="wb-cart-empty">ยังไม่มีรายการในใบนี้<br />เลือกทรัพย์สินแล้วกด &ldquo;+ เพิ่มรายการลงใบนี้&rdquo;</div>';
+      } else {
+        listEl.innerHTML = cart.map((r, idx) => `
+          <div class="wb-cart-item">
+            <div class="wb-cart-item-info">
+              <strong>${idx + 1}. ${escapeHtml(r.title)}</strong>
+              <small>${escapeHtml(r.article_id)}${r.asset_tag ? ` · Tag: ${escapeHtml(r.asset_tag)}` : ''} · ${escapeHtml(r.job_id)}</small>
+            </div>
+            <div class="wb-cart-item-right">
+              <span class="wb-cart-qty tabular">${formatNum(r.qty)} ${escapeHtml(r.unit || 'PC')}</span>
+              <button type="button" class="wb-cart-rm" data-awb-rm-cart="${idx}" aria-label="ลบรายการ">&times;</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    const hasEmp = Boolean(empId || empName);
+    const hasCart = cart.length > 0;
+    const empChk = $('[data-awb-check="emp"]');
+    const cartChk = $('[data-awb-check="cart"]');
+    if (empChk) empChk.classList.toggle('is-done', hasEmp);
+    if (cartChk) cartChk.classList.toggle('is-done', hasCart);
+  }
+
+  function renderAssetVoucherSummary() {
+    const mode = assetState.voucherMode;
+    const meta = ASSET_VOUCHER_META[mode] || ASSET_VOUCHER_META.WITHDRAW;
+    const docNo = ensureAssetVoucherDocNo(false, mode);
+    const empId = ($('#awbEmpId')?.value || '').trim();
+    const empName = ($('#awbPerson')?.value || '').trim();
+    const dueDate = ($('#awbDueDate')?.value || '').trim();
+    const cart = assetState.voucherCart;
+    const totalUnits = cart.reduce((s, r) => s + Number(r.qty || 0), 0);
+
+    if ($('#awbSumDocNo')) $('#awbSumDocNo').textContent = docNo;
+    if ($('#awbSumMode')) $('#awbSumMode').textContent = meta.label;
+    if ($('#awbSumDate')) $('#awbSumDate').textContent = new Date().toLocaleDateString('th-TH', { dateStyle: 'medium' });
+    if ($('#awbSumEmp')) $('#awbSumEmp').textContent = [empId, empName].filter(Boolean).join(' · ') || '—';
+    if ($('#awbSumModeFull')) {
+      $('#awbSumModeFull').textContent = mode === 'ADJUST'
+        ? `${meta.label} (${assetState.voucherAdjustDir === 'sub' ? 'ลดยอด' : 'เพิ่มยอด'})`
+        : `${meta.label} (${meta.docPrefix})`;
+    }
+    if ($('#awbSumDueCell')) $('#awbSumDueCell').style.display = mode === 'BORROW' ? 'block' : 'none';
+    if ($('#awbSumDue')) $('#awbSumDue').textContent = dueDate || 'ไม่ระบุ';
+    if ($('#awbSumTotals')) $('#awbSumTotals').textContent = `${formatNum(cart.length)} รายการ · ${formatNum(totalUnits)} ชิ้น`;
+
+    const tbody = $('#awbSummaryTableBody');
+    if (!tbody) return;
+    if (!cart.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="emp-empty-cell">ยังไม่มีรายการในใบสรุป</td></tr>';
+      return;
+    }
+
+    const deltaHead = $('#awbPageSummary thead th:nth-child(6)');
+    if (deltaHead) deltaHead.textContent = mode === 'TRANSFER' ? 'ผู้ถือครองเดิม → ผู้รับโอน' : 'คงคลังก่อน → หลัง';
+
+    const usedByArticle = new Map();
+    tbody.innerHTML = cart.map((r, idx) => {
+      let deltaCellHtml = '';
+      if (mode === 'TRANSFER') {
+        const fromText = r.from_emp_id ? getAssetEmpDisplay(r.from_emp_id) : 'ไม่ระบุ';
+        const toText = [empId, empName].filter(Boolean).join(' · ') || '—';
+        deltaCellHtml = `${escapeHtml(fromText)} → <strong>${escapeHtml(toText)}</strong>`;
+      } else {
+        const item = getAssetItemById(r.article_id);
+        const prevUsed = usedByArticle.get(r.article_id) || 0;
+        const baseBefore = Number(item?.onhand || 0);
+        const signBefore = computeAssetStockPreview({ onhand: baseBefore }, mode, prevUsed, assetState.voucherAdjustDir).after;
+        const signAfter = computeAssetStockPreview({ onhand: signBefore }, mode, r.qty, assetState.voucherAdjustDir).after;
+        usedByArticle.set(r.article_id, prevUsed + Number(r.qty || 0));
+        deltaCellHtml = `${formatNum(signBefore)} → <strong style="color:${signAfter < 0 ? '#ef4444' : 'inherit'};">${formatNum(signAfter)}</strong>`;
+      }
+
+      return `
+        <tr>
+          <td class="tabular">${idx + 1}</td>
+          <td>
+            <div class="emp-name-th">${escapeHtml(r.title)}</div>
+            <div class="emp-sub-txt">${escapeHtml(r.article_id)}${r.article_no ? ` · ${escapeHtml(r.article_no)}` : ''}</div>
+          </td>
+          <td>${escapeHtml(r.asset_tag ? `Tag: ${r.asset_tag}` : (r.group_name || '-'))}</td>
+          <td>${escapeHtml(r.job_id || '-')}</td>
+          <td class="num-col"><strong>${formatNum(r.qty)}</strong> ${escapeHtml(r.unit || 'PC')}</td>
+          <td class="tabular">${deltaCellHtml}</td>
+          <td style="text-align:right;">
+            <button type="button" class="wb-cart-rm" data-awb-rm-cart="${idx}" aria-label="ลบรายการ">&times;</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function setAssetVoucherMode(mode, clearCartIfChanged = false) {
+    const clean = ASSET_VOUCHER_META[mode] ? mode : 'WITHDRAW';
+    if (clearCartIfChanged && assetState.voucherMode !== clean && assetState.voucherCart.length) {
+      assetState.voucherCart = [];
+    }
+    assetState.voucherMode = clean;
+    $$('[data-awb-mode]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.awbMode === clean));
+    if ($('#awbAdjustDirWrap')) $('#awbAdjustDirWrap').style.display = clean === 'ADJUST' ? 'flex' : 'none';
+    if ($('#awbDueDateGroup')) $('#awbDueDateGroup').style.display = clean === 'BORROW' ? 'flex' : 'none';
+    if ($('#awbStockHint')) $('#awbStockHint').textContent = ASSET_VOUCHER_META[clean].hint;
+
+    if ($('#awbStep2Title')) $('#awbStep2Title').textContent = clean === 'TRANSFER' ? '2. ผู้รับโอน (พนักงานปลายทาง)' : '2. ผู้ทำรายการ';
+    if ($('#awbStep2Sub')) $('#awbStep2Sub').textContent = clean === 'TRANSFER'
+      ? 'เลือกพนักงานที่จะรับมอบทรัพย์สินแทนผู้ถือครองเดิม'
+      : 'ค้นหาพนักงานจากฐานข้อมูล หรือกรอกรหัสและชื่อด้วยตนเอง';
+    if ($('#awbPersonLabel')) $('#awbPersonLabel').textContent = clean === 'TRANSFER' ? 'ชื่อผู้รับโอน' : 'ชื่อผู้เบิก / ผู้ทำรายการ';
+
+    ensureAssetVoucherDocNo(true, clean);
+    renderAssetSelectedItemCard();
+    renderAssetVoucherSlip();
+    if (assetState.voucherPage === 'summary') renderAssetVoucherSummary();
+  }
+
+  function clearAssetDraftItem() {
+    assetState.voucherSelectedItemId = '';
+    if ($('#awbItemSearch')) $('#awbItemSearch').value = '';
+    if ($('#awbSparePartChk')) $('#awbSparePartChk').checked = false;
+    if ($('#awbNote')) {
+      $('#awbNote').value = '';
+      $('#awbNote').readOnly = false;
+    }
+    setAssetWbError('', 'entry');
+    renderAssetSelectedItemCard();
+  }
+
+  function resetAssetVoucherAll() {
+    assetState.voucherCart = [];
+    clearAssetDraftItem();
+    if ($('#awbEmpSearch')) $('#awbEmpSearch').value = '';
+    if ($('#awbEmpId')) $('#awbEmpId').value = '';
+    if ($('#awbPerson')) $('#awbPerson').value = '';
+    if ($('#awbDueDate')) $('#awbDueDate').value = '';
+    if ($('#awbSelectedEmpBanner')) {
+      $('#awbSelectedEmpBanner').style.display = 'none';
+      $('#awbSelectedEmpBanner').innerHTML = '';
+    }
+    if ($('#awbEmpResults')) {
+      $('#awbEmpResults').style.display = 'none';
+      $('#awbEmpResults').innerHTML = '';
+    }
+    setAssetWbPage('entry');
+    ensureAssetVoucherDocNo(true, assetState.voucherMode);
+    renderAssetVoucherSlip();
   }
 
   function syncAssetPrimaryButton() {
@@ -4551,21 +5313,27 @@
   }
 
   function switchAssetTab(tabName) {
-    const allowed = ['รายการทรัพย์สิน', 'ผู้ถือครองทรัพย์สิน', 'ประวัติทรัพย์สิน'];
-    const target = allowed.includes(tabName) ? tabName : 'รายการทรัพย์สิน';
+    const allowed = ['เบิก-ยืม-คืนทรัพย์สิน', 'ผู้ถือครองทรัพย์สิน', 'ประวัติทรัพย์สิน'];
+    const target = allowed.includes(tabName) ? tabName : 'เบิก-ยืม-คืนทรัพย์สิน';
     assetState.activeTab = target;
 
     $$('[data-asset-tab]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.assetTab === target);
     });
-    if ($('#assetTabItems')) $('#assetTabItems').style.display = target === 'รายการทรัพย์สิน' ? 'block' : 'none';
+    if ($('#assetTabVoucher')) $('#assetTabVoucher').style.display = target === 'เบิก-ยืม-คืนทรัพย์สิน' ? 'block' : 'none';
     if ($('#assetTabHolders')) $('#assetTabHolders').style.display = target === 'ผู้ถือครองทรัพย์สิน' ? 'block' : 'none';
     if ($('#assetTabHistory')) $('#assetTabHistory').style.display = target === 'ประวัติทรัพย์สิน' ? 'block' : 'none';
     syncAssetPrimaryButton();
 
-    if (target === 'รายการทรัพย์สิน') renderAssetItemsTable();
-    else if (target === 'ผู้ถือครองทรัพย์สิน') renderAssetHoldersTable();
-    else renderAssetTxTable();
+    if (target === 'เบิก-ยืม-คืนทรัพย์สิน') {
+      ensureAssetVoucherDocNo(false, assetState.voucherMode);
+      syncAssetQtyLockUI();
+      renderAssetVoucherSlip();
+    } else if (target === 'ผู้ถือครองทรัพย์สิน') {
+      renderAssetHoldersTable();
+    } else {
+      renderAssetTxTable();
+    }
   }
 
   async function loadAssetData(showToast = false) {
@@ -4591,28 +5359,53 @@
         supabaseClient.from('employees').select('emp_id, fullname_th, fullname_en, team, section, location_name, is_active').order('emp_id', { ascending: true })
       ]);
 
-      if (itemsRes.error) throw itemsRes.error;
-      if (holdersRes.error) throw holdersRes.error;
-      if (txRes.error) throw txRes.error;
-
-      assetState.items = Array.isArray(itemsRes.data) ? itemsRes.data : [];
-      assetState.holders = Array.isArray(holdersRes.data) ? holdersRes.data : [];
-      assetState.txList = Array.isArray(txRes.data) ? txRes.data : [];
       if (!empRes.error && Array.isArray(empRes.data)) {
         assetState.employees = empRes.data;
       }
 
+      const tableChecks = [
+        { name: 'asset_items', res: itemsRes },
+        { name: 'asset_holder', res: holdersRes },
+        { name: 'asset_transections', res: txRes }
+      ];
+      const errors = tableChecks.filter(t => t.res.error);
+
+      if (errors.length) {
+        const deniedTables = errors
+          .filter(t => t.res.error?.code === '42501' || /permission denied/i.test(t.res.error?.message || ''))
+          .map(t => t.name);
+
+        if (deniedTables.length) {
+          assetState.dbError = `ตาราง ${deniedTables.join(', ')} ยังไม่ได้เปิดสิทธิ์ (GRANT / RLS) สำหรับผู้ใช้ที่ล็อกอิน กรุณารัน SQL เปิดสิทธิ์ใน Supabase SQL Editor แล้วกดรีเฟรชข้อมูล`;
+          setAssetBanner(assetState.dbError, true, { copySql: ASSET_PERMISSION_SQL });
+          console.warn('loadAssetData permission denied:', deniedTables.join(', '));
+        } else {
+          const firstErr = errors[0].res.error;
+          assetState.dbError = `โหลดข้อมูลทะเบียนทรัพย์สินไม่สำเร็จ: ${firstErr?.message || 'ตรวจสอบตาราง asset_items / asset_holder / asset_transections'}`;
+          setAssetBanner(assetState.dbError, true);
+          console.warn('loadAssetData error:', firstErr);
+        }
+        if (showToast) notify('ยังไม่มีสิทธิ์เข้าถึงตารางทะเบียนทรัพย์สิน');
+        return;
+      }
+
+      assetState.items = Array.isArray(itemsRes.data) ? itemsRes.data : [];
+      assetState.holders = Array.isArray(holdersRes.data) ? holdersRes.data : [];
+      assetState.txList = Array.isArray(txRes.data) ? txRes.data : [];
+
       populateAssetFilterDropdowns();
       updateAssetKpis();
+      ensureAssetVoucherDocNo(false, assetState.voucherMode);
+      renderAssetSelectedItemCard();
+      renderAssetVoucherSlip();
       if (showToast) notify('รีเฟรชข้อมูลทะเบียนทรัพย์สินแล้ว');
     } catch (err) {
-      console.error('loadAssetData error:', err);
+      console.warn('loadAssetData error:', err);
       assetState.dbError = `โหลดข้อมูลทะเบียนทรัพย์สินไม่สำเร็จ: ${err?.message || 'ตรวจสอบสิทธิ์ RLS และตาราง asset_items / asset_holder / asset_transections'}`;
       setAssetBanner(assetState.dbError, true);
       if (showToast) notify('โหลดข้อมูลไม่สำเร็จ');
     } finally {
       assetState.loading = false;
-      renderAssetItemsTable();
       renderAssetHoldersTable();
       renderAssetTxTable();
     }
@@ -4700,10 +5493,10 @@
   }
 
   function syncHolderActiveCheckbox() {
-    const status = $('#ahItemStatus')?.value || 'กำลังใช้งาน';
+    const status = $('#ahItemStatus')?.value || 'Available';
     const chk = $('#ahIsActive');
     if (!chk) return;
-    const forcedOff = status === 'สูญหาย' || status === 'เสื่อมสภาพ';
+    const forcedOff = status === 'Lost' || status === 'End of life (EOL)';
     if (forcedOff) {
       chk.checked = false;
       chk.disabled = true;
@@ -4738,7 +5531,7 @@
     if ($('#ahEmpResults')) $('#ahEmpResults').style.display = 'none';
     renderSelectedEmpBadge(h?.emp_id || '', $('#ahSelectedEmpBox'), 'data-ah-clear-emp');
 
-    if ($('#ahItemStatus')) $('#ahItemStatus').value = h?.item_status || 'กำลังใช้งาน';
+    if ($('#ahItemStatus')) $('#ahItemStatus').value = h?.item_status || 'Available';
     if ($('#ahIsActive')) $('#ahIsActive').checked = h ? Boolean(h.is_active) : true;
     syncHolderActiveCheckbox();
 
@@ -4763,7 +5556,7 @@
         <div><small>สถานะปัจจุบัน</small>${getAssetStatusPillHtml(joined.item_status, Boolean(joined.is_active))}</div>
       `;
     }
-    if ($('#asTxTypeSelect')) $('#asTxTypeSelect').value = joined.item_status === 'ส่งซ่อม' ? 'REPAIR_IN' : 'ASSIGN';
+    if ($('#asTxTypeSelect')) $('#asTxTypeSelect').value = joined.item_status === 'Maintenance' ? 'REPAIR_IN' : 'ASSIGN';
     if ($('#asTransferEmpId')) $('#asTransferEmpId').value = '';
     if ($('#asTransferEmpSearch')) $('#asTransferEmpSearch').value = '';
     if ($('#asTransferEmpResults')) $('#asTransferEmpResults').style.display = 'none';
@@ -4856,14 +5649,394 @@
       });
     });
 
-    // Item filters & pagination
-    $('#assetItemSearchInput')?.addEventListener('input', e => { assetState.itemSearch = e.target.value; assetState.itemPage = 1; renderAssetItemsTable(); });
-    $('#assetItemPageSize')?.addEventListener('change', e => { assetState.itemPageSize = Number(e.target.value) || 10; assetState.itemPage = 1; renderAssetItemsTable(); });
-    $('#assetGroupFilter')?.addEventListener('change', e => { assetState.itemGroup = e.target.value; assetState.itemPage = 1; renderAssetItemsTable(); });
-    $('#assetTypeFilter')?.addEventListener('change', e => { assetState.itemType = e.target.value; assetState.itemPage = 1; renderAssetItemsTable(); });
-    $('#assetStockFilter')?.addEventListener('change', e => { assetState.itemStock = e.target.value; assetState.itemPage = 1; renderAssetItemsTable(); });
-    $('#assetItemsPrevBtn')?.addEventListener('click', () => { if (assetState.itemPage > 1) { assetState.itemPage -= 1; renderAssetItemsTable(); } });
-    $('#assetItemsNextBtn')?.addEventListener('click', () => { assetState.itemPage += 1; renderAssetItemsTable(); });
+    // Asset Voucher Workbench Events
+    $$('[data-awb-mode]').forEach(btn => {
+      btn.addEventListener('click', () => setAssetVoucherMode(btn.dataset.awbMode, true));
+    });
+    $$('[data-awb-adjust-dir]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        assetState.voucherAdjustDir = btn.dataset.awbAdjustDir === 'sub' ? 'sub' : 'add';
+        $$('[data-awb-adjust-dir]').forEach(b => b.classList.toggle('is-active', b.dataset.awbAdjustDir === assetState.voucherAdjustDir));
+        updateAssetCapacityBar();
+        renderAssetVoucherSlip();
+        if (assetState.voucherPage === 'summary') renderAssetVoucherSummary();
+      });
+    });
+    $$('[data-awb-due-days]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const days = Number(btn.dataset.awbDueDays || 7);
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        if ($('#awbDueDate')) $('#awbDueDate').value = d.toISOString().slice(0, 10);
+        renderAssetVoucherSlip();
+      });
+    });
+    $('#awbDueDate')?.addEventListener('change', renderAssetVoucherSlip);
+
+    // Step 2: Operator picker
+    $('#awbEmpSearch')?.addEventListener('input', e => renderEmpPickerResults(e.target.value, $('#awbEmpResults')));
+    $('#awbEmpResults')?.addEventListener('click', e => {
+      const opt = e.target.closest('[data-pick-emp]');
+      if (!opt) return;
+      const empId = opt.dataset.pickEmp;
+      const emp = getAssetEmployeePool().find(x => String(x.emp_id) === String(empId));
+      if (emp) {
+        if ($('#awbEmpId')) $('#awbEmpId').value = emp.emp_id || '';
+        if ($('#awbPerson')) $('#awbPerson').value = emp.fullname_th || emp.fullname_en || emp.emp_id || '';
+        const banner = $('#awbSelectedEmpBanner');
+        if (banner) {
+          banner.innerHTML = `<span>ผู้ทำรายการ: <strong>${escapeHtml(emp.emp_id)} · ${escapeHtml(emp.fullname_th || emp.fullname_en || '')}</strong></span><button type="button" class="emp-btn-ghost btn-sm" id="awbClearEmpBtn">เปลี่ยน</button>`;
+          banner.style.display = 'flex';
+          $('#awbClearEmpBtn')?.addEventListener('click', () => {
+            if ($('#awbEmpId')) $('#awbEmpId').value = '';
+            if ($('#awbPerson')) $('#awbPerson').value = '';
+            banner.style.display = 'none';
+            banner.innerHTML = '';
+            renderAssetVoucherSlip();
+            updateAssetTransferPreview();
+          });
+        }
+      }
+      if ($('#awbEmpSearch')) $('#awbEmpSearch').value = '';
+      if ($('#awbEmpResults')) { $('#awbEmpResults').style.display = 'none'; $('#awbEmpResults').innerHTML = ''; }
+      renderAssetVoucherSlip();
+      updateAssetTransferPreview();
+    });
+    $('#awbEmpId')?.addEventListener('input', () => { renderAssetVoucherSlip(); updateAssetTransferPreview(); });
+    $('#awbPerson')?.addEventListener('input', () => { renderAssetVoucherSlip(); updateAssetTransferPreview(); });
+
+    // Step 3: Asset picker & Tag change
+    $('#awbItemSearch')?.addEventListener('input', e => {
+      if (assetState.voucherSelectedItemId) {
+        assetState.voucherSelectedItemId = '';
+        renderAssetSelectedItemCard();
+      }
+      renderAssetWbItemPickerList(e.target.value);
+    });
+    $('#awbItemQuickList')?.addEventListener('click', e => {
+      const opt = e.target.closest('[data-awb-pick-item]');
+      if (!opt) return;
+      assetState.voucherSelectedItemId = opt.dataset.awbPickItem;
+      if ($('#awbItemSearch')) $('#awbItemSearch').value = '';
+      setAssetWbError('', 'entry');
+      renderAssetSelectedItemCard();
+    });
+    $('#awbTagSelect')?.addEventListener('change', () => {
+      setAssetWbError('', 'entry');
+      updateAssetTransferPreview();
+      syncAssetQtyLockUI();
+    });
+    $('#awbChangeItemBtn')?.addEventListener('click', () => {
+      assetState.voucherSelectedItemId = '';
+      renderAssetSelectedItemCard();
+      $('#awbItemSearch')?.focus();
+    });
+
+    // Step 4: นำไปใช้งาน toggle & Add to cart
+    $('#awbSparePartChk')?.addEventListener('change', e => {
+      const noteEl = $('#awbNote');
+      if (!noteEl) return;
+      if (e.target.checked) {
+        noteEl.value = 'นำไปใช้งาน';
+        noteEl.readOnly = true;
+      } else {
+        if (noteEl.value === 'นำไปใช้งาน') noteEl.value = '';
+        noteEl.readOnly = false;
+      }
+      setAssetWbError('', 'entry');
+    });
+
+    $('#awbAddToCartBtn')?.addEventListener('click', () => {
+      setAssetWbError('', 'entry');
+      const mode = assetState.voucherMode;
+      const item = getAssetItemById(assetState.voucherSelectedItemId);
+      if (!item) return setAssetWbError('กรุณาเลือกทรัพย์สินในขั้นตอนที่ 3', 'entry');
+
+      const holderId = ($('#awbTagSelect')?.value || '').trim();
+      const holder = holderId ? assetState.holders.find(h => String(h.holder_id) === holderId) : null;
+      const itemTags = assetState.holders.filter(h => String(h.article_id) === String(item.article_id));
+
+      // Require Asset Tag on WITHDRAW and TRANSFER
+      if (isAssetTagLockedMode(mode) && !holder) {
+        if (mode === 'WITHDRAW' && itemTags.length && itemTags.every(h => !isAssetHolderInStock(h))) {
+          return setAssetWbError('ไม่สามารถเบิกได้ — Asset Tag ของทรัพย์สินนี้กำลังใช้งานอยู่ทั้งหมดหรือไม่พร้อมใช้งาน', 'entry');
+        }
+        return setAssetWbError(
+          mode === 'TRANSFER'
+            ? 'กรุณาเลือก Asset Tag ที่กำลังใช้งานเพื่อโอนย้าย'
+            : 'กรุณาเลือก Asset Tag ที่ว่างในคลังก่อนเพิ่มรายการเบิก',
+          'entry'
+        );
+      }
+
+      // Validate selected Asset Tag eligibility (including duplicate cart check & in-use block)
+      if (holder) {
+        const elig = getAssetTagEligibility(holder, mode);
+        if (!elig.ok) {
+          return setAssetWbError(`ไม่สามารถเลือก Asset Tag ${holder.asset_tag} ได้ (${elig.reason})`, 'entry');
+        }
+      }
+
+      // Block self-transfer if destination employee already chosen
+      if (mode === 'TRANSFER' && holder) {
+        const toEmpId = ($('#awbEmpId')?.value || '').trim();
+        if (toEmpId && holder.emp_id && String(toEmpId) === String(holder.emp_id)) {
+          return setAssetWbError('ผู้รับโอนต้องเป็นพนักงานคนละคนกับผู้ถือครองเดิม', 'entry');
+        }
+      }
+
+      // Asset Registry is tracked per asset_tag, so each line item always has quantity 1
+      const qty = 1;
+
+      const isForUse = Boolean($('#awbSparePartChk')?.checked);
+      const jobId = isForUse ? 'นำไปใช้งาน' : ($('#awbNote')?.value || '').trim();
+      if (!jobId) return setAssetWbError('กรุณาระบุอาการ / หมายเหตุ หรือติ๊ก นำไปใช้งาน', 'entry');
+
+      if (mode !== 'TRANSFER') {
+        const reserved = getAssetReservedQty(item.article_id);
+        const isUnlimited = mode === 'ADJUST' && assetState.voucherAdjustDir === 'add';
+        const maxAvail = getAssetAvailableForMode(item, mode, assetState.voucherAdjustDir) - reserved;
+        if (!isUnlimited && qty > maxAvail) {
+          return setAssetWbError(`จำนวนเกินยอดคงเหลือ (เหลือ ${formatNum(Math.max(0, maxAvail))} ${item.unit || 'PC'})`, 'entry');
+        }
+      }
+
+      assetState.voucherCart.push({
+        article_id: item.article_id,
+        article_no: item.article_no || '',
+        title: item.article_desc || item.article_no || item.article_id,
+        brand: item.brand || '',
+        model: item.model || '',
+        group_name: item.group_name || '',
+        unit: item.unit || 'PC',
+        holder_id: holder ? holder.holder_id : null,
+        asset_tag: holder ? holder.asset_tag : '',
+        from_emp_id: holder ? (holder.emp_id || '') : '',
+        qty,
+        job_id: jobId
+      });
+
+      clearAssetDraftItem();
+      renderAssetVoucherSlip();
+      notify(`เพิ่ม ${item.article_id}${holder ? ` (Tag: ${holder.asset_tag})` : ''} ลงใบเอกสารแล้ว`);
+    });
+
+    $('#awbClearDraftBtn')?.addEventListener('click', clearAssetDraftItem);
+    $('#awbResetBtn')?.addEventListener('click', resetAssetVoucherAll);
+
+    // Flow navigation
+    $('#awbNextStepBtn')?.addEventListener('click', () => {
+      setAssetWbError('', 'entry');
+      const empId = ($('#awbEmpId')?.value || '').trim();
+      const empName = ($('#awbPerson')?.value || '').trim();
+      if (!empId && !empName) {
+        return setAssetWbError(
+          assetState.voucherMode === 'TRANSFER'
+            ? 'กรุณาระบุผู้รับโอนในข้อ 2 ก่อนไปหน้าใบสรุปรายการ'
+            : 'กรุณาระบุผู้ทำรายการในข้อ 2 ก่อนไปหน้าใบสรุปรายการ',
+          'entry'
+        );
+      }
+      if (!assetState.voucherCart.length) return setAssetWbError('กรุณาเพิ่มรายการทรัพย์สินลงใบอย่างน้อย 1 รายการ', 'entry');
+      setAssetWbPage('summary');
+    });
+    $('#awbFlowStep1Btn')?.addEventListener('click', () => setAssetWbPage('entry'));
+    $('#awbFlowStep2Btn')?.addEventListener('click', () => $('#awbNextStepBtn')?.click());
+    $('#awbBackToEntryBtn')?.addEventListener('click', () => setAssetWbPage('entry'));
+
+    // Submit Asset Voucher (Save to asset_holder + asset_items + asset_transections + open A4 Print/PDF)
+    $('#assetTxForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (assetState.voucherPage !== 'summary') {
+        $('#awbNextStepBtn')?.click();
+        return;
+      }
+      setAssetWbError('', 'summary');
+      if (!supabaseClient) return setAssetWbError('ไม่พบการเชื่อมต่อ Supabase', 'summary');
+      const empIdRaw = ($('#awbEmpId')?.value || '').trim();
+      const empName = ($('#awbPerson')?.value || '').trim();
+      if (!empIdRaw && !empName) return setAssetWbError('กรุณาระบุผู้ทำรายการ / ผู้รับโอนในข้อ 2', 'summary');
+      if (!assetState.voucherCart.length) return setAssetWbError('ไม่มีรายการในใบเอกสาร', 'summary');
+
+      const mode = assetState.voucherMode;
+      const vMeta = ASSET_VOUCHER_META[mode] || ASSET_VOUCHER_META.WITHDRAW;
+      const dueDate = ($('#awbDueDate')?.value || '').trim();
+      const docNo = ensureAssetVoucherDocNo(true, mode);
+      const validEmp = getAssetEmployeePool().find(x => String(x.emp_id) === empIdRaw);
+      const empFk = validEmp ? validEmp.emp_id : null;
+      const empLabel = [empIdRaw, empName].filter(Boolean).join(' ') || '-';
+
+      if (mode === 'TRANSFER' && !empFk) {
+        return setAssetWbError('กรุณาเลือกผู้รับโอนจากรายชื่อพนักงานในระบบ (emp_id ต้องตรงกับฐานข้อมูล employees)', 'summary');
+      }
+
+      // Live re-validate holder statuses before writing
+      for (const r of assetState.voucherCart) {
+        if (!r.holder_id) {
+          if (isAssetTagLockedMode(mode)) return setAssetWbError(`รายการ ${r.article_id} ต้องระบุ Asset Tag`, 'summary');
+          continue;
+        }
+        const h = assetState.holders.find(x => String(x.holder_id) === String(r.holder_id));
+        if (!h) return setAssetWbError(`ไม่พบ Asset Tag ${r.asset_tag || r.holder_id} ในระบบ`, 'summary');
+        if ((mode === 'WITHDRAW' || mode === 'BORROW') && !isAssetHolderInStock(h)) {
+          return setAssetWbError(`ไม่สามารถเบิก Asset Tag ${h.asset_tag} ได้ เนื่องจากกำลังใช้งานหรือไม่พร้อมใช้งาน`, 'summary');
+        }
+        if (mode === 'TRANSFER') {
+          if (!isAssetHolderInUse(h)) return setAssetWbError(`Asset Tag ${h.asset_tag} ไม่ได้อยู่ในสถานะกำลังใช้งาน`, 'summary');
+          if (String(h.emp_id) === String(empFk)) return setAssetWbError(`ไม่สามารถโอนย้าย ${h.asset_tag} ให้กับผู้ถือครองเดิมได้`, 'summary');
+        }
+      }
+
+      // Verify aggregate stock before writing (skipped for TRANSFER since stock stays in borrowed_out)
+      const aggQty = new Map();
+      assetState.voucherCart.forEach(r => aggQty.set(r.article_id, (aggQty.get(r.article_id) || 0) + Number(r.qty || 0)));
+      const isUnlimited = mode === 'ADJUST' && assetState.voucherAdjustDir === 'add';
+      if (mode !== 'TRANSFER' && !isUnlimited) {
+        for (const [artId, totalNeed] of aggQty.entries()) {
+          const item = getAssetItemById(artId);
+          const avail = getAssetAvailableForMode(item, mode, assetState.voucherAdjustDir);
+          if (!item || totalNeed > avail) {
+            return setAssetWbError(`ยอดคงเหลือไม่พอสำหรับ ${artId} (ต้องการ ${totalNeed}, คงเหลือ ${avail})`, 'summary');
+          }
+        }
+      }
+
+      const submitBtn = $('#awbSubmitBtn');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const nowIso = new Date().toISOString();
+
+        // 1) Update asset_holder rows when Asset Tag is specified
+        for (const r of assetState.voucherCart) {
+          if (!r.holder_id) continue;
+          let patch = null;
+          if (mode === 'WITHDRAW' || mode === 'BORROW' || mode === 'TRANSFER') {
+            patch = { emp_id: empFk, is_active: true, item_status: 'In use', assigned_at: nowIso };
+          } else if (mode === 'RETURN') {
+            patch = { emp_id: getAssetReturnStockEmpId(), is_active: true, item_status: 'Available', assigned_at: null };
+          } else if (mode === 'REPAIR_OUT') {
+            patch = { item_status: 'Maintenance' };
+          } else if (mode === 'REPAIR_IN') {
+            patch = { item_status: 'Available', emp_id: getAssetReturnStockEmpId() };
+          } else if (mode === 'DISPOSE') {
+            patch = { item_status: 'End of life (EOL)', is_active: false };
+          }
+          if (patch) {
+            const { error: hErr } = await supabaseClient.from('asset_holder').update(patch).eq('holder_id', r.holder_id);
+            if (hErr) throw hErr;
+          }
+        }
+
+        // 2) Update asset_items aggregate counters (skipped for TRANSFER)
+        if (mode !== 'TRANSFER') {
+          for (const [artId, totalQty] of aggQty.entries()) {
+            const item = getAssetItemById(artId);
+            if (!item) continue;
+            let onhand = Number(item.onhand || 0);
+            let borrowed = Number(item.borrowed_out || 0);
+            let inRepair = Number(item.in_repair || 0);
+            let disposed = Number(item.disposed_total || 0);
+
+            if (mode === 'WITHDRAW' || mode === 'BORROW') {
+              onhand = Math.max(0, onhand - totalQty);
+              borrowed += totalQty;
+            } else if (mode === 'RETURN') {
+              borrowed = Math.max(0, borrowed - totalQty);
+              onhand += totalQty;
+            } else if (mode === 'REPAIR_OUT') {
+              onhand = Math.max(0, onhand - totalQty);
+              inRepair += totalQty;
+            } else if (mode === 'REPAIR_IN') {
+              inRepair = Math.max(0, inRepair - totalQty);
+              onhand += totalQty;
+            } else if (mode === 'DISPOSE') {
+              onhand = Math.max(0, onhand - totalQty);
+              disposed += totalQty;
+            } else if (mode === 'ADJUST') {
+              onhand = assetState.voucherAdjustDir === 'sub' ? Math.max(0, onhand - totalQty) : onhand + totalQty;
+            }
+
+            const { error: updErr } = await supabaseClient
+              .from('asset_items')
+              .update({ onhand, borrowed_out: borrowed, in_repair: inRepair, disposed_total: disposed })
+              .eq('article_id', artId);
+            if (updErr) throw updErr;
+          }
+        }
+
+        // 3) Insert rows into asset_transections
+        const duePart = mode === 'BORROW' && dueDate ? ` (กำหนดคืน: ${dueDate})` : '';
+        const txRows = assetState.voucherCart.map(r => {
+          const prevHolder = r.holder_id
+            ? assetState.holders.find(h => String(h.holder_id) === String(r.holder_id))
+            : null;
+          const fallbackFrom = mode === 'REPAIR_IN'
+            ? 'Maintenance'
+            : (mode === 'TRANSFER' || mode === 'RETURN' ? 'In use' : 'Available');
+          const toStatus = mode === 'REPAIR_OUT'
+            ? 'Maintenance'
+            : (mode === 'DISPOSE'
+              ? 'End of life (EOL)'
+              : (mode === 'RETURN' || mode === 'REPAIR_IN' || mode === 'ADJUST' ? 'Available' : 'In use'));
+          const tagPart = r.asset_tag ? ` | Tag: ${r.asset_tag}` : '';
+          const transferPart = mode === 'TRANSFER'
+            ? ` (จาก: ${getAssetEmpDisplay(r.from_emp_id)} → ไปยัง: ${empLabel})`
+            : '';
+          return {
+            holder_id: r.holder_id || null,
+            article_id: r.article_id,
+            emp_id: empFk,
+            tx_type: vMeta.dbTxType,
+            qty: Number(r.qty || 1),
+            from_status: prevHolder?.item_status || fallbackFrom,
+            to_status: toStatus,
+            remark: `[${docNo}] ${vMeta.label}${duePart}${transferPart} | Job: ${r.job_id} | ผู้ทำรายการ: ${empLabel}${tagPart}`,
+            created_by: authState.session?.user?.id || null
+          };
+        });
+        const { error: txErr } = await supabaseClient.from('asset_transections').insert(txRows);
+        if (txErr) throw txErr;
+
+        // 4) Snapshot voucher for immediate A4 Portrait Print / Save PDF
+        const snapshot = {
+          docNo,
+          txType: mode,
+          modeLabelOverride: vMeta.label,
+          docTitleOverride: vMeta.docTitle,
+          docSubtitle: 'Network Workspace · ระบบทะเบียนทรัพย์สิน',
+          colLocLabel: 'กลุ่ม/Tag',
+          colJobLabel: 'หมายเหตุ',
+          adjustDir: assetState.voucherAdjustDir,
+          empId: empIdRaw,
+          empName: empName || empIdRaw,
+          dueDate,
+          createdAt: nowIso,
+          items: assetState.voucherCart.map(r => ({
+            article_id: r.article_id,
+            article_no: r.article_no,
+            title: r.title,
+            brand: r.brand,
+            model: r.model,
+            shelf: r.asset_tag || r.group_name || '-',
+            job_id: mode === 'TRANSFER' && r.from_emp_id
+              ? `${r.job_id} (จาก: ${getAssetEmpDisplay(r.from_emp_id)})`
+              : r.job_id,
+            qty: r.qty,
+            unit: r.unit
+          }))
+        };
+
+        notify(`บันทึกเอกสาร ${docNo} สำเร็จ (${assetState.voucherCart.length} รายการ)`);
+        await loadAssetData(false);
+        openVoucherPrintModal(snapshot, () => {
+          resetAssetVoucherAll();
+        });
+      } catch (err) {
+        setAssetWbError(err?.message || 'บันทึกใบเอกสารทรัพย์สินไม่สำเร็จ', 'summary');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
 
     // Holder filters & pagination
     $('#assetHolderSearchInput')?.addEventListener('input', e => { assetState.holderSearch = e.target.value; assetState.holderPage = 1; renderAssetHoldersTable(); });
@@ -4880,8 +6053,29 @@
     $('#assetTxPrevBtn')?.addEventListener('click', () => { if (assetState.txPage > 1) { assetState.txPage -= 1; renderAssetTxTable(); } });
     $('#assetTxNextBtn')?.addEventListener('click', () => { assetState.txPage += 1; renderAssetTxTable(); });
 
-    // Shared delegated click handler for #assetView (thumbnails + row actions)
+    // Shared delegated click handler for #assetView (thumbnails + cart remove + row actions + history PDF/Print)
     $('#assetView')?.addEventListener('click', e => {
+      const rmBtn = e.target.closest('[data-awb-rm-cart]');
+      if (rmBtn) {
+        const idx = Number(rmBtn.dataset.awbRmCart);
+        if (Number.isFinite(idx) && idx >= 0 && idx < assetState.voucherCart.length) {
+          assetState.voucherCart.splice(idx, 1);
+          renderAssetVoucherSlip();
+          if (assetState.voucherPage === 'summary') renderAssetVoucherSummary();
+          updateAssetCapacityBar();
+        }
+        return;
+      }
+      const pdfBtn = e.target.closest('[data-asset-hist-pdf]');
+      if (pdfBtn) {
+        openAssetVoucherFromHistory(pdfBtn.dataset.assetHistPdf, 'pdf');
+        return;
+      }
+      const printBtn = e.target.closest('[data-asset-hist-print]');
+      if (printBtn) {
+        openAssetVoucherFromHistory(printBtn.dataset.assetHistPrint, 'print');
+        return;
+      }
       const imgBtn = e.target.closest('[data-asset-preview-img]');
       if (imgBtn) {
         openInventoryImageModal({
@@ -5019,7 +6213,7 @@
               article_id: articleId,
               tx_type: 'RECEIVE',
               qty: payload.onhand,
-              to_status: 'กำลังใช้งาน',
+              to_status: 'Available',
               remark: 'เพิ่มรายการทรัพย์สินตั้งต้น',
               created_by: authState.session?.user?.id || null
             }]);
@@ -5047,8 +6241,8 @@
       const assetTag = ($('#ahAssetTag')?.value || '').trim();
       const serialNo = ($('#ahSerialNo')?.value || '').trim() || null;
       const empId = ($('#ahEmpId')?.value || '').trim() || null;
-      const itemStatus = $('#ahItemStatus')?.value || 'กำลังใช้งาน';
-      const isActive = ['สูญหาย', 'เสื่อมสภาพ'].includes(itemStatus) ? false : Boolean($('#ahIsActive')?.checked);
+      const itemStatus = $('#ahItemStatus')?.value || 'Available';
+      const isActive = ['Lost', 'End of life (EOL)'].includes(itemStatus) ? false : Boolean($('#ahIsActive')?.checked);
       const assignedDate = ($('#ahAssignedAt')?.value || '').trim();
       const assignedAt = assignedDate ? new Date(`${assignedDate}T09:00:00`).toISOString() : null;
       const notes = ($('#ahNotes')?.value || '').trim() || null;
@@ -5141,29 +6335,31 @@
       let nextActive = Boolean(target.is_active);
       let nextAssignedAt = target.assigned_at || null;
 
+      const wasInUse = isAssetHolderInUse(target);
+
       if (txType === 'ASSIGN') {
         const pickedEmp = ($('#asTransferEmpId')?.value || '').trim();
         if (!pickedEmp) return showErr('กรุณาเลือกผู้รับมอบหมายใหม่');
         nextEmpId = pickedEmp;
-        nextStatus = 'กำลังใช้งาน';
+        nextStatus = String(pickedEmp) === ASSET_STOCK_EMP_ID ? 'Available' : 'In use';
         nextActive = true;
-        nextAssignedAt = new Date().toISOString();
+        nextAssignedAt = String(pickedEmp) === ASSET_STOCK_EMP_ID ? null : new Date().toISOString();
       } else if (txType === 'RETURN') {
-        nextEmpId = null;
-        nextStatus = 'กำลังใช้งาน';
+        nextEmpId = getAssetReturnStockEmpId();
+        nextStatus = 'Available';
         nextActive = true;
         nextAssignedAt = null;
       } else if (txType === 'REPAIR_OUT') {
-        nextStatus = 'ส่งซ่อม';
+        nextStatus = 'Maintenance';
         nextActive = true;
       } else if (txType === 'REPAIR_IN') {
-        nextStatus = 'กำลังใช้งาน';
+        nextStatus = wasInUse ? 'In use' : 'Available';
         nextActive = true;
       } else if (txType === 'LOST') {
-        nextStatus = 'สูญหาย';
+        nextStatus = 'Lost';
         nextActive = false;
       } else if (txType === 'DISPOSE') {
-        nextStatus = 'เสื่อมสภาพ';
+        nextStatus = 'End of life (EOL)';
         nextActive = false;
       }
 
@@ -5184,23 +6380,23 @@
           let inRepair = Number(item.in_repair || 0);
           let disposed = Number(item.disposed_total || 0);
 
-          if (txType === 'ASSIGN' && !target.emp_id) {
+          if (txType === 'ASSIGN' && !wasInUse && nextStatus === 'In use') {
             onhand = Math.max(0, onhand - 1);
             borrowed += 1;
-          } else if (txType === 'RETURN' && target.emp_id) {
+          } else if (txType === 'RETURN' && wasInUse) {
             borrowed = Math.max(0, borrowed - 1);
             onhand += 1;
-          } else if (txType === 'REPAIR_OUT' && target.item_status !== 'ส่งซ่อม') {
-            if (target.emp_id) borrowed = Math.max(0, borrowed - 1);
+          } else if (txType === 'REPAIR_OUT' && target.item_status !== 'Maintenance') {
+            if (wasInUse) borrowed = Math.max(0, borrowed - 1);
             else onhand = Math.max(0, onhand - 1);
             inRepair += 1;
-          } else if (txType === 'REPAIR_IN' && target.item_status === 'ส่งซ่อม') {
+          } else if (txType === 'REPAIR_IN' && target.item_status === 'Maintenance') {
             inRepair = Math.max(0, inRepair - 1);
-            if (target.emp_id) borrowed += 1;
+            if (wasInUse) borrowed += 1;
             else onhand += 1;
-          } else if ((txType === 'LOST' || txType === 'DISPOSE') && !['สูญหาย', 'เสื่อมสภาพ'].includes(target.item_status)) {
-            if (target.item_status === 'ส่งซ่อม') inRepair = Math.max(0, inRepair - 1);
-            else if (target.emp_id) borrowed = Math.max(0, borrowed - 1);
+          } else if ((txType === 'LOST' || txType === 'DISPOSE') && !['Lost', 'End of life (EOL)'].includes(target.item_status)) {
+            if (target.item_status === 'Maintenance') inRepair = Math.max(0, inRepair - 1);
+            else if (wasInUse) borrowed = Math.max(0, borrowed - 1);
             else onhand = Math.max(0, onhand - 1);
             disposed += 1;
           }
@@ -5266,7 +6462,7 @@
     });
   }
 
-  function initAssetRegistry(initialTab = 'รายการทรัพย์สิน') {
+  function initAssetRegistry(initialTab = 'เบิก-ยืม-คืนทรัพย์สิน') {
     bindAssetRegistryEvents();
     switchAssetTab(initialTab);
     loadAssetData(false);
