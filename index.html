@@ -525,18 +525,6 @@
 
       <!-- INVENTORY VIEW -->
       <section id="inventoryView" class="view-panel" style="display:none;">
-        <div class="inv-header-card vision-glass inv-single-bar">
-          <div class="inv-tabs segmented-tabs" role="tablist">
-            <button type="button" class="seg-tab is-active" data-inv-tab="อุปกรณ์คงเหลือ">อุปกรณ์คงเหลือ</button>
-            <button type="button" class="seg-tab" data-inv-tab="เบิก-ยืม-คืน">เบิก-ยืม-คืน</button>
-            <button type="button" class="seg-tab" data-inv-tab="ประวัติเบิก-ยืม-คืน">ประวัติเบิก-ยืม-คืน</button>
-            <button type="button" class="seg-tab" data-inv-tab="เพิ่มอุปกรณ์ในคลัง" id="invAddTabBtn">เพิ่มอุปกรณ์ในคลัง</button>
-          </div>
-          <div class="toolbar-actions inv-bar-actions">
-            <button id="invExportBtn" type="button" class="emp-btn-ghost">Export CSV</button>
-            <button id="invRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรชข้อมูล</button>
-          </div>
-        </div>
 
         <!-- TAB 1: STOCK CATALOG -->
         <div id="invTabStock" class="view-panel">
@@ -591,6 +579,10 @@
                   <option value="low">สต็อกต่ำ</option>
                   <option value="out">หมดคลัง</option>
                 </select>
+              </div>
+              <div class="toolbar-actions inv-inline-actions">
+                <button id="invExportBtn" type="button" class="emp-btn-ghost">Export CSV</button>
+                <button id="invRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรชข้อมูล</button>
               </div>
             </div>
           </div>
@@ -1238,18 +1230,6 @@
 
       <!-- ASSET REGISTRY VIEW (asset_items / asset_holder / asset_transections) -->
       <section id="assetView" class="view-panel" style="display:none;">
-        <div class="inv-header-card vision-glass inv-single-bar">
-          <div class="inv-tabs segmented-tabs" role="tablist" aria-label="แท็บทะเบียนทรัพย์สิน">
-            <button type="button" class="seg-tab is-active" data-asset-tab="เบิก-ยืม-คืนทรัพย์สิน">เบิก-ยืม-คืน</button>
-            <button type="button" class="seg-tab" data-asset-tab="ผู้ถือครองทรัพย์สิน">ผู้ถือครองทรัพย์สิน</button>
-            <button type="button" class="seg-tab" data-asset-tab="ประวัติทรัพย์สิน">ประวัติทรัพย์สิน</button>
-          </div>
-          <div class="toolbar-actions inv-bar-actions">
-            <button id="assetExportBtn" type="button" class="emp-btn-ghost">Export CSV</button>
-            <button id="assetRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรชข้อมูล</button>
-            <button id="assetPrimaryAddBtn" type="button" class="emp-btn-primary">+ เพิ่มทรัพย์สิน</button>
-          </div>
-        </div>
 
         <div id="assetDbBanner" class="emp-form-error"></div>
 
@@ -1372,7 +1352,7 @@
                   <div class="wb-step-head">
                     <div>
                       <h4 id="awbStep2Title" class="wb-step-title">2. ผู้ทำรายการ</h4>
-                      <p id="awbStep2Sub" class="wb-step-sub">ค้นหาพนักงานจากฐานข้อมูล หรือกรอกรหัสและชื่อด้วยตนเอง</p>
+                      <p id="awbStep2Sub" class="wb-step-sub">ค้นหาและเลือกพนักงานจากฐานข้อมูล</p>
                     </div>
                   </div>
 
@@ -1386,16 +1366,8 @@
 
                   <div id="awbSelectedEmpBanner" class="wb-selected-emp" style="display:none;"></div>
 
-                  <div class="emp-form-grid wb-compact-grid">
-                    <div class="emp-field">
-                      <label for="awbEmpId">รหัสพนักงาน</label>
-                      <input id="awbEmpId" type="text" placeholder="เช่น EMP-001" />
-                    </div>
-                    <div class="emp-field">
-                      <label id="awbPersonLabel" for="awbPerson">ชื่อผู้เบิก / ผู้ทำรายการ</label>
-                      <input id="awbPerson" type="text" placeholder="ระบุชื่อพนักงาน" />
-                    </div>
-                  </div>
+                  <input id="awbEmpId" type="hidden" />
+                  <input id="awbPerson" type="hidden" />
                 </section>
 
                 <!-- Step 3: Asset Picker (search above, empty list until picked) -->
@@ -1615,6 +1587,11 @@
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
+              </div>
+              <div class="toolbar-actions inv-inline-actions">
+                <button id="assetExportBtn" type="button" class="emp-btn-ghost">Export CSV</button>
+                <button id="assetRefreshBtn" type="button" class="emp-btn-ghost">รีเฟรชข้อมูล</button>
+                <button id="assetPrimaryAddBtn" type="button" class="emp-btn-primary">+ เพิ่มทรัพย์สิน</button>
               </div>
             </div>
           </div>

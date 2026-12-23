@@ -2102,45 +2102,64 @@
     return directPublicUrl;
   }
 
-  async function discoverInventoryStorageBuckets() {
-    if (!supabaseClient || invState.bucketsChecked) return;
-    invState.bucketsChecked = true;
-    try {
-      const { data, error } = await supabaseClient.storage.listBuckets();
-      if (error || !Array.isArray(data) || !data.length) return;
-      invState.storageBuckets = data;
+  async function resolveStorageFilenames(filenames) {
+    if (!supabaseClient || !Array.isArray(invState.storageBuckets) || !invState.storageBuckets.length) return false;
+    const uniqueNames = [...new Set(
+      (filenames || [])
+        .map(v => String(v || '').trim())
+        .filter(v => v && !isDirectImageUrl(v) && !invState.imageUrlCache.has(v))
+    )];
+    if (!uniqueNames.length) return false;
 
-      const uniqueNames = [...new Set(invState.items.map(i => String(i.image || '').trim()).filter(v => v && !isDirectImageUrl(v)))];
-      if (!uniqueNames.length) return;
-
-      let resolvedAny = false;
-      await Promise.all(uniqueNames.map(async filename => {
-        for (const bucket of invState.storageBuckets) {
-          if (bucket.public) {
-            const pub = supabaseClient.storage.from(bucket.name).getPublicUrl(filename)?.data?.publicUrl;
-            if (pub) {
-              try {
-                const res = await fetch(pub, { method: 'HEAD' });
-                if (res.ok) {
-                  invState.imageUrlCache.set(filename, pub);
-                  resolvedAny = true;
-                  return;
-                }
-              } catch {}
-            }
-          } else {
+    let resolvedAny = false;
+    await Promise.all(uniqueNames.map(async filename => {
+      for (const bucket of invState.storageBuckets) {
+        if (bucket.public) {
+          const pub = supabaseClient.storage.from(bucket.name).getPublicUrl(filename)?.data?.publicUrl;
+          if (pub) {
             try {
-              const { data: signed } = await supabaseClient.storage.from(bucket.name).createSignedUrl(filename, 3600);
-              if (signed?.signedUrl) {
-                invState.imageUrlCache.set(filename, signed.signedUrl);
+              const res = await fetch(pub, { method: 'HEAD' });
+              if (res.ok) {
+                invState.imageUrlCache.set(filename, pub);
                 resolvedAny = true;
                 return;
               }
             } catch {}
           }
+        } else {
+          try {
+            const { data: signed } = await supabaseClient.storage.from(bucket.name).createSignedUrl(filename, 3600);
+            if (signed?.signedUrl) {
+              invState.imageUrlCache.set(filename, signed.signedUrl);
+              resolvedAny = true;
+              return;
+            }
+          } catch {}
         }
-      }));
-      if (resolvedAny) renderInventoryTable();
+      }
+    }));
+    return resolvedAny;
+  }
+
+  async function discoverInventoryStorageBuckets() {
+    if (!supabaseClient) return;
+    try {
+      if (!invState.bucketsChecked) {
+        invState.bucketsChecked = true;
+        const { data, error } = await supabaseClient.storage.listBuckets();
+        if (error || !Array.isArray(data) || !data.length) return;
+        invState.storageBuckets = data;
+      }
+      const allNames = [
+        ...(invState.items || []).map(i => i.image),
+        ...(typeof assetState !== 'undefined' && Array.isArray(assetState.items) ? assetState.items.map(i => i.image) : [])
+      ];
+      const resolvedAny = await resolveStorageFilenames(allNames);
+      if (resolvedAny) {
+        renderInventoryTable();
+        if (typeof renderAssetHoldersTable === 'function') renderAssetHoldersTable();
+        if (typeof renderAssetSelectedItemCard === 'function') renderAssetSelectedItemCard();
+      }
     } catch (err) {
       console.warn('storage bucket discovery skipped:', err);
     }
@@ -5060,19 +5079,64 @@
       .reduce((s, c) => s + Number(c.qty || 0), 0);
   }
 
+  function getAssetLiveCounts(item) {
+    if (!item) {
+      return { onhand: 0, borrowed_out: 0, in_repair: 0, disposed_total: 0, totalTags: 0, inStockTags: 0, inUseTags: 0, hasTags: false };
+    }
+    const tags = assetState.holders.filter(h => String(h.article_id) === String(item.article_id));
+    if (tags.length > 0) {
+      let inStock = 0;
+      let inUse = 0;
+      let inRepair = 0;
+      let disposed = 0;
+      tags.forEach(h => {
+        const st = String(h.item_status || 'Available');
+        if (st === 'Maintenance') {
+          inRepair += 1;
+        } else if (st === 'End of life (EOL)' || st === 'Lost' || h.is_active === false) {
+          disposed += 1;
+        } else if (isAssetHolderInStock(h)) {
+          inStock += 1;
+        } else if (isAssetHolderInUse(h)) {
+          inUse += 1;
+        } else {
+          inStock += 1;
+        }
+      });
+      return {
+        onhand: inStock,
+        borrowed_out: inUse,
+        in_repair: inRepair,
+        disposed_total: disposed,
+        totalTags: tags.length,
+        inStockTags: inStock,
+        inUseTags: inUse,
+        hasTags: true
+      };
+    }
+    return {
+      onhand: Number(item.onhand || 0),
+      borrowed_out: Number(item.borrowed_out || 0),
+      in_repair: Number(item.in_repair || 0),
+      disposed_total: Number(item.disposed_total || 0),
+      totalTags: 0,
+      inStockTags: 0,
+      inUseTags: 0,
+      hasTags: false
+    };
+  }
+
   function getAssetAvailableForMode(item, mode, adjustDir = 'add') {
     if (!item) return 0;
-    const onhand = Number(item.onhand || 0);
-    const borrowed = Number(item.borrowed_out || 0);
-    const inRepair = Number(item.in_repair || 0);
-    if (mode === 'RETURN') return borrowed;
-    if (mode === 'REPAIR_IN') return inRepair;
-    if (mode === 'ADJUST') return adjustDir === 'sub' ? onhand : 999999;
-    return onhand;
+    const counts = getAssetLiveCounts(item);
+    if (mode === 'RETURN') return counts.borrowed_out;
+    if (mode === 'REPAIR_IN') return counts.in_repair;
+    if (mode === 'ADJUST') return adjustDir === 'sub' ? counts.onhand : 999999;
+    return counts.onhand;
   }
 
   function computeAssetStockPreview(item, mode, qty, adjustDir = 'add') {
-    const before = Number(item?.onhand || 0);
+    const before = getAssetLiveCounts(item).onhand;
     const n = Math.max(0, Number(qty || 0));
     if (mode === 'RETURN' || mode === 'REPAIR_IN') return { before, after: before + n };
     if (mode === 'ADJUST') return { before, after: adjustDir === 'sub' ? before - n : before + n };
@@ -5148,8 +5212,9 @@
 
     listEl.innerHTML = matches.map(item => {
       const hInfo = holderMetaByArticle.get(String(item.article_id)) || { total: 0, inStock: 0, inUse: 0 };
-      let stockBadge = `<span class="${Number(item.onhand || 0) > 0 ? 'is-ok' : 'is-zero'}">คลัง ${formatNum(item.onhand || 0)}</span>`;
-      let subBadge = `<small>ยืม ${formatNum(item.borrowed_out || 0)} · ซ่อม ${formatNum(item.in_repair || 0)}</small>`;
+      const counts = getAssetLiveCounts(item);
+      let stockBadge = `<span class="${counts.onhand > 0 ? 'is-ok' : 'is-zero'}">คลัง ${formatNum(counts.onhand)}</span>`;
+      let subBadge = `<small>ยืม ${formatNum(counts.borrowed_out)} · ซ่อม ${formatNum(counts.in_repair)}</small>`;
       let isUnavailable = false;
 
       if (mode === 'TRANSFER') {
@@ -5160,8 +5225,8 @@
         if (hInfo.total > 0) {
           isUnavailable = hInfo.inStock <= 0;
           stockBadge = `<span class="${hInfo.inStock > 0 ? 'is-ok' : 'is-zero'}">${hInfo.inStock > 0 ? `ว่างพร้อมเบิก ${formatNum(hInfo.inStock)} Tag` : 'กำลังใช้งานทั้งหมด'}</span>`;
-          subBadge = `<small>กำลังใช้งาน ${formatNum(hInfo.inUse)} · คลัง ${formatNum(item.onhand || 0)}</small>`;
-        } else if (Number(item.onhand || 0) <= 0) {
+          subBadge = `<small>กำลังใช้งาน ${formatNum(hInfo.inUse)} · คลัง ${formatNum(counts.onhand)}</small>`;
+        } else if (counts.onhand <= 0) {
           isUnavailable = true;
         }
       }
@@ -5207,21 +5272,20 @@
     if (changeBtn) changeBtn.style.display = 'inline-flex';
 
     const tags = assetState.holders.filter(h => String(h.article_id) === String(item.article_id));
-    const inStockTags = tags.filter(h => isAssetHolderInStock(h)).length;
-    const inUseTags = tags.filter(h => isAssetHolderInUse(h)).length;
+    const counts = getAssetLiveCounts(item);
 
     if (cardEl) {
       cardEl.innerHTML = `
         <div class="wb-selected-item-inner">
-          ${renderAssetThumbHtml(item)}
+          ${renderAssetThumbHtml(item.image, item.article_desc || item.article_id, item.article_id)}
           <div class="wb-selected-meta">
             <strong>${escapeHtml(item.article_desc || item.article_no || item.article_id)}</strong>
             <small>${escapeHtml([item.article_id, item.brand, item.model, item.group_name].filter(Boolean).join(' · '))}</small>
             <div class="asset-delta-inline" style="margin-top:4px;">
-              <span>คลัง: <strong>${formatNum(item.onhand || 0)}</strong></span>
-              <span>· ยืม/ถือครอง: <strong>${formatNum(item.borrowed_out || 0)}</strong></span>
-              <span>· ซ่อม: <strong>${formatNum(item.in_repair || 0)}</strong></span>
-              ${tags.length ? `<span>· Tag ว่าง/ใช้งาน: <strong>${inStockTags}/${inUseTags}</strong></span>` : ''}
+              <span>คลัง: <strong>${formatNum(counts.onhand)}</strong></span>
+              <span>· ยืม/ถือครอง: <strong>${formatNum(counts.borrowed_out)}</strong></span>
+              <span>· ซ่อม: <strong>${formatNum(counts.in_repair)}</strong></span>
+              ${counts.hasTags ? `<span>· Tag ว่าง/ใช้งาน: <strong>${counts.inStockTags}/${counts.inUseTags}</strong></span>` : ''}
             </div>
           </div>
         </div>
@@ -5433,7 +5497,7 @@
     if ($('#awbStep2Title')) $('#awbStep2Title').textContent = clean === 'TRANSFER' ? '2. ผู้รับโอน (พนักงานปลายทาง)' : '2. ผู้ทำรายการ';
     if ($('#awbStep2Sub')) $('#awbStep2Sub').textContent = clean === 'TRANSFER'
       ? 'เลือกพนักงานที่จะรับมอบทรัพย์สินแทนผู้ถือครองเดิม'
-      : 'ค้นหาพนักงานจากฐานข้อมูล หรือกรอกรหัสและชื่อด้วยตนเอง';
+      : 'ค้นหาและเลือกพนักงานจากฐานข้อมูล';
     if ($('#awbPersonLabel')) $('#awbPersonLabel').textContent = clean === 'TRANSFER' ? 'ชื่อผู้รับโอน' : 'ชื่อผู้เบิก / ผู้ทำรายการ';
 
     ensureAssetVoucherDocNo(true, clean);
@@ -5574,6 +5638,7 @@
       ensureAssetVoucherDocNo(false, assetState.voucherMode);
       renderAssetSelectedItemCard();
       renderAssetVoucherSlip();
+      discoverInventoryStorageBuckets();
       if (showToast) notify('รีเฟรชข้อมูลทะเบียนทรัพย์สินแล้ว');
     } catch (err) {
       console.warn('loadAssetData error:', err);
@@ -6103,9 +6168,41 @@
           }
         }
 
-        // 2) Update asset_items aggregate counters (skipped for TRANSFER)
+        // 2) Sync asset_items aggregate counters idempotently from asset_holder (safe with or without DB trigger)
+        const taggedArtIds = new Set(assetState.voucherCart.filter(r => r.holder_id).map(r => String(r.article_id)));
+        for (const artId of taggedArtIds) {
+          const { data: freshRows, error: fErr } = await supabaseClient
+            .from('asset_holder')
+            .select('item_status, emp_id, is_active')
+            .eq('article_id', artId);
+          if (!fErr && Array.isArray(freshRows) && freshRows.length > 0) {
+            let onhand = 0;
+            let borrowed = 0;
+            let inRepair = 0;
+            let disposed = 0;
+            freshRows.forEach(h => {
+              const st = String(h.item_status || 'Available');
+              if (st === 'Maintenance') inRepair += 1;
+              else if (st === 'End of life (EOL)' || st === 'Lost' || h.is_active === false) disposed += 1;
+              else if (isAssetHolderInStock(h)) onhand += 1;
+              else if (isAssetHolderInUse(h)) borrowed += 1;
+              else onhand += 1;
+            });
+            const { error: syncErr } = await supabaseClient
+              .from('asset_items')
+              .update({ onhand, borrowed_out: borrowed, in_repair: inRepair, disposed_total: disposed })
+              .eq('article_id', artId);
+            if (syncErr) throw syncErr;
+          }
+        }
+
+        // For any lines without holder_id, apply delta directly to asset_items
         if (mode !== 'TRANSFER') {
-          for (const [artId, totalQty] of aggQty.entries()) {
+          const nonTaggedAgg = new Map();
+          assetState.voucherCart.filter(r => !r.holder_id).forEach(r => {
+            nonTaggedAgg.set(r.article_id, (nonTaggedAgg.get(r.article_id) || 0) + Number(r.qty || 0));
+          });
+          for (const [artId, totalQty] of nonTaggedAgg.entries()) {
             const item = getAssetItemById(artId);
             if (!item) continue;
             let onhand = Number(item.onhand || 0);
