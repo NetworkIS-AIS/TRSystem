@@ -30,8 +30,11 @@
 
     <div class="gm-login-stage">
       <header class="gm-login-header">
-        <span class="gm-kicker">Network Workspace</span>
+        <div class="gm-brand-mark" aria-hidden="true">
+          <img src="/favicon.ico" alt="" class="brand-logo-img" />
+        </div>
         <h1 class="gm-brand-title">BBFNM Portal</h1>
+        <span class="gm-kicker">Network Workspace</span>
       </header>
 
       <div class="gm-glass-shell">
@@ -105,87 +108,101 @@
     <aside id="sidebar" class="sidebar vision-glass expanded" aria-label="แถบเมนูหลัก">
       <div id="band" class="band"></div>
 
+      <button id="toggleSidebarBtn" class="sb-edge-toggle" type="button" title="ย่อแถบเมนู" aria-label="ย่อแถบเมนู">
+        <span data-i="chevL"></span>
+      </button>
+
       <div class="sb-top">
         <div id="logo" class="logo dock" data-tip="BBFNM Portal V.1.0 (คลิกเพื่อขยาย)">
           <div class="face brand-face"><img src="/favicon.ico" alt="BBFNM Portal" class="brand-logo-img" /></div>
           <div class="brand-txt">
-            <strong>BBFNM Portal V.1.0</strong>
+            <strong>BBFNM Portal</strong>
             <span>Network Workspace</span>
           </div>
+          <span class="sb-ver-badge">V1.0</span>
         </div>
-        <button id="toggleSidebarBtn" class="icon-btn" type="button" title="ย่อแถบเมนู" aria-label="ย่อแถบเมนู">
-          <span data-i="open"></span>
+      </div>
+
+      <div id="sbSearchWrap" class="sb-search-wrap">
+        <button id="sbSearchIconBtn" class="sb-search-ico-btn dock" type="button" data-tip="ค้นหาเมนู (Ctrl+K)" aria-label="ค้นหาเมนู">
+          <span data-i="search"></span>
         </button>
+        <input id="sbSearchInput" class="sb-search-input" type="search" placeholder="ค้นหาเมนู..." aria-label="ค้นหาเมนู" autocomplete="off" />
+        <kbd class="sb-kbd">Ctrl K</kbd>
       </div>
 
       <div class="sb-body">
         <nav id="navs" class="navs">
-          <button class="nav dock on" type="button" data-page="แดชบอร์ดภาพรวม">
-            <span data-i="home"></span>
+          <div class="sb-group-label" data-sb-group="core">ภาพหลัก</div>
+          <button class="nav dock on" type="button" data-page="แดชบอร์ดภาพรวม" data-tone="orange">
+            <span class="nav-ico" data-i="home"></span>
             <span class="nav-label">แดชบอร์ดภาพรวม</span>
           </button>
 
-          <button id="inventoryBtn" class="nav dock" type="button" data-page="ระบบคลัง & เบิก-ยืม" aria-expanded="false">
-            <span data-i="measure"></span>
+          <button id="inventoryBtn" class="nav dock" type="button" data-page="ระบบคลัง & เบิก-ยืม" data-tone="blue" aria-expanded="false">
+            <span class="nav-ico" data-i="measure"></span>
             <span class="nav-label">ระบบคลัง &amp; เบิก-ยืม</span>
             <span class="chev" data-i="chevD"></span>
           </button>
           <div id="inventorySub" class="sub-wrap">
-            <button class="sub-item" type="button" data-sub="อุปกรณ์คงเหลือ">อุปกรณ์คงเหลือ</button>
-            <button class="sub-item" type="button" data-sub="เบิก-ยืม-คืน">เบิก-ยืม-คืน</button>
-            <button class="sub-item" type="button" data-sub="ประวัติเบิก-ยืม-คืน">ประวัติเบิก-ยืม-คืน</button>
-            <button class="sub-item" type="button" data-sub="เพิ่มอุปกรณ์ในคลัง">เพิ่มอุปกรณ์ในคลัง</button>
+            <button class="sub-item" type="button" data-sub="อุปกรณ์คงเหลือ" data-tone="blue" data-ico="measure">อุปกรณ์คงเหลือ</button>
+            <button class="sub-item" type="button" data-sub="เบิก-ยืม-คืน" data-tone="emerald" data-ico="report">เบิก-ยืม-คืน</button>
+            <button class="sub-item" type="button" data-sub="ประวัติเบิก-ยืม-คืน" data-tone="amber" data-ico="bars">ประวัติเบิก-ยืม-คืน</button>
+            <button class="sub-item" type="button" data-sub="เพิ่มอุปกรณ์ในคลัง" data-tone="violet" data-ico="plus">เพิ่มอุปกรณ์ในคลัง</button>
           </div>
 
-          <button id="holderBtn" class="nav dock" type="button" data-page="ทะเบียนทรัพย์สิน" aria-expanded="false">
-            <span data-i="analyze"></span>
+          <button id="holderBtn" class="nav dock" type="button" data-page="ทะเบียนทรัพย์สิน" data-tone="emerald" aria-expanded="false">
+            <span class="nav-ico" data-i="analyze"></span>
             <span class="nav-label">ทะเบียนทรัพย์สิน</span>
             <span class="chev" data-i="chevD"></span>
           </button>
           <div id="holderSub" class="sub-wrap">
-            <button class="sub-item" type="button" data-sub="เบิก-ยืม-คืนทรัพย์สิน">เบิก-ยืม-คืน</button>
-            <button class="sub-item" type="button" data-sub="ผู้ถือครองทรัพย์สิน">ผู้ถือครองทรัพย์สิน</button>
-            <button class="sub-item" type="button" data-sub="ประวัติทรัพย์สิน">ประวัติทรัพย์สิน</button>
+            <button class="sub-item" type="button" data-sub="เบิก-ยืม-คืนทรัพย์สิน" data-tone="emerald" data-ico="report">เบิก-ยืม-คืน</button>
+            <button class="sub-item" type="button" data-sub="ผู้ถือครองทรัพย์สิน" data-tone="blue" data-ico="users">ผู้ถือครองทรัพย์สิน</button>
+            <button class="sub-item" type="button" data-sub="ประวัติทรัพย์สิน" data-tone="amber" data-ico="bars">ประวัติทรัพย์สิน</button>
           </div>
 
-          <button id="repairBtn" class="nav dock" type="button" data-page="ระบบส่งซ่อม (Repair)" aria-expanded="false">
-            <span data-i="reduce"></span>
+          <div class="sb-group-label" data-sb-group="ops">ปฏิบัติการ &amp; ระบบ</div>
+          <button id="repairBtn" class="nav dock" type="button" data-page="ระบบส่งซ่อม (Repair)" data-tone="amber" aria-expanded="false">
+            <span class="nav-ico" data-i="reduce"></span>
             <span class="nav-label">ระบบส่งซ่อม (Repair)</span>
             <span class="chev" data-i="chevD"></span>
           </button>
           <div id="repairSub" class="sub-wrap">
-            <button class="sub-item" type="button" data-sub="ใบส่งซ่อม">ใบส่งซ่อม</button>
-            <button class="sub-item" type="button" data-sub="สถานะการซ่อม">สถานะการซ่อม</button>
+            <button class="sub-item" type="button" data-sub="ใบส่งซ่อม" data-tone="amber" data-ico="report">ใบส่งซ่อม</button>
+            <button class="sub-item" type="button" data-sub="สถานะการซ่อม" data-tone="orange" data-ico="reduce">สถานะการซ่อม</button>
           </div>
 
-          <button id="maintenanceBtn" class="nav dock" type="button" data-page="แผนบำรุงรักษา (PM)" aria-expanded="false">
-            <span data-i="bars"></span>
+          <button id="maintenanceBtn" class="nav dock" type="button" data-page="แผนบำรุงรักษา (PM)" data-tone="violet" aria-expanded="false">
+            <span class="nav-ico" data-i="calendar"></span>
             <span class="nav-label">แผนบำรุงรักษา (PM)</span>
             <span class="chev" data-i="chevD"></span>
           </button>
           <div id="maintenanceSub" class="sub-wrap">
-            <button class="sub-item" type="button" data-sub="ตาราง PM รายเดือน">ตาราง PM รายเดือน</button>
-            <button class="sub-item" type="button" data-sub="บันทึกตรวจเช็ก">บันทึกตรวจเช็ก</button>
+            <button class="sub-item" type="button" data-sub="ตาราง PM รายเดือน" data-tone="violet" data-ico="calendar">ตาราง PM รายเดือน</button>
+            <button class="sub-item" type="button" data-sub="บันทึกตรวจเช็ก" data-tone="teal" data-ico="check">บันทึกตรวจเช็ก</button>
           </div>
 
-          <button class="nav dock" type="button" data-page="เอกสารภายในหน่วยงาน">
-            <span data-i="report"></span>
+          <button class="nav dock" type="button" data-page="เอกสารภายในหน่วยงาน" data-tone="sky">
+            <span class="nav-ico" data-i="report"></span>
             <span class="nav-label">เอกสารภายในหน่วยงาน</span>
           </button>
 
-          <button class="nav dock" type="button" data-page="รายงาน BBFNM">
-            <span data-i="bars"></span>
+          <button class="nav dock" type="button" data-page="รายงาน BBFNM" data-tone="teal">
+            <span class="nav-ico" data-i="bars"></span>
             <span class="nav-label">รายงาน BBFNM</span>
           </button>
 
-          <button id="dataMgmtBtn" class="nav dock" type="button" data-page="ระบบผู้ดูแล" aria-expanded="false">
-            <span data-i="database"></span>
+          <button id="dataMgmtBtn" class="nav dock" type="button" data-page="ระบบผู้ดูแล" data-tone="indigo" aria-expanded="false">
+            <span class="nav-ico" data-i="database"></span>
             <span class="nav-label">ระบบผู้ดูแล</span>
             <span class="chev" data-i="chevD"></span>
           </button>
           <div id="dataMgmtSub" class="sub-wrap">
-            <button class="sub-item" type="button" data-sub="ข้อมูลพนักงาน">ข้อมูลพนักงาน</button>
+            <button class="sub-item" type="button" data-sub="ข้อมูลพนักงาน" data-tone="indigo" data-ico="users">ข้อมูลพนักงาน</button>
           </div>
+
+          <div id="sbSearchEmpty" class="sb-search-empty" style="display:none;">ไม่พบเมนูที่ค้นหา</div>
         </nav>
       </div>
 
@@ -214,7 +231,14 @@
         </div>
       </div>
 
-      <!-- USER PROFILE + POPOVER TRIGGER (⋯) -->
+      <!-- NIGHT / LIGHT THEME SWITCH -->
+      <button id="sbThemeBtn" class="sb-theme-row dock" type="button" data-tip="สลับโหมดสว่าง / มืด" aria-label="สลับโหมดสว่าง / มืด" aria-pressed="false">
+        <span class="nav-ico sb-theme-ico" data-tone="theme" id="sbThemeIco"><span data-i="sun"></span></span>
+        <span class="sb-theme-label" id="sbThemeLabel">โหมดมืด</span>
+        <span class="sb-switch" aria-hidden="true"><i></i></span>
+      </button>
+
+      <!-- USER PROFILE + POPOVER TRIGGER -->
       <div id="meRow" class="me-row">
         <button id="me" class="me dock" type="button" data-tip="บัญชีผู้ใช้งาน" aria-expanded="false">
           <div class="avatar">PT<i></i></div>
@@ -223,7 +247,7 @@
             <span id="currentUserRole">STAFF</span>
           </div>
         </button>
-        <button id="meDotsBtn" class="icon-btn me-dots" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="userMenuModal" title="ตัวเลือกผู้ใช้งาน">⋯</button>
+        <button id="meDotsBtn" class="icon-btn me-dots" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="userMenuModal" title="ตัวเลือกผู้ใช้งาน"><span data-i="chevV"></span></button>
 
         <div id="userMenuModal" class="user-popover vision-glass" role="dialog" aria-hidden="true" aria-label="ตัวเลือกบัญชีผู้ใช้งาน">
           <div class="user-modal-head">
@@ -242,6 +266,9 @@
         </div>
       </div>
     </aside>
+
+    <!-- Floating fanned submenu popout for collapsed dock mode -->
+    <div id="dockFlyout" class="dock-flyout" aria-hidden="true"></div>
 
     <main class="main-area">
       <header class="topbar vision-glass">

@@ -32,6 +32,15 @@
     if ($('#appearanceBtnLabel')) $('#appearanceBtnLabel').textContent = `${modeLabel} · ${fontName}`;
     if ($('#activeThemeName')) $('#activeThemeName').textContent = modeLabel;
     if ($('#loginThemeLabel')) $('#loginThemeLabel').textContent = `${modeLabel} Mode`;
+    const isDark = theme === 'dark';
+    const sbThemeBtn = $('#sbThemeBtn');
+    const sbThemeLabel = $('#sbThemeLabel');
+    const sbThemeIco = $('#sbThemeIco');
+    if (sbThemeBtn) sbThemeBtn.setAttribute('aria-pressed', String(isDark));
+    if (sbThemeLabel) sbThemeLabel.textContent = isDark ? 'โหมดกลางคืน' : 'โหมดกลางวัน';
+    if (sbThemeIco && typeof svg === 'function') {
+      sbThemeIco.innerHTML = svg(isDark ? 'moon' : 'sun');
+    }
   }
 
   function applyVisionTheme(themeName, persist = true, rebuildCharts = true) {
@@ -110,6 +119,14 @@
     report: '<rect x="4.2" y="3.6" width="15.6" height="16.8" rx="3"/><path d="M8.2 8.4h7.6M8.2 12h7.6M8.2 15.6h4.4"/>',
     database: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-13"/><path d="M4.5 12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8"/>',
     chevD: '<path d="m6 9.5 6 6 6-6"/>',
+    chevL: '<path d="m14.5 6.5-5.5 5.5 5.5 5.5"/>',
+    chevV: '<path d="m8.5 9.5 3.5-3.5 3.5 3.5"/><path d="m8.5 14.5 3.5 3.5 3.5-3.5"/>',
+    calendar: '<rect x="3.8" y="5.2" width="16.4" height="15" rx="3"/><path d="M8 3.2v3.6M16 3.2v3.6M3.8 10h16.4"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.2M12 19v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.8 12H5M19 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/>',
+    moon: '<path d="M20.2 14.8A8.5 8.5 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    users: '<circle cx="9.2" cy="8.5" r="3"/><path d="M3.8 19a5.4 5.4 0 0 1 10.8 0"/><path d="M16 11a2.6 2.6 0 1 0 0-5.2M17.4 13.8a4.6 4.6 0 0 1 2.8 4.2"/>',
+    check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
     bars: '<path d="M5 20V10M12 20V4M19 20v-7"/>'
   };
   const svg = n => `<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
@@ -417,7 +434,7 @@
   const appShell = $('#appShell'), loginScreen = $('#loginScreen');
   const toastEl = $('#toast'), userMenuModal = $('#userMenuModal'), logoutModal = $('#logoutModal');
   const meDotsBtn = $('#meDotsBtn');
-  const W_COL = 78, W_EXP = 316, OVERLAP = 8, BORDER = 1;
+  const W_COL = 76, W_EXP = 288, OVERLAP = 0, BORDER = 1;
   const isCollapsed = () => sidebar.classList.contains('collapsed');
 
   function escapeHtml(str) {
@@ -675,10 +692,10 @@
   function buildDock() {
     dock = $$('.dock').map(el => ({
       el,
-      b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 40,
+      b: parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 44,
       s: 1,
       t: 1,
-      max: el.classList.contains('logo') ? 1.16 : 1.30
+      max: el.classList.contains('logo') ? 1.16 : 1.34
     }));
   }
   const ptr = { y: 0, in: false };
@@ -749,8 +766,77 @@
     raf = (now < runUntil || a || b) ? requestAnimationFrame(tick) : 0;
   }
 
-  /* ---------- Collapsed Sidebar Tooltip ---------- */
+  /* ---------- Collapsed Sidebar Tooltip & Fanned Submenu Flyout ---------- */
   const tipEl = $('#tip');
+  const dockFlyout = $('#dockFlyout');
+  let flyoutHideTimer = null;
+
+  function hideDockFlyout() {
+    if (flyoutHideTimer) { clearTimeout(flyoutHideTimer); flyoutHideTimer = null; }
+    if (!dockFlyout) return;
+    dockFlyout.classList.remove('show');
+    dockFlyout.setAttribute('aria-hidden', 'true');
+  }
+
+  function scheduleHideDockFlyout() {
+    if (flyoutHideTimer) clearTimeout(flyoutHideTimer);
+    flyoutHideTimer = setTimeout(hideDockFlyout, 150);
+  }
+
+  function showDockFlyoutForNav(navBtn) {
+    if (!dockFlyout || !isCollapsed() || !navBtn || window.innerWidth <= 760) return false;
+    const subWrap = navBtn.nextElementSibling;
+    if (!subWrap || !subWrap.classList.contains('sub-wrap')) return false;
+    const subItems = $$('.sub-item', subWrap);
+    if (!subItems.length) return false;
+
+    if (flyoutHideTimer) { clearTimeout(flyoutHideTimer); flyoutHideTimer = null; }
+    hideTip();
+
+    const groupTitle = navBtn.querySelector('.nav-label')?.textContent?.trim() || navBtn.dataset.page || '';
+    const tilts = [-2.2, 0.8, 2.2, -1.1];
+    const offsets = [2, 10, 4, 8];
+
+    dockFlyout.innerHTML =
+      `<div class="dock-flyout-title">${escapeHtml(groupTitle)}</div>` +
+      subItems.map((sub, i) => {
+        const subName = sub.dataset.sub || sub.textContent.trim();
+        const label = sub.textContent.trim() || subName;
+        const tone = sub.dataset.tone || navBtn.dataset.tone || 'blue';
+        const icoName = sub.dataset.ico || 'report';
+        const tilt = tilts[i % tilts.length];
+        const tx = offsets[i % offsets.length];
+        return `
+          <button type="button" class="dock-flyout-pill" data-flyout-sub="${escapeHtml(subName)}" data-flyout-parent="${escapeHtml(navBtn.id || '')}" style="--tilt:${tilt}deg;--tx:${tx}px;">
+            <span class="flyout-ico" data-tone="${escapeHtml(tone)}">${svg(ICON[icoName] ? icoName : 'report')}</span>
+            <span>${escapeHtml(label)}</span>
+          </button>
+        `;
+      }).join('');
+
+    const rect = navBtn.getBoundingClientRect();
+    const topPos = Math.max(90, Math.min(window.innerHeight - 110, Math.round(rect.top + rect.height / 2)));
+    dockFlyout.style.left = `${Math.round(rect.right + 16)}px`;
+    dockFlyout.style.top = `${topPos}px`;
+    dockFlyout.classList.add('show');
+    dockFlyout.setAttribute('aria-hidden', 'false');
+    return true;
+  }
+
+  dockFlyout?.addEventListener('mouseenter', () => {
+    if (flyoutHideTimer) { clearTimeout(flyoutHideTimer); flyoutHideTimer = null; }
+  });
+  dockFlyout?.addEventListener('mouseleave', scheduleHideDockFlyout);
+  dockFlyout?.addEventListener('click', e => {
+    const pill = e.target.closest('[data-flyout-sub]');
+    if (!pill) return;
+    const subName = pill.dataset.flyoutSub;
+    const parentId = pill.dataset.flyoutParent;
+    const label = pill.textContent.trim() || subName;
+    if (parentId && $('#' + parentId)) setActive($('#' + parentId));
+    renderView(subName, `${resolveMainMenuTitle(subName)} · ${label}`, false);
+    hideDockFlyout();
+  });
 
   function showTipForTarget(target) {
     if (!tipEl || !isCollapsed() || !target) return hideTip();
@@ -764,7 +850,7 @@
 
     const rect = target.getBoundingClientRect();
     tipEl.textContent = label;
-    tipEl.style.left = `${Math.round(rect.right + 12)}px`;
+    tipEl.style.left = `${Math.round(rect.right + 16)}px`;
     tipEl.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
     tipEl.classList.add('show');
   }
@@ -774,27 +860,33 @@
   }
 
   sidebar?.addEventListener('mouseover', e => {
-    if (!isCollapsed()) return hideTip();
-    const item = e.target.closest('.nav, .logo, .pro, .me');
-    if (item) showTipForTarget(item);
+    if (!isCollapsed()) { hideTip(); hideDockFlyout(); return; }
+    const navBtn = e.target.closest('.nav');
+    if (navBtn && showDockFlyoutForNav(navBtn)) return;
+    const item = e.target.closest('.nav, .logo, .pro, .me, .sb-theme-row, .sb-search-ico-btn');
+    if (item) { hideDockFlyout(); showTipForTarget(item); }
   });
 
   sidebar?.addEventListener('mouseout', e => {
-    const item = e.target.closest('.nav, .logo, .pro, .me');
+    const item = e.target.closest('.nav, .logo, .pro, .me, .sb-theme-row, .sb-search-ico-btn');
     if (!item) return;
-    if (!item.contains(e.relatedTarget)) hideTip();
+    if (!item.contains(e.relatedTarget)) {
+      hideTip();
+      if (item.classList.contains('nav')) scheduleHideDockFlyout();
+    }
   });
 
   sidebar?.addEventListener('pointermove', e => {
     ptr.y = e.clientY;
     ptr.in = true;
-    if (isCollapsed()) kick(180);
+    if (isCollapsed()) kick(200);
   });
 
   sidebar?.addEventListener('pointerleave', () => {
     ptr.in = false;
     hideTip();
-    kick(300);
+    scheduleHideDockFlyout();
+    kick(320);
   });
 
   /* ---------- Inventory Module ---------- */
@@ -3109,7 +3201,13 @@
     if (!sidebar || on === !isCollapsed()) return;
     sidebar.classList.toggle('expanded', on);
     sidebar.classList.toggle('collapsed', !on);
+    const tBtn = $('#toggleSidebarBtn');
+    if (tBtn) {
+      tBtn.title = on ? 'ย่อแถบเมนู' : 'ขยายแถบเมนู';
+      tBtn.setAttribute('aria-label', on ? 'ย่อแถบเมนู' : 'ขยายแถบเมนู');
+    }
     hideTip();
+    hideDockFlyout();
     kick(1000);
   }
 
@@ -3174,6 +3272,11 @@
   });
 
   $('#loginThemeToggleBtn')?.addEventListener('click', () => {
+    const next = getActiveTheme() === 'dark' ? 'light' : 'dark';
+    applyVisionTheme(next, true, true);
+  });
+
+  $('#sbThemeBtn')?.addEventListener('click', () => {
     const next = getActiveTheme() === 'dark' ? 'light' : 'dark';
     applyVisionTheme(next, true, true);
   });
@@ -3345,8 +3448,81 @@
     if (!e.target.closest('#meRow')) toggleUserMenuPopover(false);
   });
 
+  $('#sbSearchIconBtn')?.addEventListener('click', () => {
+    if (isCollapsed()) {
+      setExpanded(true);
+      setTimeout(() => $('#sbSearchInput')?.focus(), 180);
+    } else {
+      $('#sbSearchInput')?.focus();
+    }
+  });
+
+  function filterSidebarMenus(rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    const navs = $$('#navs .nav');
+    let visibleCount = 0;
+
+    navs.forEach(nav => {
+      const subWrap = nav.nextElementSibling?.classList.contains('sub-wrap') ? nav.nextElementSibling : null;
+      const subItems = subWrap ? $$('.sub-item', subWrap) : [];
+      if (!q) {
+        nav.style.display = '';
+        if (subWrap) {
+          subWrap.style.display = '';
+          subItems.forEach(s => { s.style.display = ''; });
+        }
+        visibleCount += 1;
+        return;
+      }
+      const navText = (nav.dataset.page || nav.textContent || '').toLowerCase();
+      const navMatch = navText.includes(q);
+      let anySubMatch = false;
+      subItems.forEach(s => {
+        const sMatch = (s.dataset.sub || s.textContent || '').toLowerCase().includes(q);
+        s.style.display = (navMatch || sMatch) ? '' : 'none';
+        if (sMatch) anySubMatch = true;
+      });
+      const show = navMatch || anySubMatch;
+      nav.style.display = show ? '' : 'none';
+      if (subWrap) {
+        subWrap.style.display = (show && (anySubMatch || navMatch)) ? 'flex' : '';
+        if (anySubMatch) { subWrap.classList.add('show'); nav.classList.add('open'); }
+      }
+      if (show) visibleCount += 1;
+    });
+
+    $$('.sb-group-label').forEach(lbl => {
+      lbl.style.display = q ? 'none' : '';
+    });
+    const emptyEl = $('#sbSearchEmpty');
+    if (emptyEl) emptyEl.style.display = (q && visibleCount === 0) ? 'block' : 'none';
+    kick(200);
+  }
+
+  $('#sbSearchInput')?.addEventListener('input', e => filterSidebarMenus(e.target.value));
+
   document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const inp = $('#sbSearchInput');
+      if (inp && !appShell?.classList.contains('locked')) {
+        e.preventDefault();
+        if (isCollapsed()) {
+          setExpanded(true);
+          setTimeout(() => inp.focus(), 180);
+        } else {
+          inp.focus();
+          inp.select();
+        }
+      }
+      return;
+    }
     if (e.key === 'Escape') {
+      if (document.activeElement === $('#sbSearchInput') && $('#sbSearchInput').value) {
+        $('#sbSearchInput').value = '';
+        filterSidebarMenus('');
+        return;
+      }
+      hideDockFlyout();
       toggleAppearanceMenu(false);
       toggleUserMenuPopover(false);
       logoutModal?.classList.remove('show');
